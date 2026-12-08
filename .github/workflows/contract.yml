@@ -1,0 +1,21 @@
+name: API contract
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Inventory consistency
+        run: python scripts/check_contract.py
+      - name: Install standards validator
+        run: python -m pip install openapi-spec-validator==0.7.2
+      - name: Validate OpenAPI 3.1
+        run: openapi-spec-validator postman/specs/assess-matrix-v1.json
