@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Assess-Matrix draft contract",
-    "version": "0.3.0",
-    "description": "Draft contract. Resource schemas are proposals; unresolved operations and institutional policies block implementation. No runtime validation yet."
+    "version": "0.4.0",
+    "description": "All inventory operations have draft-specific schemas. Not approved: auth platform variants, authorization, state semantics, examples, pagination, policy and full OpenAPI validation remain review gates."
   },
   "servers": [
     {
@@ -8899,7 +8899,7 @@
         "x-roles": [
           "STUDENT_AFFAIRS"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -8915,7 +8915,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/SemesterEnrollmentsRecord"
                 }
               }
             }
@@ -9007,7 +9007,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PendingInput"
+                "$ref": "#/components/schemas/ProgressionApply"
               }
             }
           }
@@ -9021,7 +9021,7 @@
         "x-roles": [
           "LECTURER"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -9037,7 +9037,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/TransitionReceipt"
                 }
               }
             }
@@ -9123,17 +9123,7 @@
               "format": "uuid"
             }
           }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PendingInput"
-              }
-            }
-          }
-        }
+        ]
       }
     },
     "/assessment-plans/{id}/revise/": {
@@ -9143,7 +9133,7 @@
         "x-roles": [
           "LECTURER"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -9159,7 +9149,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/TransitionReceipt"
                 }
               }
             }
@@ -9251,7 +9241,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PendingInput"
+                "$ref": "#/components/schemas/Reason"
               }
             }
           }
@@ -9265,7 +9255,7 @@
         "x-roles": [
           "LECTURER"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -9281,7 +9271,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/TransitionReceipt"
                 }
               }
             }
@@ -9367,17 +9357,7 @@
               "format": "uuid"
             }
           }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PendingInput"
-              }
-            }
-          }
-        }
+        ]
       }
     },
     "/assessment-items/{id}/close/": {
@@ -9387,7 +9367,7 @@
         "x-roles": [
           "LECTURER"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -9403,7 +9383,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/TransitionReceipt"
                 }
               }
             }
@@ -9489,17 +9469,7 @@
               "format": "uuid"
             }
           }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PendingInput"
-              }
-            }
-          }
-        }
+        ]
       }
     },
     "/assessment-items/{id}/complete/": {
@@ -9509,7 +9479,7 @@
         "x-roles": [
           "LECTURER"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -9525,7 +9495,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/TransitionReceipt"
                 }
               }
             }
@@ -9611,17 +9581,7 @@
               "format": "uuid"
             }
           }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PendingInput"
-              }
-            }
-          }
-        }
+        ]
       }
     },
     "/assessment-items/{id}/release-marks/": {
@@ -9631,7 +9591,7 @@
         "x-roles": [
           "LECTURER"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -9647,7 +9607,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/TransitionReceipt"
                 }
               }
             }
@@ -9733,17 +9693,7 @@
               "format": "uuid"
             }
           }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PendingInput"
-              }
-            }
-          }
-        }
+        ]
       }
     },
     "/assessment-items/{id}/marks/bulk/": {
@@ -10333,7 +10283,7 @@
         "x-roles": [
           "STUDENT_AFFAIRS"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -10349,7 +10299,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/TransitionReceipt"
                 }
               }
             }
@@ -10435,17 +10385,7 @@
               "format": "uuid"
             }
           }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PendingInput"
-              }
-            }
-          }
-        }
+        ]
       }
     },
     "/notifications/{id}/read/": {
@@ -12688,7 +12628,7 @@
         "x-roles": [
           "STUDENT"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -12704,7 +12644,10 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HistoryEntry"
+                  }
                 }
               }
             }
@@ -12789,7 +12732,7 @@
         "x-roles": [
           "STUDENT"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -12805,7 +12748,10 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OfficialResult"
+                  }
                 }
               }
             }
@@ -12991,7 +12937,7 @@
         "x-roles": [
           "LECTURER"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -13007,7 +12953,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/ClassAnalytics"
                 }
               }
             }
@@ -13103,7 +13049,7 @@
         "x-roles": [
           "STUDENT_AFFAIRS"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -13119,7 +13065,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/ClassAnalytics"
                 }
               }
             }
@@ -13218,7 +13164,7 @@
           "STUDENT_AFFAIRS",
           "STUDENT"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -13234,7 +13180,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/Dashboard"
                 }
               }
             }
@@ -16814,6 +16760,175 @@
           "next",
           "previous",
           "results"
+        ],
+        "additionalProperties": false
+      },
+      "ProgressionApply": {
+        "type": "object",
+        "properties": {
+          "target_period_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "target_stage_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "target_section_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "target_period_id",
+          "target_stage_id",
+          "target_section_id"
+        ],
+        "additionalProperties": false
+      },
+      "TransitionReceipt": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "revision"
+        ],
+        "additionalProperties": false
+      },
+      "HistoryEntry": {
+        "type": "object",
+        "properties": {
+          "academic_period_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "module_offering_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/Progress"
+          }
+        },
+        "required": [
+          "academic_period_id",
+          "module_offering_id",
+          "progress"
+        ],
+        "additionalProperties": false
+      },
+      "OfficialResult": {
+        "type": "object",
+        "properties": {
+          "module_offering_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "announcement_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "total": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          },
+          "allocation": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          }
+        },
+        "required": [
+          "module_offering_id",
+          "announcement_id",
+          "total",
+          "allocation"
+        ],
+        "additionalProperties": false
+      },
+      "ClassAnalytics": {
+        "type": "object",
+        "properties": {
+          "scope_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "mean": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]+(\\.[0-9]+)?$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "median": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]+(\\.[0-9]+)?$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "graded_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "scope_id",
+          "student_count",
+          "mean",
+          "median",
+          "graded_count"
+        ],
+        "additionalProperties": false
+      },
+      "Dashboard": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "enum": [
+              "ADMIN",
+              "LECTURER",
+              "STUDENT_AFFAIRS",
+              "STUDENT"
+            ]
+          },
+          "unread_notifications": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pending_actions": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "role",
+          "unread_notifications",
+          "pending_actions"
         ],
         "additionalProperties": false
       }
