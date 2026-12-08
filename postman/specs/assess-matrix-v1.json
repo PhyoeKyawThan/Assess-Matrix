@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Assess-Matrix draft contract",
-    "version": "0.1.0",
-    "description": "Inventory scaffold only. Incomplete operations must not be implemented until schemas, roles, examples and status codes are reviewed."
+    "version": "0.2.0",
+    "description": "Draft contract. Resource schemas are proposals; unresolved operations and institutional policies block implementation. No runtime validation yet."
   },
   "servers": [
     {
@@ -1213,7 +1213,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -1229,7 +1229,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/AcademicYearsPage"
                 }
               }
             }
@@ -1312,7 +1312,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -1328,7 +1328,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/AcademicYearsRecord"
                 }
               }
             }
@@ -1409,7 +1409,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PendingInput"
+                "$ref": "#/components/schemas/AcademicYearsInput"
               }
             }
           }
@@ -1423,7 +1423,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -1439,7 +1439,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/AcademicYearsRecord"
                 }
               }
             }
@@ -1533,7 +1533,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -1549,7 +1549,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/AcademicYearsRecord"
                 }
               }
             }
@@ -1641,7 +1641,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PendingInput"
+                "$ref": "#/components/schemas/AcademicYearsPatch"
               }
             }
           }
@@ -1655,7 +1655,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -1671,7 +1671,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/AcademicPeriodsPage"
                 }
               }
             }
@@ -1754,7 +1754,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -1770,7 +1770,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/AcademicPeriodsRecord"
                 }
               }
             }
@@ -1851,7 +1851,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PendingInput"
+                "$ref": "#/components/schemas/AcademicPeriodsInput"
               }
             }
           }
@@ -1865,7 +1865,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -1881,7 +1881,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/AcademicPeriodsRecord"
                 }
               }
             }
@@ -1975,7 +1975,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -1991,7 +1991,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/AcademicPeriodsRecord"
                 }
               }
             }
@@ -2083,7 +2083,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PendingInput"
+                "$ref": "#/components/schemas/AcademicPeriodsPatch"
               }
             }
           }
@@ -2097,7 +2097,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -2113,7 +2113,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/ProgramsPage"
                 }
               }
             }
@@ -2196,7 +2196,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -2212,7 +2212,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/ProgramsRecord"
                 }
               }
             }
@@ -2293,7 +2293,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PendingInput"
+                "$ref": "#/components/schemas/ProgramsInput"
               }
             }
           }
@@ -2307,7 +2307,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -2323,7 +2323,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/ProgramsRecord"
                 }
               }
             }
@@ -2417,7 +2417,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -2433,7 +2433,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/ProgramsRecord"
                 }
               }
             }
@@ -2525,7 +2525,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PendingInput"
+                "$ref": "#/components/schemas/ProgramsPatch"
               }
             }
           }
@@ -2539,7 +2539,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -2555,7 +2555,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/CurriculaPage"
                 }
               }
             }
@@ -2638,7 +2638,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -2654,7 +2654,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/CurriculaRecord"
                 }
               }
             }
@@ -2735,7 +2735,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PendingInput"
+                "$ref": "#/components/schemas/CurriculaInput"
               }
             }
           }
@@ -2749,7 +2749,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -2765,7 +2765,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/CurriculaRecord"
                 }
               }
             }
@@ -2859,7 +2859,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -2875,7 +2875,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/CurriculaRecord"
                 }
               }
             }
@@ -2967,7 +2967,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PendingInput"
+                "$ref": "#/components/schemas/CurriculaPatch"
               }
             }
           }
@@ -2981,7 +2981,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -2997,7 +2997,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/CurriculumSemestersPage"
                 }
               }
             }
@@ -3080,7 +3080,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -3096,7 +3096,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/CurriculumSemestersRecord"
                 }
               }
             }
@@ -3177,7 +3177,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PendingInput"
+                "$ref": "#/components/schemas/CurriculumSemestersInput"
               }
             }
           }
@@ -3191,7 +3191,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -3207,7 +3207,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/CurriculumSemestersRecord"
                 }
               }
             }
@@ -3301,7 +3301,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -3317,7 +3317,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/CurriculumSemestersRecord"
                 }
               }
             }
@@ -3409,7 +3409,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PendingInput"
+                "$ref": "#/components/schemas/CurriculumSemestersPatch"
               }
             }
           }
@@ -3423,7 +3423,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -3439,7 +3439,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/ModulesPage"
                 }
               }
             }
@@ -3522,7 +3522,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -3538,7 +3538,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/ModulesRecord"
                 }
               }
             }
@@ -3619,7 +3619,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PendingInput"
+                "$ref": "#/components/schemas/ModulesInput"
               }
             }
           }
@@ -3633,7 +3633,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -3649,7 +3649,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/ModulesRecord"
                 }
               }
             }
@@ -3743,7 +3743,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -3759,7 +3759,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/ModulesRecord"
                 }
               }
             }
@@ -3851,7 +3851,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PendingInput"
+                "$ref": "#/components/schemas/ModulesPatch"
               }
             }
           }
@@ -3865,7 +3865,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -3881,7 +3881,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/SectionsPage"
                 }
               }
             }
@@ -3964,7 +3964,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -3980,7 +3980,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/SectionsRecord"
                 }
               }
             }
@@ -4061,7 +4061,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PendingInput"
+                "$ref": "#/components/schemas/SectionsInput"
               }
             }
           }
@@ -4075,7 +4075,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -4091,7 +4091,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/SectionsRecord"
                 }
               }
             }
@@ -4185,7 +4185,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -4201,7 +4201,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/SectionsRecord"
                 }
               }
             }
@@ -4293,7 +4293,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PendingInput"
+                "$ref": "#/components/schemas/SectionsPatch"
               }
             }
           }
@@ -4307,7 +4307,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -4323,7 +4323,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/TeachingAssignmentsPage"
                 }
               }
             }
@@ -4406,7 +4406,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -4422,7 +4422,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/TeachingAssignmentsRecord"
                 }
               }
             }
@@ -4503,7 +4503,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PendingInput"
+                "$ref": "#/components/schemas/TeachingAssignmentsInput"
               }
             }
           }
@@ -4517,7 +4517,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -4533,7 +4533,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/TeachingAssignmentsRecord"
                 }
               }
             }
@@ -4627,7 +4627,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -4643,7 +4643,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/TeachingAssignmentsRecord"
                 }
               }
             }
@@ -4735,7 +4735,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PendingInput"
+                "$ref": "#/components/schemas/TeachingAssignmentsPatch"
               }
             }
           }
@@ -4749,7 +4749,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -4765,7 +4765,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/ModuleOfferingsPage"
                 }
               }
             }
@@ -4848,7 +4848,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -4864,7 +4864,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/ModuleOfferingsRecord"
                 }
               }
             }
@@ -4945,7 +4945,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PendingInput"
+                "$ref": "#/components/schemas/ModuleOfferingsInput"
               }
             }
           }
@@ -4959,7 +4959,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -4975,7 +4975,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/ModuleOfferingsRecord"
                 }
               }
             }
@@ -5069,7 +5069,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -5085,7 +5085,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/ModuleOfferingsRecord"
                 }
               }
             }
@@ -5177,7 +5177,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PendingInput"
+                "$ref": "#/components/schemas/ModuleOfferingsPatch"
               }
             }
           }
@@ -5191,7 +5191,7 @@
         "x-roles": [
           "STUDENT_AFFAIRS"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -5207,7 +5207,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/SemesterEnrollmentsPage"
                 }
               }
             }
@@ -5290,7 +5290,7 @@
         "x-roles": [
           "STUDENT_AFFAIRS"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -5306,7 +5306,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/SemesterEnrollmentsRecord"
                 }
               }
             }
@@ -5387,7 +5387,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PendingInput"
+                "$ref": "#/components/schemas/SemesterEnrollmentsInput"
               }
             }
           }
@@ -5401,7 +5401,7 @@
         "x-roles": [
           "STUDENT_AFFAIRS"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -5417,7 +5417,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/SemesterEnrollmentsRecord"
                 }
               }
             }
@@ -5513,7 +5513,7 @@
         "x-roles": [
           "STUDENT_AFFAIRS"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -5529,7 +5529,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/ProgressionDecisionsPage"
                 }
               }
             }
@@ -5612,7 +5612,7 @@
         "x-roles": [
           "STUDENT_AFFAIRS"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -5628,7 +5628,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/ProgressionDecisionsRecord"
                 }
               }
             }
@@ -5709,7 +5709,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PendingInput"
+                "$ref": "#/components/schemas/ProgressionDecisionsInput"
               }
             }
           }
@@ -5723,7 +5723,7 @@
         "x-roles": [
           "STUDENT_AFFAIRS"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -5739,7 +5739,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/ProgressionDecisionsRecord"
                 }
               }
             }
@@ -5835,7 +5835,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -5851,7 +5851,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/ModuleEnrollmentsPage"
                 }
               }
             }
@@ -5934,7 +5934,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -5950,7 +5950,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/ModuleEnrollmentsRecord"
                 }
               }
             }
@@ -6031,7 +6031,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PendingInput"
+                "$ref": "#/components/schemas/ModuleEnrollmentsInput"
               }
             }
           }
@@ -6045,7 +6045,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -6061,7 +6061,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/ModuleEnrollmentsRecord"
                 }
               }
             }
@@ -6155,7 +6155,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -6171,7 +6171,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/ModuleEnrollmentsRecord"
                 }
               }
             }
@@ -6263,7 +6263,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PendingInput"
+                "$ref": "#/components/schemas/ModuleEnrollmentsPatch"
               }
             }
           }
@@ -6277,7 +6277,7 @@
         "x-roles": [
           "LECTURER"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -6293,7 +6293,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/AssessmentPlansPage"
                 }
               }
             }
@@ -6376,7 +6376,7 @@
         "x-roles": [
           "LECTURER"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -6392,7 +6392,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/AssessmentPlansRecord"
                 }
               }
             }
@@ -6473,7 +6473,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PendingInput"
+                "$ref": "#/components/schemas/AssessmentPlansInput"
               }
             }
           }
@@ -6487,7 +6487,7 @@
         "x-roles": [
           "LECTURER"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -6503,7 +6503,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/AssessmentPlansRecord"
                 }
               }
             }
@@ -6597,7 +6597,7 @@
         "x-roles": [
           "LECTURER"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -6613,7 +6613,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/AssessmentPlansRecord"
                 }
               }
             }
@@ -6705,7 +6705,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PendingInput"
+                "$ref": "#/components/schemas/AssessmentPlansPatch"
               }
             }
           }
@@ -6719,7 +6719,7 @@
         "x-roles": [
           "LECTURER"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -6735,7 +6735,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/AssessmentCategoriesPage"
                 }
               }
             }
@@ -6818,7 +6818,7 @@
         "x-roles": [
           "LECTURER"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -6834,7 +6834,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/AssessmentCategoriesRecord"
                 }
               }
             }
@@ -6915,7 +6915,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PendingInput"
+                "$ref": "#/components/schemas/AssessmentCategoriesInput"
               }
             }
           }
@@ -6929,7 +6929,7 @@
         "x-roles": [
           "LECTURER"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -6945,7 +6945,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/AssessmentCategoriesRecord"
                 }
               }
             }
@@ -7039,7 +7039,7 @@
         "x-roles": [
           "LECTURER"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -7055,7 +7055,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/AssessmentCategoriesRecord"
                 }
               }
             }
@@ -7147,7 +7147,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PendingInput"
+                "$ref": "#/components/schemas/AssessmentCategoriesPatch"
               }
             }
           }
@@ -7603,7 +7603,7 @@
         "x-roles": [
           "LECTURER"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -7619,7 +7619,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/AssessmentExtensionsPage"
                 }
               }
             }
@@ -7702,7 +7702,7 @@
         "x-roles": [
           "LECTURER"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -7718,7 +7718,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/AssessmentExtensionsRecord"
                 }
               }
             }
@@ -7799,7 +7799,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PendingInput"
+                "$ref": "#/components/schemas/AssessmentExtensionsInput"
               }
             }
           }
@@ -7813,7 +7813,7 @@
         "x-roles": [
           "LECTURER"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -7829,7 +7829,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/AssessmentExtensionsRecord"
                 }
               }
             }
@@ -7923,7 +7923,7 @@
         "x-roles": [
           "LECTURER"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -7939,7 +7939,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/AssessmentExtensionsRecord"
                 }
               }
             }
@@ -8031,7 +8031,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PendingInput"
+                "$ref": "#/components/schemas/AssessmentExtensionsPatch"
               }
             }
           }
@@ -8045,7 +8045,7 @@
         "x-roles": [
           "STUDENT_AFFAIRS"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -8061,7 +8061,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/AnnouncementsPage"
                 }
               }
             }
@@ -8144,7 +8144,7 @@
         "x-roles": [
           "STUDENT_AFFAIRS"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -8160,7 +8160,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/AnnouncementsRecord"
                 }
               }
             }
@@ -8241,7 +8241,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PendingInput"
+                "$ref": "#/components/schemas/AnnouncementsInput"
               }
             }
           }
@@ -8255,7 +8255,7 @@
         "x-roles": [
           "STUDENT_AFFAIRS"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -8271,7 +8271,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/AnnouncementsRecord"
                 }
               }
             }
@@ -8367,7 +8367,7 @@
         "x-roles": [
           "STUDENT"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -8383,7 +8383,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/MePerformanceTargetsPage"
                 }
               }
             }
@@ -8466,7 +8466,7 @@
         "x-roles": [
           "STUDENT"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -8482,7 +8482,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/MePerformanceTargetsRecord"
                 }
               }
             }
@@ -8563,7 +8563,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PendingInput"
+                "$ref": "#/components/schemas/MePerformanceTargetsInput"
               }
             }
           }
@@ -8577,7 +8577,7 @@
         "x-roles": [
           "STUDENT"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -8593,7 +8593,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/MePerformanceTargetsRecord"
                 }
               }
             }
@@ -8687,7 +8687,7 @@
         "x-roles": [
           "STUDENT"
         ],
-        "x-contract-status": "incomplete",
+        "x-contract-status": "draft-specific",
         "security": [
           {
             "bearerAuth": []
@@ -8703,7 +8703,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Resource"
+                  "$ref": "#/components/schemas/MePerformanceTargetsRecord"
                 }
               }
             }
@@ -8795,7 +8795,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PendingInput"
+                "$ref": "#/components/schemas/MePerformanceTargetsPatch"
               }
             }
           }
@@ -14276,6 +14276,1701 @@
               "id"
             ]
           }
+        ]
+      },
+      "AcademicYearsInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "ends_on": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "name",
+          "starts_on",
+          "ends_on"
+        ],
+        "additionalProperties": false
+      },
+      "AcademicYearsPatch": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "ends_on": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "minProperties": 1,
+        "additionalProperties": false
+      },
+      "AcademicYearsRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "ends_on": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "starts_on",
+          "ends_on"
+        ],
+        "additionalProperties": false
+      },
+      "AcademicYearsPage": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "previous": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AcademicYearsRecord"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "previous",
+          "results"
+        ]
+      },
+      "AcademicPeriodsInput": {
+        "type": "object",
+        "properties": {
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "term": {
+            "enum": [
+              1,
+              2
+            ]
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "academic_year_id",
+          "term",
+          "starts_at",
+          "ends_at"
+        ],
+        "additionalProperties": false
+      },
+      "AcademicPeriodsPatch": {
+        "type": "object",
+        "properties": {
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "term": {
+            "enum": [
+              1,
+              2
+            ]
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "minProperties": 1,
+        "additionalProperties": false
+      },
+      "AcademicPeriodsRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "term": {
+            "enum": [
+              1,
+              2
+            ]
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "academic_year_id",
+          "term",
+          "starts_at",
+          "ends_at"
+        ],
+        "additionalProperties": false
+      },
+      "AcademicPeriodsPage": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "previous": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AcademicPeriodsRecord"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "previous",
+          "results"
+        ]
+      },
+      "ProgramsInput": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "ProgramsPatch": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "minProperties": 1,
+        "additionalProperties": false
+      },
+      "ProgramsRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "ProgramsPage": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "previous": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgramsRecord"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "previous",
+          "results"
+        ]
+      },
+      "CurriculaInput": {
+        "type": "object",
+        "properties": {
+          "program_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "program_id",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "CurriculaPatch": {
+        "type": "object",
+        "properties": {
+          "program_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "minProperties": 1,
+        "additionalProperties": false
+      },
+      "CurriculaRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "program_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "program_id",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "CurriculaPage": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "previous": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CurriculaRecord"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "previous",
+          "results"
+        ]
+      },
+      "CurriculumSemestersInput": {
+        "type": "object",
+        "properties": {
+          "curriculum_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "study_year": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "term": {
+            "enum": [
+              1,
+              2
+            ]
+          }
+        },
+        "required": [
+          "curriculum_id",
+          "study_year",
+          "term"
+        ],
+        "additionalProperties": false
+      },
+      "CurriculumSemestersPatch": {
+        "type": "object",
+        "properties": {
+          "curriculum_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "study_year": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "term": {
+            "enum": [
+              1,
+              2
+            ]
+          }
+        },
+        "minProperties": 1,
+        "additionalProperties": false
+      },
+      "CurriculumSemestersRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "curriculum_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "study_year": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "term": {
+            "enum": [
+              1,
+              2
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "curriculum_id",
+          "study_year",
+          "term"
+        ],
+        "additionalProperties": false
+      },
+      "CurriculumSemestersPage": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "previous": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CurriculumSemestersRecord"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "previous",
+          "results"
+        ]
+      },
+      "ModulesInput": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "ModulesPatch": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "minProperties": 1,
+        "additionalProperties": false
+      },
+      "ModulesRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "ModulesPage": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "previous": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModulesRecord"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "previous",
+          "results"
+        ]
+      },
+      "SectionsInput": {
+        "type": "object",
+        "properties": {
+          "academic_period_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "curriculum_semester_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "academic_period_id",
+          "curriculum_semester_id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "SectionsPatch": {
+        "type": "object",
+        "properties": {
+          "academic_period_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "curriculum_semester_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "minProperties": 1,
+        "additionalProperties": false
+      },
+      "SectionsRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "academic_period_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "curriculum_semester_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "academic_period_id",
+          "curriculum_semester_id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "SectionsPage": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "previous": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SectionsRecord"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "previous",
+          "results"
+        ]
+      },
+      "TeachingAssignmentsInput": {
+        "type": "object",
+        "properties": {
+          "module_offering_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lecturer_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "module_offering_id",
+          "lecturer_id"
+        ],
+        "additionalProperties": false
+      },
+      "TeachingAssignmentsPatch": {
+        "type": "object",
+        "properties": {
+          "module_offering_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lecturer_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "minProperties": 1,
+        "additionalProperties": false
+      },
+      "TeachingAssignmentsRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "module_offering_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lecturer_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id",
+          "module_offering_id",
+          "lecturer_id"
+        ],
+        "additionalProperties": false
+      },
+      "TeachingAssignmentsPage": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "previous": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeachingAssignmentsRecord"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "previous",
+          "results"
+        ]
+      },
+      "ModuleOfferingsInput": {
+        "type": "object",
+        "properties": {
+          "academic_period_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "module_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "section_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "academic_period_id",
+          "module_id",
+          "section_ids"
+        ],
+        "additionalProperties": false
+      },
+      "ModuleOfferingsPatch": {
+        "type": "object",
+        "properties": {
+          "academic_period_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "module_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "section_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 1
+          }
+        },
+        "minProperties": 1,
+        "additionalProperties": false
+      },
+      "ModuleOfferingsRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "academic_period_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "module_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "section_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "id",
+          "academic_period_id",
+          "module_id",
+          "section_ids"
+        ],
+        "additionalProperties": false
+      },
+      "ModuleOfferingsPage": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "previous": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModuleOfferingsRecord"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "previous",
+          "results"
+        ]
+      },
+      "SemesterEnrollmentsInput": {
+        "type": "object",
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "academic_period_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "curriculum_semester_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "section_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "roll_number": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "academic_period_id",
+          "curriculum_semester_id",
+          "section_id",
+          "roll_number"
+        ],
+        "additionalProperties": false
+      },
+      "SemesterEnrollmentsPatch": {
+        "type": "object",
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "academic_period_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "curriculum_semester_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "section_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "roll_number": {
+            "type": "string"
+          }
+        },
+        "minProperties": 1,
+        "additionalProperties": false
+      },
+      "SemesterEnrollmentsRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "academic_period_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "curriculum_semester_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "section_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "roll_number": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "student_id",
+          "academic_period_id",
+          "curriculum_semester_id",
+          "section_id",
+          "roll_number"
+        ],
+        "additionalProperties": false
+      },
+      "SemesterEnrollmentsPage": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "previous": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SemesterEnrollmentsRecord"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "previous",
+          "results"
+        ]
+      },
+      "ProgressionDecisionsInput": {
+        "type": "object",
+        "properties": {
+          "semester_enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "eligible": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "semester_enrollment_id",
+          "eligible",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "ProgressionDecisionsPatch": {
+        "type": "object",
+        "properties": {
+          "semester_enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "eligible": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "minProperties": 1,
+        "additionalProperties": false
+      },
+      "ProgressionDecisionsRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "semester_enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "eligible": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "semester_enrollment_id",
+          "eligible",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "ProgressionDecisionsPage": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "previous": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgressionDecisionsRecord"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "previous",
+          "results"
+        ]
+      },
+      "ModuleEnrollmentsInput": {
+        "type": "object",
+        "properties": {
+          "module_offering_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "semester_enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "module_offering_id",
+          "semester_enrollment_id"
+        ],
+        "additionalProperties": false
+      },
+      "ModuleEnrollmentsPatch": {
+        "type": "object",
+        "properties": {
+          "module_offering_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "semester_enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "minProperties": 1,
+        "additionalProperties": false
+      },
+      "ModuleEnrollmentsRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "module_offering_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "semester_enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id",
+          "module_offering_id",
+          "semester_enrollment_id"
+        ],
+        "additionalProperties": false
+      },
+      "ModuleEnrollmentsPage": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "previous": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModuleEnrollmentsRecord"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "previous",
+          "results"
+        ]
+      },
+      "AssessmentPlansInput": {
+        "type": "object",
+        "properties": {
+          "module_offering_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "allocated_mark": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          }
+        },
+        "required": [
+          "module_offering_id",
+          "allocated_mark"
+        ],
+        "additionalProperties": false
+      },
+      "AssessmentPlansPatch": {
+        "type": "object",
+        "properties": {
+          "module_offering_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "allocated_mark": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          }
+        },
+        "minProperties": 1,
+        "additionalProperties": false
+      },
+      "AssessmentPlansRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "module_offering_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "allocated_mark": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          }
+        },
+        "required": [
+          "id",
+          "module_offering_id",
+          "allocated_mark"
+        ],
+        "additionalProperties": false
+      },
+      "AssessmentPlansPage": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "previous": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssessmentPlansRecord"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "previous",
+          "results"
+        ]
+      },
+      "AssessmentCategoriesInput": {
+        "type": "object",
+        "properties": {
+          "assessment_plan_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "allocated_mark": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          }
+        },
+        "required": [
+          "assessment_plan_id",
+          "title",
+          "allocated_mark"
+        ],
+        "additionalProperties": false
+      },
+      "AssessmentCategoriesPatch": {
+        "type": "object",
+        "properties": {
+          "assessment_plan_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "allocated_mark": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          }
+        },
+        "minProperties": 1,
+        "additionalProperties": false
+      },
+      "AssessmentCategoriesRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assessment_plan_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "allocated_mark": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          }
+        },
+        "required": [
+          "id",
+          "assessment_plan_id",
+          "title",
+          "allocated_mark"
+        ],
+        "additionalProperties": false
+      },
+      "AssessmentCategoriesPage": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "previous": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssessmentCategoriesRecord"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "previous",
+          "results"
+        ]
+      },
+      "AssessmentExtensionsInput": {
+        "type": "object",
+        "properties": {
+          "assessment_item_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "module_enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "assessment_item_id",
+          "module_enrollment_id",
+          "ends_at",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "AssessmentExtensionsPatch": {
+        "type": "object",
+        "properties": {
+          "assessment_item_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "module_enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "minProperties": 1,
+        "additionalProperties": false
+      },
+      "AssessmentExtensionsRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assessment_item_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "module_enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "assessment_item_id",
+          "module_enrollment_id",
+          "ends_at",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "AssessmentExtensionsPage": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "previous": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssessmentExtensionsRecord"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "previous",
+          "results"
+        ]
+      },
+      "AnnouncementsInput": {
+        "type": "object",
+        "properties": {
+          "section_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "result_sheet_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "section_id",
+          "result_sheet_ids"
+        ],
+        "additionalProperties": false
+      },
+      "AnnouncementsPatch": {
+        "type": "object",
+        "properties": {
+          "section_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "result_sheet_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 1
+          }
+        },
+        "minProperties": 1,
+        "additionalProperties": false
+      },
+      "AnnouncementsRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "section_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "result_sheet_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "id",
+          "section_id",
+          "result_sheet_ids"
+        ],
+        "additionalProperties": false
+      },
+      "AnnouncementsPage": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "previous": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnnouncementsRecord"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "previous",
+          "results"
+        ]
+      },
+      "MePerformanceTargetsInput": {
+        "type": "object",
+        "properties": {
+          "module_offering_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "target_percentage": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          }
+        },
+        "required": [
+          "module_offering_id",
+          "target_percentage"
+        ],
+        "additionalProperties": false
+      },
+      "MePerformanceTargetsPatch": {
+        "type": "object",
+        "properties": {
+          "module_offering_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "target_percentage": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          }
+        },
+        "minProperties": 1,
+        "additionalProperties": false
+      },
+      "MePerformanceTargetsRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "module_offering_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "target_percentage": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          }
+        },
+        "required": [
+          "id",
+          "module_offering_id",
+          "target_percentage"
+        ],
+        "additionalProperties": false
+      },
+      "MePerformanceTargetsPage": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "previous": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MePerformanceTargetsRecord"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "previous",
+          "results"
         ]
       }
     },
