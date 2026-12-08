@@ -1,0 +1,4347 @@
+{
+  "info": {
+    "name": "Assess-Matrix v1 draft contract smoke requests",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Derived from OpenAPI 0.5.0. Synthetic examples require setup; run selected requests against isolated test environment only. Not an end-to-end suite."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000/api/v1"
+    },
+    {
+      "key": "resource_id",
+      "value": ""
+    },
+    {
+      "key": "username",
+      "value": ""
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "access_token",
+      "value": ""
+    },
+    {
+      "key": "refresh_token",
+      "value": ""
+    },
+    {
+      "key": "expected_status",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "auth",
+      "item": [
+        {
+          "name": "postAuthLogin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Client-Type",
+                "value": "mobile"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/auth/login/",
+            "description": "Draft contract operation postAuthLogin; roles: public",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postAuthRefresh",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Client-Type",
+                "value": "mobile"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/auth/refresh/",
+            "description": "Draft contract operation postAuthRefresh; roles: ADMIN, LECTURER, STUDENT_AFFAIRS, STUDENT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"{{refresh_token}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postAuthLogout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Client-Type",
+                "value": "mobile"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/auth/logout/",
+            "description": "Draft contract operation postAuthLogout; roles: ADMIN, LECTURER, STUDENT_AFFAIRS, STUDENT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"{{refresh_token}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([204,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"204\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postAuthPasswordReset",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Client-Type",
+                "value": "mobile"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/auth/password-reset/",
+            "description": "Draft contract operation postAuthPasswordReset; roles: public",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"synthetic@example.invalid\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([204,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"204\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postAuthPasswordResetConfirm",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Client-Type",
+                "value": "mobile"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/auth/password-reset/confirm/",
+            "description": "Draft contract operation postAuthPasswordResetConfirm; roles: public",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"example\",\n  \"password\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([204,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"204\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getAuthCsrf",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Client-Type",
+                "value": "mobile"
+              }
+            ],
+            "url": "{{base_url}}/auth/csrf/",
+            "description": "Draft contract operation getAuthCsrf; roles: public",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([204]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"204\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "me",
+      "item": [
+        {
+          "name": "getMe",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/me/",
+            "description": "Draft contract operation getMe; roles: ADMIN, LECTURER, STUDENT_AFFAIRS, STUDENT"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "patchMe",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/me/",
+            "description": "Draft contract operation patchMe; roles: ADMIN, LECTURER, STUDENT_AFFAIRS, STUDENT",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getMePerformanceTargets",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/me/performance-targets/",
+            "description": "Draft contract operation getMePerformanceTargets; roles: STUDENT"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postMePerformanceTargets",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/me/performance-targets/",
+            "description": "Draft contract operation postMePerformanceTargets; roles: STUDENT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"module_offering_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"target_percentage\": \"10.00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getMePerformanceTargetsById",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/me/performance-targets/{{resource_id}}/",
+            "description": "Draft contract operation getMePerformanceTargetsById; roles: STUDENT"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "patchMePerformanceTargetsById",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/me/performance-targets/{{resource_id}}/",
+            "description": "Draft contract operation patchMePerformanceTargetsById; roles: STUDENT",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postMeDevices",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/me/devices/",
+            "description": "Draft contract operation postMeDevices; roles: ADMIN, LECTURER, STUDENT_AFFAIRS, STUDENT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"example\",\n  \"platform\": \"ANDROID\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getMeEnrollments",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/me/enrollments/",
+            "description": "Draft contract operation getMeEnrollments; roles: STUDENT"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getMeAssessments",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/me/assessments/",
+            "description": "Draft contract operation getMeAssessments; roles: STUDENT"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getMeProgress",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/me/progress/",
+            "description": "Draft contract operation getMeProgress; roles: STUDENT"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getMeAcademicHistory",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/me/academic-history/",
+            "description": "Draft contract operation getMeAcademicHistory; roles: STUDENT"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getMeResults",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/me/results/",
+            "description": "Draft contract operation getMeResults; roles: STUDENT"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getMeAiInsights",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/me/ai-insights/",
+            "description": "Draft contract operation getMeAiInsights; roles: STUDENT"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getMeNotificationPreferences",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/me/notification-preferences/",
+            "description": "Draft contract operation getMeNotificationPreferences; roles: ADMIN, LECTURER, STUDENT_AFFAIRS, STUDENT"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "patchMeNotificationPreferences",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/me/notification-preferences/",
+            "description": "Draft contract operation patchMeNotificationPreferences; roles: ADMIN, LECTURER, STUDENT_AFFAIRS, STUDENT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"push\": true,\n  \"email\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "deleteMeDevicesById",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/me/devices/{{resource_id}}/",
+            "description": "Draft contract operation deleteMeDevicesById; roles: ADMIN, LECTURER, STUDENT_AFFAIRS, STUDENT"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([204,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"204\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "users",
+      "item": [
+        {
+          "name": "getUsers",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/users/",
+            "description": "Draft contract operation getUsers; roles: ADMIN"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postUsers",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/users/",
+            "description": "Draft contract operation postUsers; roles: ADMIN",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"example\",\n  \"email\": \"example\",\n  \"role\": \"ADMIN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getUsersById",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/users/{{resource_id}}/",
+            "description": "Draft contract operation getUsersById; roles: ADMIN"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "patchUsersById",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/users/{{resource_id}}/",
+            "description": "Draft contract operation patchUsersById; roles: ADMIN",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "academic-years",
+      "item": [
+        {
+          "name": "getAcademicYears",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/academic-years/",
+            "description": "Draft contract operation getAcademicYears; roles: ADMIN, STUDENT_AFFAIRS"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postAcademicYears",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/academic-years/",
+            "description": "Draft contract operation postAcademicYears; roles: ADMIN",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"example\",\n  \"starts_on\": \"2027-01-01\",\n  \"ends_on\": \"2027-01-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getAcademicYearsById",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/academic-years/{{resource_id}}/",
+            "description": "Draft contract operation getAcademicYearsById; roles: ADMIN, STUDENT_AFFAIRS"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "patchAcademicYearsById",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/academic-years/{{resource_id}}/",
+            "description": "Draft contract operation patchAcademicYearsById; roles: ADMIN",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "academic-periods",
+      "item": [
+        {
+          "name": "getAcademicPeriods",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/academic-periods/",
+            "description": "Draft contract operation getAcademicPeriods; roles: ADMIN, STUDENT_AFFAIRS"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postAcademicPeriods",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/academic-periods/",
+            "description": "Draft contract operation postAcademicPeriods; roles: ADMIN",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"academic_year_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"term\": 1,\n  \"starts_at\": \"2027-01-01T00:00:00Z\",\n  \"ends_at\": \"2027-01-01T00:00:00Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getAcademicPeriodsById",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/academic-periods/{{resource_id}}/",
+            "description": "Draft contract operation getAcademicPeriodsById; roles: ADMIN, STUDENT_AFFAIRS"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "patchAcademicPeriodsById",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/academic-periods/{{resource_id}}/",
+            "description": "Draft contract operation patchAcademicPeriodsById; roles: ADMIN",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "programs",
+      "item": [
+        {
+          "name": "getPrograms",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/programs/",
+            "description": "Draft contract operation getPrograms; roles: ADMIN, STUDENT_AFFAIRS"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postPrograms",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/programs/",
+            "description": "Draft contract operation postPrograms; roles: ADMIN",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"example\",\n  \"name\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getProgramsById",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/programs/{{resource_id}}/",
+            "description": "Draft contract operation getProgramsById; roles: ADMIN, STUDENT_AFFAIRS"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "patchProgramsById",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/programs/{{resource_id}}/",
+            "description": "Draft contract operation patchProgramsById; roles: ADMIN",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "curricula",
+      "item": [
+        {
+          "name": "getCurricula",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/curricula/",
+            "description": "Draft contract operation getCurricula; roles: ADMIN, STUDENT_AFFAIRS"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postCurricula",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/curricula/",
+            "description": "Draft contract operation postCurricula; roles: ADMIN",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"program_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"version\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getCurriculaById",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/curricula/{{resource_id}}/",
+            "description": "Draft contract operation getCurriculaById; roles: ADMIN, STUDENT_AFFAIRS"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "patchCurriculaById",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/curricula/{{resource_id}}/",
+            "description": "Draft contract operation patchCurriculaById; roles: ADMIN",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "curriculum-semesters",
+      "item": [
+        {
+          "name": "getCurriculumSemesters",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/curriculum-semesters/",
+            "description": "Draft contract operation getCurriculumSemesters; roles: ADMIN, STUDENT_AFFAIRS"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postCurriculumSemesters",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/curriculum-semesters/",
+            "description": "Draft contract operation postCurriculumSemesters; roles: ADMIN",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"curriculum_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"study_year\": 1,\n  \"term\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getCurriculumSemestersById",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/curriculum-semesters/{{resource_id}}/",
+            "description": "Draft contract operation getCurriculumSemestersById; roles: ADMIN, STUDENT_AFFAIRS"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "patchCurriculumSemestersById",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/curriculum-semesters/{{resource_id}}/",
+            "description": "Draft contract operation patchCurriculumSemestersById; roles: ADMIN",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "modules",
+      "item": [
+        {
+          "name": "getModules",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/modules/",
+            "description": "Draft contract operation getModules; roles: ADMIN, STUDENT_AFFAIRS"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postModules",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/modules/",
+            "description": "Draft contract operation postModules; roles: ADMIN",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"example\",\n  \"title\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getModulesById",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/modules/{{resource_id}}/",
+            "description": "Draft contract operation getModulesById; roles: ADMIN, STUDENT_AFFAIRS"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "patchModulesById",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/modules/{{resource_id}}/",
+            "description": "Draft contract operation patchModulesById; roles: ADMIN",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sections",
+      "item": [
+        {
+          "name": "getSections",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/sections/",
+            "description": "Draft contract operation getSections; roles: ADMIN, STUDENT_AFFAIRS"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postSections",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/sections/",
+            "description": "Draft contract operation postSections; roles: ADMIN",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"academic_period_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"curriculum_semester_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"name\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getSectionsById",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/sections/{{resource_id}}/",
+            "description": "Draft contract operation getSectionsById; roles: ADMIN, STUDENT_AFFAIRS"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "patchSectionsById",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/sections/{{resource_id}}/",
+            "description": "Draft contract operation patchSectionsById; roles: ADMIN",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "teaching-assignments",
+      "item": [
+        {
+          "name": "getTeachingAssignments",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/teaching-assignments/",
+            "description": "Draft contract operation getTeachingAssignments; roles: ADMIN, LECTURER, STUDENT_AFFAIRS"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postTeachingAssignments",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/teaching-assignments/",
+            "description": "Draft contract operation postTeachingAssignments; roles: ADMIN",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"module_offering_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"lecturer_id\": \"00000000-0000-4000-8000-000000000001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getTeachingAssignmentsById",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/teaching-assignments/{{resource_id}}/",
+            "description": "Draft contract operation getTeachingAssignmentsById; roles: ADMIN, LECTURER, STUDENT_AFFAIRS"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "patchTeachingAssignmentsById",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/teaching-assignments/{{resource_id}}/",
+            "description": "Draft contract operation patchTeachingAssignmentsById; roles: ADMIN",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "module-offerings",
+      "item": [
+        {
+          "name": "getModuleOfferings",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/module-offerings/",
+            "description": "Draft contract operation getModuleOfferings; roles: ADMIN, LECTURER, STUDENT_AFFAIRS"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postModuleOfferings",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/module-offerings/",
+            "description": "Draft contract operation postModuleOfferings; roles: ADMIN",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"academic_period_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"module_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"section_ids\": [\n    \"00000000-0000-4000-8000-000000000001\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getModuleOfferingsById",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/module-offerings/{{resource_id}}/",
+            "description": "Draft contract operation getModuleOfferingsById; roles: ADMIN, LECTURER, STUDENT_AFFAIRS"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "patchModuleOfferingsById",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/module-offerings/{{resource_id}}/",
+            "description": "Draft contract operation patchModuleOfferingsById; roles: ADMIN",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getModuleOfferingsByIdResultSheet",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/module-offerings/{{resource_id}}/result-sheet/",
+            "description": "Draft contract operation getModuleOfferingsByIdResultSheet; roles: ADMIN, LECTURER, STUDENT_AFFAIRS"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "semester-enrollments",
+      "item": [
+        {
+          "name": "getSemesterEnrollments",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/semester-enrollments/",
+            "description": "Draft contract operation getSemesterEnrollments; roles: STUDENT_AFFAIRS"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postSemesterEnrollments",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/semester-enrollments/",
+            "description": "Draft contract operation postSemesterEnrollments; roles: STUDENT_AFFAIRS",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"student_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"academic_period_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"curriculum_semester_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"section_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"roll_number\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getSemesterEnrollmentsById",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/semester-enrollments/{{resource_id}}/",
+            "description": "Draft contract operation getSemesterEnrollmentsById; roles: STUDENT_AFFAIRS"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postSemesterEnrollmentsBulk",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/semester-enrollments/bulk/",
+            "description": "Draft contract operation postSemesterEnrollmentsBulk; roles: STUDENT_AFFAIRS",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enrollments\": [\n    {\n      \"student_id\": \"00000000-0000-4000-8000-000000000001\",\n      \"academic_period_id\": \"00000000-0000-4000-8000-000000000001\",\n      \"curriculum_semester_id\": \"00000000-0000-4000-8000-000000000001\",\n      \"section_id\": \"00000000-0000-4000-8000-000000000001\",\n      \"roll_number\": \"example\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "progression-decisions",
+      "item": [
+        {
+          "name": "getProgressionDecisions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/progression-decisions/",
+            "description": "Draft contract operation getProgressionDecisions; roles: STUDENT_AFFAIRS"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postProgressionDecisions",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/progression-decisions/",
+            "description": "Draft contract operation postProgressionDecisions; roles: STUDENT_AFFAIRS",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"semester_enrollment_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"eligible\": true,\n  \"reason\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getProgressionDecisionsById",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/progression-decisions/{{resource_id}}/",
+            "description": "Draft contract operation getProgressionDecisionsById; roles: STUDENT_AFFAIRS"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postProgressionDecisionsByIdApply",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/progression-decisions/{{resource_id}}/apply/",
+            "description": "Draft contract operation postProgressionDecisionsByIdApply; roles: STUDENT_AFFAIRS",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"target_period_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"target_stage_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"target_section_id\": \"00000000-0000-4000-8000-000000000001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "module-enrollments",
+      "item": [
+        {
+          "name": "getModuleEnrollments",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/module-enrollments/",
+            "description": "Draft contract operation getModuleEnrollments; roles: ADMIN, LECTURER, STUDENT_AFFAIRS"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postModuleEnrollments",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/module-enrollments/",
+            "description": "Draft contract operation postModuleEnrollments; roles: ADMIN",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"module_offering_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"semester_enrollment_id\": \"00000000-0000-4000-8000-000000000001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getModuleEnrollmentsById",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/module-enrollments/{{resource_id}}/",
+            "description": "Draft contract operation getModuleEnrollmentsById; roles: ADMIN, LECTURER, STUDENT_AFFAIRS"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "patchModuleEnrollmentsById",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/module-enrollments/{{resource_id}}/",
+            "description": "Draft contract operation patchModuleEnrollmentsById; roles: ADMIN",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "assessment-plans",
+      "item": [
+        {
+          "name": "getAssessmentPlans",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/assessment-plans/",
+            "description": "Draft contract operation getAssessmentPlans; roles: LECTURER"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postAssessmentPlans",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/assessment-plans/",
+            "description": "Draft contract operation postAssessmentPlans; roles: LECTURER",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"module_offering_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"allocated_mark\": \"10.00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getAssessmentPlansById",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/assessment-plans/{{resource_id}}/",
+            "description": "Draft contract operation getAssessmentPlansById; roles: LECTURER"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "patchAssessmentPlansById",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/assessment-plans/{{resource_id}}/",
+            "description": "Draft contract operation patchAssessmentPlansById; roles: LECTURER",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postAssessmentPlansByIdPublish",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/assessment-plans/{{resource_id}}/publish/",
+            "description": "Draft contract operation postAssessmentPlansByIdPublish; roles: LECTURER"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postAssessmentPlansByIdRevise",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/assessment-plans/{{resource_id}}/revise/",
+            "description": "Draft contract operation postAssessmentPlansByIdRevise; roles: LECTURER",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "assessment-categories",
+      "item": [
+        {
+          "name": "getAssessmentCategories",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/assessment-categories/",
+            "description": "Draft contract operation getAssessmentCategories; roles: LECTURER"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postAssessmentCategories",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/assessment-categories/",
+            "description": "Draft contract operation postAssessmentCategories; roles: LECTURER",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assessment_plan_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"title\": \"example\",\n  \"allocated_mark\": \"10.00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getAssessmentCategoriesById",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/assessment-categories/{{resource_id}}/",
+            "description": "Draft contract operation getAssessmentCategoriesById; roles: LECTURER"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "patchAssessmentCategoriesById",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/assessment-categories/{{resource_id}}/",
+            "description": "Draft contract operation patchAssessmentCategoriesById; roles: LECTURER",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "assessment-items",
+      "item": [
+        {
+          "name": "getAssessmentItems",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/assessment-items/",
+            "description": "Draft contract operation getAssessmentItems; roles: LECTURER"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postAssessmentItems",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/assessment-items/",
+            "description": "Draft contract operation postAssessmentItems; roles: LECTURER",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"title\": \"example\",\n  \"delivery_mode\": \"ONLINE\",\n  \"raw_max_mark\": \"10.00\",\n  \"allocated_mark\": \"10.00\",\n  \"starts_at\": \"2027-01-01T00:00:00Z\",\n  \"ends_at\": \"2027-01-01T00:00:00Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getAssessmentItemsById",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/assessment-items/{{resource_id}}/",
+            "description": "Draft contract operation getAssessmentItemsById; roles: LECTURER"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "patchAssessmentItemsById",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/assessment-items/{{resource_id}}/",
+            "description": "Draft contract operation patchAssessmentItemsById; roles: LECTURER",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postAssessmentItemsByIdPublish",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/assessment-items/{{resource_id}}/publish/",
+            "description": "Draft contract operation postAssessmentItemsByIdPublish; roles: LECTURER"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postAssessmentItemsByIdClose",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/assessment-items/{{resource_id}}/close/",
+            "description": "Draft contract operation postAssessmentItemsByIdClose; roles: LECTURER"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postAssessmentItemsByIdComplete",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/assessment-items/{{resource_id}}/complete/",
+            "description": "Draft contract operation postAssessmentItemsByIdComplete; roles: LECTURER"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postAssessmentItemsByIdReleaseMarks",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/assessment-items/{{resource_id}}/release-marks/",
+            "description": "Draft contract operation postAssessmentItemsByIdReleaseMarks; roles: LECTURER"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postAssessmentItemsByIdMarksBulk",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/assessment-items/{{resource_id}}/marks/bulk/",
+            "description": "Draft contract operation postAssessmentItemsByIdMarksBulk; roles: LECTURER",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"marks\": [\n    {\n      \"module_enrollment_id\": \"00000000-0000-4000-8000-000000000001\",\n      \"status\": \"GRADED\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getAssessmentItemsByIdAttachments",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/assessment-items/{{resource_id}}/attachments/",
+            "description": "Draft contract operation getAssessmentItemsByIdAttachments; roles: LECTURER, STUDENT"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postAssessmentItemsByIdAttachments",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/assessment-items/{{resource_id}}/attachments/",
+            "description": "Draft contract operation postAssessmentItemsByIdAttachments; roles: LECTURER",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,413,415,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getAssessmentItemsByIdSubmissions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/assessment-items/{{resource_id}}/submissions/",
+            "description": "Draft contract operation getAssessmentItemsByIdSubmissions; roles: LECTURER, STUDENT"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postAssessmentItemsByIdSubmissions",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/assessment-items/{{resource_id}}/submissions/",
+            "description": "Draft contract operation postAssessmentItemsByIdSubmissions; roles: STUDENT",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,413,415,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getAssessmentItemsByIdMarkbook",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/assessment-items/{{resource_id}}/markbook/",
+            "description": "Draft contract operation getAssessmentItemsByIdMarkbook; roles: LECTURER"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "assessment-extensions",
+      "item": [
+        {
+          "name": "getAssessmentExtensions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/assessment-extensions/",
+            "description": "Draft contract operation getAssessmentExtensions; roles: LECTURER"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postAssessmentExtensions",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/assessment-extensions/",
+            "description": "Draft contract operation postAssessmentExtensions; roles: LECTURER",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assessment_item_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"module_enrollment_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"ends_at\": \"2027-01-01T00:00:00Z\",\n  \"reason\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getAssessmentExtensionsById",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/assessment-extensions/{{resource_id}}/",
+            "description": "Draft contract operation getAssessmentExtensionsById; roles: LECTURER"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "patchAssessmentExtensionsById",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/assessment-extensions/{{resource_id}}/",
+            "description": "Draft contract operation patchAssessmentExtensionsById; roles: LECTURER",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "announcements",
+      "item": [
+        {
+          "name": "getAnnouncements",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/announcements/",
+            "description": "Draft contract operation getAnnouncements; roles: STUDENT_AFFAIRS"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postAnnouncements",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/announcements/",
+            "description": "Draft contract operation postAnnouncements; roles: STUDENT_AFFAIRS",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"section_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"result_sheet_ids\": [\n    \"00000000-0000-4000-8000-000000000001\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getAnnouncementsById",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/announcements/{{resource_id}}/",
+            "description": "Draft contract operation getAnnouncementsById; roles: STUDENT_AFFAIRS"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postAnnouncementsByIdPublish",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/announcements/{{resource_id}}/publish/",
+            "description": "Draft contract operation postAnnouncementsByIdPublish; roles: STUDENT_AFFAIRS"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getAnnouncementsByIdExport",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/announcements/{{resource_id}}/export/",
+            "description": "Draft contract operation getAnnouncementsByIdExport; roles: STUDENT_AFFAIRS"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "result-sheets",
+      "item": [
+        {
+          "name": "postResultSheetsByIdSubmit",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/result-sheets/{{resource_id}}/submit/",
+            "description": "Draft contract operation postResultSheetsByIdSubmit; roles: LECTURER"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postResultSheetsByIdReturn",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/result-sheets/{{resource_id}}/return/",
+            "description": "Draft contract operation postResultSheetsByIdReturn; roles: STUDENT_AFFAIRS",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postResultSheetsByIdVerify",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/result-sheets/{{resource_id}}/verify/",
+            "description": "Draft contract operation postResultSheetsByIdVerify; roles: STUDENT_AFFAIRS"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postResultSheetsByIdLock",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/result-sheets/{{resource_id}}/lock/",
+            "description": "Draft contract operation postResultSheetsByIdLock; roles: STUDENT_AFFAIRS"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "notifications",
+      "item": [
+        {
+          "name": "postNotificationsByIdRead",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/notifications/{{resource_id}}/read/",
+            "description": "Draft contract operation postNotificationsByIdRead; roles: ADMIN, LECTURER, STUDENT_AFFAIRS, STUDENT"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([204,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"204\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postNotificationsReadAll",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/notifications/read-all/",
+            "description": "Draft contract operation postNotificationsReadAll; roles: ADMIN, LECTURER, STUDENT_AFFAIRS, STUDENT"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([204,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"204\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getNotifications",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/notifications/",
+            "description": "Draft contract operation getNotifications; roles: ADMIN, LECTURER, STUDENT_AFFAIRS, STUDENT"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ai",
+      "item": [
+        {
+          "name": "postAiPerformanceInsights",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/ai/performance-insights/",
+            "description": "Draft contract operation postAiPerformanceInsights; roles: LECTURER, STUDENT",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([202,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"202\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getAiPerformanceInsightsById",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/ai/performance-insights/{{resource_id}}/",
+            "description": "Draft contract operation getAiPerformanceInsightsById; roles: LECTURER, STUDENT"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "submissions",
+      "item": [
+        {
+          "name": "getSubmissionsById",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/submissions/{{resource_id}}/",
+            "description": "Draft contract operation getSubmissionsById; roles: LECTURER, STUDENT"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getSubmissionsByIdVersions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/submissions/{{resource_id}}/versions/",
+            "description": "Draft contract operation getSubmissionsByIdVersions; roles: LECTURER, STUDENT"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postSubmissionsByIdVersions",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/submissions/{{resource_id}}/versions/",
+            "description": "Draft contract operation postSubmissionsByIdVersions; roles: STUDENT",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,413,415,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "files",
+      "item": [
+        {
+          "name": "getFilesByIdDownload",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/files/{{resource_id}}/download/",
+            "description": "Draft contract operation getFilesByIdDownload; roles: ADMIN, LECTURER, STUDENT_AFFAIRS, STUDENT"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "assessment-marks",
+      "item": [
+        {
+          "name": "getAssessmentMarksByIdFeedback",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/assessment-marks/{{resource_id}}/feedback/",
+            "description": "Draft contract operation getAssessmentMarksByIdFeedback; roles: LECTURER, STUDENT"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postAssessmentMarksByIdFeedback",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/assessment-marks/{{resource_id}}/feedback/",
+            "description": "Draft contract operation postAssessmentMarksByIdFeedback; roles: LECTURER",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"comment\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "patchAssessmentMarksById",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/assessment-marks/{{resource_id}}/",
+            "description": "Draft contract operation patchAssessmentMarksById; roles: LECTURER",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"module_enrollment_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"status\": \"GRADED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "analytics",
+      "item": [
+        {
+          "name": "getAnalyticsModuleOfferingsById",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/analytics/module-offerings/{{resource_id}}/",
+            "description": "Draft contract operation getAnalyticsModuleOfferingsById; roles: LECTURER"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getAnalyticsSectionsById",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/analytics/sections/{{resource_id}}/",
+            "description": "Draft contract operation getAnalyticsSectionsById; roles: STUDENT_AFFAIRS"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "dashboard",
+      "item": [
+        {
+          "name": "getDashboard",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/dashboard/",
+            "description": "Draft contract operation getDashboard; roles: ADMIN, LECTURER, STUDENT_AFFAIRS, STUDENT"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
