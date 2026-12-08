@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Assess-Matrix draft contract",
-    "version": "0.4.0",
+    "version": "0.5.0",
     "description": "All inventory operations have draft-specific schemas. Not approved: auth platform variants, authorization, state semantics, examples, pagination, policy and full OpenAPI validation remain review gates."
   },
   "servers": [
@@ -26,7 +26,22 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Token"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Token"
+                    },
+                    {
+                      "$ref": "#/components/schemas/WebSession"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "Web only: rotated session cookies; no tokens in JSON.",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -111,7 +126,23 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "public or authenticated owner",
+        "parameters": [
+          {
+            "name": "Client-Type",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "enum": [
+                "mobile",
+                "web"
+              ]
+            },
+            "description": "Response transport selector, never an authorization bypass."
+          }
+        ],
+        "x-platform-policy": "Web requires CSRF and trusted Origin, sets HttpOnly Secure SameSite cookies; mobile uses JSON refresh token. Never return JWTs to web clients."
       }
     },
     "/auth/refresh/": {
@@ -127,12 +158,10 @@
         "x-contract-status": "draft-specific",
         "security": [
           {
-            "bearerAuth": []
-          },
-          {
-            "cookieAuth": [],
+            "refreshCookie": [],
             "csrf": []
-          }
+          },
+          {}
         ],
         "responses": {
           "200": {
@@ -140,7 +169,22 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Token"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Token"
+                    },
+                    {
+                      "$ref": "#/components/schemas/WebSession"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "Web only: rotated session cookies; no tokens in JSON.",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -217,7 +261,7 @@
           }
         },
         "requestBody": {
-          "required": true,
+          "required": false,
           "content": {
             "application/json": {
               "schema": {
@@ -225,7 +269,24 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "assigned offering or authorized own resource, according to role",
+        "parameters": [
+          {
+            "name": "Client-Type",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "enum": [
+                "mobile",
+                "web"
+              ]
+            },
+            "description": "Response transport selector, never an authorization bypass."
+          }
+        ],
+        "x-platform-policy": "Web requires CSRF and trusted Origin, sets HttpOnly Secure SameSite cookies; mobile uses JSON refresh token. Never return JWTs to web clients.",
+        "description": "Mobile must supply valid refresh token in JSON; web must supply refresh cookie and CSRF. No valid access token required. Empty credentials rejected; logout may clear invalid cookies."
       }
     },
     "/auth/logout/": {
@@ -241,12 +302,10 @@
         "x-contract-status": "draft-specific",
         "security": [
           {
-            "bearerAuth": []
-          },
-          {
-            "cookieAuth": [],
+            "refreshCookie": [],
             "csrf": []
-          }
+          },
+          {}
         ],
         "responses": {
           "204": {
@@ -324,7 +383,7 @@
           }
         },
         "requestBody": {
-          "required": true,
+          "required": false,
           "content": {
             "application/json": {
               "schema": {
@@ -332,7 +391,24 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "assigned offering or authorized own resource, according to role",
+        "parameters": [
+          {
+            "name": "Client-Type",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "enum": [
+                "mobile",
+                "web"
+              ]
+            },
+            "description": "Response transport selector, never an authorization bypass."
+          }
+        ],
+        "x-platform-policy": "Web requires CSRF and trusted Origin, sets HttpOnly Secure SameSite cookies; mobile uses JSON refresh token. Never return JWTs to web clients.",
+        "description": "Mobile must supply valid refresh token in JSON; web must supply refresh cookie and CSRF. No valid access token required. Empty credentials rejected; logout may clear invalid cookies."
       }
     },
     "/auth/password-reset/": {
@@ -428,7 +504,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "public or authenticated owner"
       }
     },
     "/auth/password-reset/confirm/": {
@@ -524,7 +601,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "public or authenticated owner"
       }
     },
     "/me/": {
@@ -543,8 +621,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -628,7 +705,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "authenticated owner"
       },
       "patch": {
         "operationId": "patchMe",
@@ -740,7 +818,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "authenticated owner"
       }
     },
     "/users/": {
@@ -756,8 +835,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -841,7 +919,29 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "administrative scope; no implicit grade override",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
       },
       "post": {
         "operationId": "postUsers",
@@ -950,7 +1050,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "administrative scope; no implicit grade override"
       }
     },
     "/users/{id}/": {
@@ -966,8 +1067,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -1062,7 +1162,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "administrative scope; no implicit grade override"
       },
       "patch": {
         "operationId": "patchUsersById",
@@ -1182,7 +1283,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "administrative scope; no implicit grade override"
       }
     },
     "/academic-years/": {
@@ -1190,7 +1292,8 @@
         "operationId": "getAcademicYears",
         "summary": "GET /academic-years/",
         "x-roles": [
-          "ADMIN"
+          "ADMIN",
+          "STUDENT_AFFAIRS"
         ],
         "x-contract-status": "draft-specific",
         "security": [
@@ -1198,8 +1301,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -1283,7 +1385,29 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "administrative scope; no implicit grade override",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
       },
       "post": {
         "operationId": "postAcademicYears",
@@ -1392,7 +1516,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "administrative scope; no implicit grade override"
       }
     },
     "/academic-years/{id}/": {
@@ -1400,7 +1525,8 @@
         "operationId": "getAcademicYearsById",
         "summary": "GET /academic-years/{id}/",
         "x-roles": [
-          "ADMIN"
+          "ADMIN",
+          "STUDENT_AFFAIRS"
         ],
         "x-contract-status": "draft-specific",
         "security": [
@@ -1408,8 +1534,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -1504,7 +1629,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "administrative scope; no implicit grade override"
       },
       "patch": {
         "operationId": "patchAcademicYearsById",
@@ -1624,7 +1750,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "administrative scope; no implicit grade override"
       }
     },
     "/academic-periods/": {
@@ -1632,7 +1759,8 @@
         "operationId": "getAcademicPeriods",
         "summary": "GET /academic-periods/",
         "x-roles": [
-          "ADMIN"
+          "ADMIN",
+          "STUDENT_AFFAIRS"
         ],
         "x-contract-status": "draft-specific",
         "security": [
@@ -1640,8 +1768,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -1725,7 +1852,29 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "administrative scope; no implicit grade override",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
       },
       "post": {
         "operationId": "postAcademicPeriods",
@@ -1834,7 +1983,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "administrative scope; no implicit grade override"
       }
     },
     "/academic-periods/{id}/": {
@@ -1842,7 +1992,8 @@
         "operationId": "getAcademicPeriodsById",
         "summary": "GET /academic-periods/{id}/",
         "x-roles": [
-          "ADMIN"
+          "ADMIN",
+          "STUDENT_AFFAIRS"
         ],
         "x-contract-status": "draft-specific",
         "security": [
@@ -1850,8 +2001,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -1946,7 +2096,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "administrative scope; no implicit grade override"
       },
       "patch": {
         "operationId": "patchAcademicPeriodsById",
@@ -2066,7 +2217,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "administrative scope; no implicit grade override"
       }
     },
     "/programs/": {
@@ -2074,7 +2226,8 @@
         "operationId": "getPrograms",
         "summary": "GET /programs/",
         "x-roles": [
-          "ADMIN"
+          "ADMIN",
+          "STUDENT_AFFAIRS"
         ],
         "x-contract-status": "draft-specific",
         "security": [
@@ -2082,8 +2235,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -2167,7 +2319,29 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "administrative scope; no implicit grade override",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
       },
       "post": {
         "operationId": "postPrograms",
@@ -2276,7 +2450,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "administrative scope; no implicit grade override"
       }
     },
     "/programs/{id}/": {
@@ -2284,7 +2459,8 @@
         "operationId": "getProgramsById",
         "summary": "GET /programs/{id}/",
         "x-roles": [
-          "ADMIN"
+          "ADMIN",
+          "STUDENT_AFFAIRS"
         ],
         "x-contract-status": "draft-specific",
         "security": [
@@ -2292,8 +2468,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -2388,7 +2563,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "administrative scope; no implicit grade override"
       },
       "patch": {
         "operationId": "patchProgramsById",
@@ -2508,7 +2684,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "administrative scope; no implicit grade override"
       }
     },
     "/curricula/": {
@@ -2516,7 +2693,8 @@
         "operationId": "getCurricula",
         "summary": "GET /curricula/",
         "x-roles": [
-          "ADMIN"
+          "ADMIN",
+          "STUDENT_AFFAIRS"
         ],
         "x-contract-status": "draft-specific",
         "security": [
@@ -2524,8 +2702,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -2609,7 +2786,29 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "administrative scope; no implicit grade override",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
       },
       "post": {
         "operationId": "postCurricula",
@@ -2718,7 +2917,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "administrative scope; no implicit grade override"
       }
     },
     "/curricula/{id}/": {
@@ -2726,7 +2926,8 @@
         "operationId": "getCurriculaById",
         "summary": "GET /curricula/{id}/",
         "x-roles": [
-          "ADMIN"
+          "ADMIN",
+          "STUDENT_AFFAIRS"
         ],
         "x-contract-status": "draft-specific",
         "security": [
@@ -2734,8 +2935,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -2830,7 +3030,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "administrative scope; no implicit grade override"
       },
       "patch": {
         "operationId": "patchCurriculaById",
@@ -2950,7 +3151,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "administrative scope; no implicit grade override"
       }
     },
     "/curriculum-semesters/": {
@@ -2958,7 +3160,8 @@
         "operationId": "getCurriculumSemesters",
         "summary": "GET /curriculum-semesters/",
         "x-roles": [
-          "ADMIN"
+          "ADMIN",
+          "STUDENT_AFFAIRS"
         ],
         "x-contract-status": "draft-specific",
         "security": [
@@ -2966,8 +3169,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -3051,7 +3253,29 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "administrative scope; no implicit grade override",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
       },
       "post": {
         "operationId": "postCurriculumSemesters",
@@ -3160,7 +3384,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "administrative scope; no implicit grade override"
       }
     },
     "/curriculum-semesters/{id}/": {
@@ -3168,7 +3393,8 @@
         "operationId": "getCurriculumSemestersById",
         "summary": "GET /curriculum-semesters/{id}/",
         "x-roles": [
-          "ADMIN"
+          "ADMIN",
+          "STUDENT_AFFAIRS"
         ],
         "x-contract-status": "draft-specific",
         "security": [
@@ -3176,8 +3402,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -3272,7 +3497,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "administrative scope; no implicit grade override"
       },
       "patch": {
         "operationId": "patchCurriculumSemestersById",
@@ -3392,7 +3618,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "administrative scope; no implicit grade override"
       }
     },
     "/modules/": {
@@ -3400,7 +3627,8 @@
         "operationId": "getModules",
         "summary": "GET /modules/",
         "x-roles": [
-          "ADMIN"
+          "ADMIN",
+          "STUDENT_AFFAIRS"
         ],
         "x-contract-status": "draft-specific",
         "security": [
@@ -3408,8 +3636,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -3493,7 +3720,29 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "administrative scope; no implicit grade override",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
       },
       "post": {
         "operationId": "postModules",
@@ -3602,7 +3851,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "administrative scope; no implicit grade override"
       }
     },
     "/modules/{id}/": {
@@ -3610,7 +3860,8 @@
         "operationId": "getModulesById",
         "summary": "GET /modules/{id}/",
         "x-roles": [
-          "ADMIN"
+          "ADMIN",
+          "STUDENT_AFFAIRS"
         ],
         "x-contract-status": "draft-specific",
         "security": [
@@ -3618,8 +3869,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -3714,7 +3964,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "administrative scope; no implicit grade override"
       },
       "patch": {
         "operationId": "patchModulesById",
@@ -3834,7 +4085,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "administrative scope; no implicit grade override"
       }
     },
     "/sections/": {
@@ -3842,7 +4094,8 @@
         "operationId": "getSections",
         "summary": "GET /sections/",
         "x-roles": [
-          "ADMIN"
+          "ADMIN",
+          "STUDENT_AFFAIRS"
         ],
         "x-contract-status": "draft-specific",
         "security": [
@@ -3850,8 +4103,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -3935,7 +4187,29 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "administrative scope; no implicit grade override",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
       },
       "post": {
         "operationId": "postSections",
@@ -4044,7 +4318,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "administrative scope; no implicit grade override"
       }
     },
     "/sections/{id}/": {
@@ -4052,7 +4327,8 @@
         "operationId": "getSectionsById",
         "summary": "GET /sections/{id}/",
         "x-roles": [
-          "ADMIN"
+          "ADMIN",
+          "STUDENT_AFFAIRS"
         ],
         "x-contract-status": "draft-specific",
         "security": [
@@ -4060,8 +4336,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -4156,7 +4431,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "administrative scope; no implicit grade override"
       },
       "patch": {
         "operationId": "patchSectionsById",
@@ -4276,7 +4552,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "administrative scope; no implicit grade override"
       }
     },
     "/teaching-assignments/": {
@@ -4284,7 +4561,9 @@
         "operationId": "getTeachingAssignments",
         "summary": "GET /teaching-assignments/",
         "x-roles": [
-          "ADMIN"
+          "ADMIN",
+          "LECTURER",
+          "STUDENT_AFFAIRS"
         ],
         "x-contract-status": "draft-specific",
         "security": [
@@ -4292,8 +4571,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -4377,7 +4655,29 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "lecturer assigned offerings only; Student Affairs authorized academic scope; admin setup scope",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
       },
       "post": {
         "operationId": "postTeachingAssignments",
@@ -4486,7 +4786,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "administrative scope; no implicit grade override"
       }
     },
     "/teaching-assignments/{id}/": {
@@ -4494,7 +4795,9 @@
         "operationId": "getTeachingAssignmentsById",
         "summary": "GET /teaching-assignments/{id}/",
         "x-roles": [
-          "ADMIN"
+          "ADMIN",
+          "LECTURER",
+          "STUDENT_AFFAIRS"
         ],
         "x-contract-status": "draft-specific",
         "security": [
@@ -4502,8 +4805,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -4598,7 +4900,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "lecturer assigned offerings only; Student Affairs authorized academic scope; admin setup scope"
       },
       "patch": {
         "operationId": "patchTeachingAssignmentsById",
@@ -4718,7 +5021,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "administrative scope; no implicit grade override"
       }
     },
     "/module-offerings/": {
@@ -4726,7 +5030,9 @@
         "operationId": "getModuleOfferings",
         "summary": "GET /module-offerings/",
         "x-roles": [
-          "ADMIN"
+          "ADMIN",
+          "LECTURER",
+          "STUDENT_AFFAIRS"
         ],
         "x-contract-status": "draft-specific",
         "security": [
@@ -4734,8 +5040,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -4819,7 +5124,29 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "lecturer assigned offerings only; Student Affairs authorized academic scope; admin setup scope",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
       },
       "post": {
         "operationId": "postModuleOfferings",
@@ -4928,7 +5255,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "administrative scope; no implicit grade override"
       }
     },
     "/module-offerings/{id}/": {
@@ -4936,7 +5264,9 @@
         "operationId": "getModuleOfferingsById",
         "summary": "GET /module-offerings/{id}/",
         "x-roles": [
-          "ADMIN"
+          "ADMIN",
+          "LECTURER",
+          "STUDENT_AFFAIRS"
         ],
         "x-contract-status": "draft-specific",
         "security": [
@@ -4944,8 +5274,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -5040,7 +5369,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "lecturer assigned offerings only; Student Affairs authorized academic scope; admin setup scope"
       },
       "patch": {
         "operationId": "patchModuleOfferingsById",
@@ -5160,7 +5490,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "administrative scope; no implicit grade override"
       }
     },
     "/semester-enrollments/": {
@@ -5176,8 +5507,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -5261,7 +5591,29 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "authorized academic scope",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
       },
       "post": {
         "operationId": "postSemesterEnrollments",
@@ -5370,7 +5722,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "authorized academic scope"
       }
     },
     "/semester-enrollments/{id}/": {
@@ -5386,8 +5739,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -5482,7 +5834,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "authorized academic scope"
       }
     },
     "/progression-decisions/": {
@@ -5498,8 +5851,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -5583,7 +5935,29 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "authorized academic scope",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
       },
       "post": {
         "operationId": "postProgressionDecisions",
@@ -5692,7 +6066,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "authorized academic scope"
       }
     },
     "/progression-decisions/{id}/": {
@@ -5708,8 +6083,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -5804,7 +6178,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "authorized academic scope"
       }
     },
     "/module-enrollments/": {
@@ -5812,7 +6187,9 @@
         "operationId": "getModuleEnrollments",
         "summary": "GET /module-enrollments/",
         "x-roles": [
-          "ADMIN"
+          "ADMIN",
+          "LECTURER",
+          "STUDENT_AFFAIRS"
         ],
         "x-contract-status": "draft-specific",
         "security": [
@@ -5820,8 +6197,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -5905,7 +6281,29 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "lecturer assigned offerings only; Student Affairs authorized academic scope; admin setup scope",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
       },
       "post": {
         "operationId": "postModuleEnrollments",
@@ -6014,7 +6412,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "administrative scope; no implicit grade override"
       }
     },
     "/module-enrollments/{id}/": {
@@ -6022,7 +6421,9 @@
         "operationId": "getModuleEnrollmentsById",
         "summary": "GET /module-enrollments/{id}/",
         "x-roles": [
-          "ADMIN"
+          "ADMIN",
+          "LECTURER",
+          "STUDENT_AFFAIRS"
         ],
         "x-contract-status": "draft-specific",
         "security": [
@@ -6030,8 +6431,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -6126,7 +6526,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "lecturer assigned offerings only; Student Affairs authorized academic scope; admin setup scope"
       },
       "patch": {
         "operationId": "patchModuleEnrollmentsById",
@@ -6246,7 +6647,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "administrative scope; no implicit grade override"
       }
     },
     "/assessment-plans/": {
@@ -6262,8 +6664,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -6347,7 +6748,29 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "assigned offering or authorized own resource, according to role",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
       },
       "post": {
         "operationId": "postAssessmentPlans",
@@ -6456,7 +6879,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "assigned offering or authorized own resource, according to role"
       }
     },
     "/assessment-plans/{id}/": {
@@ -6472,8 +6896,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -6568,7 +6991,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "assigned offering or authorized own resource, according to role"
       },
       "patch": {
         "operationId": "patchAssessmentPlansById",
@@ -6688,7 +7112,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "assigned offering or authorized own resource, according to role"
       }
     },
     "/assessment-categories/": {
@@ -6704,8 +7129,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -6789,7 +7213,29 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "assigned offering or authorized own resource, according to role",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
       },
       "post": {
         "operationId": "postAssessmentCategories",
@@ -6898,7 +7344,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "assigned offering or authorized own resource, according to role"
       }
     },
     "/assessment-categories/{id}/": {
@@ -6914,8 +7361,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -7010,7 +7456,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "assigned offering or authorized own resource, according to role"
       },
       "patch": {
         "operationId": "patchAssessmentCategoriesById",
@@ -7130,7 +7577,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "assigned offering or authorized own resource, according to role"
       }
     },
     "/assessment-items/": {
@@ -7146,8 +7594,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -7231,7 +7678,29 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "assigned offering or authorized own resource, according to role",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
       },
       "post": {
         "operationId": "postAssessmentItems",
@@ -7340,7 +7809,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "assigned offering or authorized own resource, according to role"
       }
     },
     "/assessment-items/{id}/": {
@@ -7356,8 +7826,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -7452,7 +7921,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "assigned offering or authorized own resource, according to role"
       },
       "patch": {
         "operationId": "patchAssessmentItemsById",
@@ -7572,7 +8042,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "assigned offering or authorized own resource, according to role"
       }
     },
     "/assessment-extensions/": {
@@ -7588,8 +8059,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -7673,7 +8143,29 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "assigned offering or authorized own resource, according to role",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
       },
       "post": {
         "operationId": "postAssessmentExtensions",
@@ -7782,7 +8274,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "assigned offering or authorized own resource, according to role"
       }
     },
     "/assessment-extensions/{id}/": {
@@ -7798,8 +8291,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -7894,7 +8386,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "assigned offering or authorized own resource, according to role"
       },
       "patch": {
         "operationId": "patchAssessmentExtensionsById",
@@ -8014,7 +8507,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "assigned offering or authorized own resource, according to role"
       }
     },
     "/announcements/": {
@@ -8030,8 +8524,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -8115,7 +8608,29 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "authorized academic scope",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
       },
       "post": {
         "operationId": "postAnnouncements",
@@ -8224,7 +8739,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "authorized academic scope"
       }
     },
     "/announcements/{id}/": {
@@ -8240,8 +8756,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -8336,7 +8851,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "authorized academic scope"
       }
     },
     "/me/performance-targets/": {
@@ -8352,8 +8868,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -8437,7 +8952,29 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "authenticated owner",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
       },
       "post": {
         "operationId": "postMePerformanceTargets",
@@ -8546,7 +9083,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "authenticated owner"
       }
     },
     "/me/performance-targets/{id}/": {
@@ -8562,8 +9100,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -8658,7 +9195,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "authenticated owner"
       },
       "patch": {
         "operationId": "patchMePerformanceTargetsById",
@@ -8778,7 +9316,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "authenticated owner"
       }
     },
     "/semester-enrollments/bulk/": {
@@ -8889,7 +9428,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "authorized academic scope"
       }
     },
     "/progression-decisions/{id}/apply/": {
@@ -9011,7 +9551,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "authorized academic scope"
       }
     },
     "/assessment-plans/{id}/publish/": {
@@ -9123,7 +9664,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "assigned offering or authorized own resource, according to role"
       }
     },
     "/assessment-plans/{id}/revise/": {
@@ -9245,7 +9787,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "assigned offering or authorized own resource, according to role"
       }
     },
     "/assessment-items/{id}/publish/": {
@@ -9357,7 +9900,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "assigned offering or authorized own resource, according to role"
       }
     },
     "/assessment-items/{id}/close/": {
@@ -9469,7 +10013,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "assigned offering or authorized own resource, according to role"
       }
     },
     "/assessment-items/{id}/complete/": {
@@ -9581,7 +10126,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "assigned offering or authorized own resource, according to role"
       }
     },
     "/assessment-items/{id}/release-marks/": {
@@ -9693,7 +10239,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "assigned offering or authorized own resource, according to role"
       }
     },
     "/assessment-items/{id}/marks/bulk/": {
@@ -9815,7 +10362,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "assigned offering or authorized own resource, according to role"
       }
     },
     "/result-sheets/{id}/submit/": {
@@ -9927,7 +10475,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "assigned offering or authorized own resource, according to role"
       }
     },
     "/result-sheets/{id}/return/": {
@@ -10049,7 +10598,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "authorized academic scope"
       }
     },
     "/result-sheets/{id}/verify/": {
@@ -10161,7 +10711,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "authorized academic scope"
       }
     },
     "/result-sheets/{id}/lock/": {
@@ -10273,7 +10824,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "authorized academic scope"
       }
     },
     "/announcements/{id}/publish/": {
@@ -10385,7 +10937,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "authorized academic scope"
       }
     },
     "/notifications/{id}/read/": {
@@ -10493,7 +11046,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "authenticated owner"
       }
     },
     "/notifications/read-all/": {
@@ -10590,7 +11144,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "authenticated owner"
       }
     },
     "/me/devices/": {
@@ -10704,7 +11259,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "authenticated owner"
       }
     },
     "/ai/performance-insights/": {
@@ -10816,7 +11372,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "assigned offering or authorized own resource, according to role"
       }
     },
     "/assessment-items/{id}/attachments/": {
@@ -10833,8 +11390,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -10928,8 +11484,28 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
           }
-        ]
+        ],
+        "x-object-scope": "assigned offering or authorized own resource, according to role"
       },
       "post": {
         "operationId": "postAssessmentItemsByIdAttachments",
@@ -11008,6 +11584,26 @@
               }
             }
           },
+          "413": {
+            "description": "Upload too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported media type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Error",
             "content": {
@@ -11049,7 +11645,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "assigned offering or authorized own resource, according to role"
       }
     },
     "/assessment-items/{id}/submissions/": {
@@ -11066,8 +11663,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -11161,8 +11757,28 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
           }
-        ]
+        ],
+        "x-object-scope": "assigned offering or authorized own resource, according to role"
       },
       "post": {
         "operationId": "postAssessmentItemsByIdSubmissions",
@@ -11241,6 +11857,26 @@
               }
             }
           },
+          "413": {
+            "description": "Upload too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported media type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Error",
             "content": {
@@ -11282,7 +11918,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "public or authenticated owner"
       }
     },
     "/submissions/{id}/": {
@@ -11299,8 +11936,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -11395,7 +12031,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "assigned offering or authorized own resource, according to role"
       }
     },
     "/submissions/{id}/versions/": {
@@ -11412,8 +12049,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -11507,8 +12143,28 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
           }
-        ]
+        ],
+        "x-object-scope": "assigned offering or authorized own resource, according to role"
       },
       "post": {
         "operationId": "postSubmissionsByIdVersions",
@@ -11587,6 +12243,26 @@
               }
             }
           },
+          "413": {
+            "description": "Upload too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported media type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Error",
             "content": {
@@ -11628,7 +12304,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "public or authenticated owner"
       }
     },
     "/files/{id}/download/": {
@@ -11647,8 +12324,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -11744,7 +12420,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "authorized parent resource; no blanket role access"
       }
     },
     "/assessment-items/{id}/markbook/": {
@@ -11760,8 +12437,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -11855,8 +12531,28 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
           }
-        ]
+        ],
+        "x-object-scope": "assigned offering or authorized own resource, according to role"
       }
     },
     "/assessment-marks/{id}/feedback/": {
@@ -11873,8 +12569,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -11969,7 +12664,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "assigned offering or authorized own resource, according to role"
       },
       "post": {
         "operationId": "postAssessmentMarksByIdFeedback",
@@ -12089,7 +12785,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "assigned offering or authorized own resource, according to role"
       }
     },
     "/module-offerings/{id}/result-sheet/": {
@@ -12097,6 +12794,7 @@
         "operationId": "getModuleOfferingsByIdResultSheet",
         "summary": "GET /module-offerings/{id}/result-sheet/",
         "x-roles": [
+          "ADMIN",
           "LECTURER",
           "STUDENT_AFFAIRS"
         ],
@@ -12106,8 +12804,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -12202,7 +12899,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "lecturer assigned offerings only; Student Affairs authorized academic scope; admin setup scope"
       }
     },
     "/announcements/{id}/export/": {
@@ -12218,8 +12916,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -12315,7 +13012,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "authorized academic scope"
       }
     },
     "/me/enrollments/": {
@@ -12331,8 +13029,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -12416,7 +13113,29 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "authenticated owner",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
       }
     },
     "/me/assessments/": {
@@ -12432,8 +13151,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -12517,7 +13235,29 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "authenticated owner",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
       }
     },
     "/me/progress/": {
@@ -12533,8 +13273,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -12618,7 +13357,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "authenticated owner"
       }
     },
     "/me/academic-history/": {
@@ -12634,8 +13374,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -12722,7 +13461,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "authenticated owner"
       }
     },
     "/me/results/": {
@@ -12738,8 +13478,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -12826,7 +13565,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "authenticated owner"
       }
     },
     "/me/ai-insights/": {
@@ -12842,8 +13582,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -12927,7 +13666,29 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "authenticated owner",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
       }
     },
     "/analytics/module-offerings/{id}/": {
@@ -12943,8 +13704,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -13039,7 +13799,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "assigned offering or authorized own resource, according to role"
       }
     },
     "/analytics/sections/{id}/": {
@@ -13055,8 +13816,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -13151,7 +13911,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "authorized academic scope"
       }
     },
     "/dashboard/": {
@@ -13170,8 +13931,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -13255,7 +14015,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "assigned offering or authorized own resource, according to role"
       }
     },
     "/notifications/": {
@@ -13274,8 +14035,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -13359,7 +14119,29 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "authenticated owner",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
       }
     },
     "/me/notification-preferences/": {
@@ -13378,8 +14160,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -13463,7 +14244,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "authenticated owner"
       },
       "patch": {
         "operationId": "patchMeNotificationPreferences",
@@ -13575,7 +14357,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "authenticated owner"
       }
     },
     "/ai/performance-insights/{id}/": {
@@ -13592,8 +14375,7 @@
             "bearerAuth": []
           },
           {
-            "cookieAuth": [],
-            "csrf": []
+            "cookieAuth": []
           }
         ],
         "responses": {
@@ -13688,7 +14470,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "assigned offering or authorized own resource, according to role"
       }
     },
     "/assessment-marks/{id}/": {
@@ -13810,7 +14593,8 @@
               }
             }
           }
-        }
+        },
+        "x-object-scope": "assigned offering or authorized own resource, according to role"
       }
     },
     "/me/devices/{id}/": {
@@ -13918,7 +14702,31 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-object-scope": "authenticated owner"
+      }
+    },
+    "/auth/csrf/": {
+      "get": {
+        "operationId": "getAuthCsrf",
+        "summary": "Initialize browser CSRF token",
+        "security": [],
+        "x-roles": [
+          "public"
+        ],
+        "x-contract-status": "draft-specific",
+        "responses": {
+          "204": {
+            "description": "CSRF cookie initialized",
+            "headers": {
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -14103,24 +14911,6 @@
           "reason"
         ],
         "additionalProperties": false
-      },
-      "Resource": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "id"
-        ],
-        "additionalProperties": true
-      },
-      "PendingInput": {
-        "type": "object",
-        "additionalProperties": true,
-        "description": "Placeholder; operation is not implementation-ready."
       },
       "Item": {
         "type": "object",
@@ -16931,6 +17721,18 @@
           "pending_actions"
         ],
         "additionalProperties": false
+      },
+      "WebSession": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/User"
+          }
+        },
+        "required": [
+          "user"
+        ],
+        "additionalProperties": false
       }
     },
     "securitySchemes": {
@@ -16948,6 +17750,11 @@
         "type": "apiKey",
         "in": "header",
         "name": "X-CSRFToken"
+      },
+      "refreshCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "refresh_token"
       }
     }
   }
