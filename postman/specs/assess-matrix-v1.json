@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Assess-Matrix draft contract",
-    "version": "0.5.0",
-    "description": "All inventory operations have draft-specific schemas. Not approved: auth platform variants, authorization, state semantics, examples, pagination, policy and full OpenAPI validation remain review gates."
+    "version": "0.6.0",
+    "description": "S02 approves authentication, current-user, and administrator user-management operations. Remaining operations are inventory-level draft-specific contracts and stay feature implementation gates."
   },
   "servers": [
     {
@@ -18,7 +18,7 @@
         "x-roles": [
           "public"
         ],
-        "x-contract-status": "draft-specific",
+          "x-contract-status": "approved-s02",
         "security": [],
         "responses": {
           "200": {
@@ -155,7 +155,7 @@
           "STUDENT_AFFAIRS",
           "STUDENT"
         ],
-        "x-contract-status": "draft-specific",
+          "x-contract-status": "approved-s02",
         "security": [
           {
             "refreshCookie": [],
@@ -299,7 +299,7 @@
           "STUDENT_AFFAIRS",
           "STUDENT"
         ],
-        "x-contract-status": "draft-specific",
+          "x-contract-status": "approved-s02",
         "security": [
           {
             "refreshCookie": [],
@@ -413,12 +413,12 @@
     },
     "/auth/password-reset/": {
       "post": {
-        "operationId": "postAuthPasswordReset",
+          "operationId": "postAuthPasswordReset",
         "summary": "POST /auth/password-reset/",
         "x-roles": [
           "public"
         ],
-        "x-contract-status": "draft-specific",
+          "x-contract-status": "draft-specific",
         "security": [],
         "responses": {
           "204": {
@@ -607,7 +607,7 @@
     },
     "/me/": {
       "get": {
-        "operationId": "getMe",
+          "operationId": "getMe",
         "summary": "GET /me/",
         "x-roles": [
           "ADMIN",
@@ -615,7 +615,7 @@
           "STUDENT_AFFAIRS",
           "STUDENT"
         ],
-        "x-contract-status": "draft-specific",
+          "x-contract-status": "approved-s02",
         "security": [
           {
             "bearerAuth": []
@@ -824,12 +824,12 @@
     },
     "/users/": {
       "get": {
-        "operationId": "getUsers",
+          "operationId": "getUsers",
         "summary": "GET /users/",
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "draft-specific",
+          "x-contract-status": "approved-s02",
         "security": [
           {
             "bearerAuth": []
@@ -944,12 +944,12 @@
         ]
       },
       "post": {
-        "operationId": "postUsers",
+          "operationId": "postUsers",
         "summary": "POST /users/",
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "draft-specific",
+          "x-contract-status": "approved-s02",
         "security": [
           {
             "bearerAuth": []
@@ -1056,12 +1056,12 @@
     },
     "/users/{id}/": {
       "get": {
-        "operationId": "getUsersById",
+          "operationId": "getUsersById",
         "summary": "GET /users/{id}/",
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "draft-specific",
+          "x-contract-status": "approved-s02",
         "security": [
           {
             "bearerAuth": []
@@ -1166,12 +1166,12 @@
         "x-object-scope": "administrative scope; no implicit grade override"
       },
       "patch": {
-        "operationId": "patchUsersById",
+          "operationId": "patchUsersById",
         "summary": "PATCH /users/{id}/",
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "draft-specific",
+          "x-contract-status": "approved-s02",
         "security": [
           {
             "bearerAuth": []
@@ -14708,13 +14708,13 @@
     },
     "/auth/csrf/": {
       "get": {
-        "operationId": "getAuthCsrf",
+          "operationId": "getAuthCsrf",
         "summary": "Initialize browser CSRF token",
         "security": [],
         "x-roles": [
           "public"
         ],
-        "x-contract-status": "draft-specific",
+          "x-contract-status": "approved-s02",
         "responses": {
           "204": {
             "description": "CSRF cookie initialized",
@@ -14754,7 +14754,13 @@
           "fields",
           "request_id"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "example": {
+          "code": "permission_denied",
+          "detail": "You do not have permission to perform this action.",
+          "fields": {},
+          "request_id": "5cd8ec7d-a819-46ce-9a54-d2aa8a739f70"
+        }
       },
       "Login": {
         "type": "object",
@@ -14771,7 +14777,11 @@
           "username",
           "password"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "example": {
+          "username": "synthetic.student",
+          "password": "synthetic-password"
+        }
       },
       "Token": {
         "type": "object",
@@ -14787,7 +14797,11 @@
           "access",
           "refresh"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "example": {
+          "access": "synthetic.access.jwt",
+          "refresh": "synthetic.refresh.jwt"
+        }
       },
       "User": {
         "type": "object",
@@ -14815,9 +14829,16 @@
         "required": [
           "id",
           "username",
-          "role"
+          "role",
+          "email"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "example": {
+          "id": "a74da6dc-a4d7-47f4-9976-0bb0fc3f9731",
+          "username": "synthetic.student",
+          "role": "STUDENT",
+          "email": "synthetic.student@example.test"
+        }
       },
       "ItemInput": {
         "type": "object",
@@ -16670,7 +16691,10 @@
         "required": [
           "refresh"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "example": {
+          "refresh": "synthetic.refresh.jwt"
+        }
       },
       "ResetRequest": {
         "type": "object",
@@ -16734,7 +16758,12 @@
           "email",
           "role"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "example": {
+          "username": "synthetic.lecturer",
+          "email": "synthetic.lecturer@example.test",
+          "role": "LECTURER"
+        }
       },
       "UserPatch": {
         "type": "object",
@@ -16754,8 +16783,12 @@
             "type": "boolean"
           }
         },
-        "required": [],
-        "additionalProperties": false
+        "minProperties": 1,
+        "additionalProperties": false,
+        "example": {
+          "email": "updated.synthetic@example.test",
+          "is_active": true
+        }
       },
       "Receipt": {
         "type": "object",
@@ -17732,7 +17765,15 @@
         "required": [
           "user"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "example": {
+          "user": {
+            "id": "a74da6dc-a4d7-47f4-9976-0bb0fc3f9731",
+            "username": "synthetic.student",
+            "role": "STUDENT",
+            "email": "synthetic.student@example.test"
+          }
+        }
       }
     },
     "securitySchemes": {

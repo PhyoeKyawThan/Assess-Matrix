@@ -11,3 +11,8 @@ Resource inventory (relative paths; CRUD only where lifecycle permits):
 - me/enrollments, assessments, progress, academic-history, results, performance-targets; analytics/module-offerings/{id}, analytics/sections/{id}; dashboard.
 - notifications (read, read-all), me/notification-preferences, me/devices; ai/performance-insights (async status), me/ai-insights.
 Before implementation, author OpenAPI 3.1 operation IDs, exact methods, request/response schemas, examples, status codes, security, object scope, state constraints and pagination/filtering. Canonical spec under postman/specs; generated TS types and Postman collection derived from it. Validate schema and contract tests in CI, reject drift. Inventory is not a complete contract and must not be treated as one.
+
+S02 approval: OpenAPI 0.6.0 approves only login, refresh, logout, CSRF,
+current-user and administrator user-management operations. See
+`engineering-foundation.md` for transport, permission and session decisions.
+All other operations remain feature gates.

@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "Assess-Matrix",
+    "slug": "assess-matrix",
+    "version": "0.1.0",
+    "scheme": "assessmatrix",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "package": "mm.edu.ucsh.assessmatrix",
+      "icon": "./assets/android-icon.png",
+      "predictiveBackGestureEnabled": true
+    },
+    "web": {
+      "output": "static"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

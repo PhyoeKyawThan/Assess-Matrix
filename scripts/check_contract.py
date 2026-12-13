@@ -11,7 +11,7 @@ for path, methods in spec["paths"].items():
         key = operation["operationId"]
         assert key not in operations, key
         operations[key] = (method.upper(), "{{base_url}}" + path.replace("{id}", "{{resource_id}}"))
-        assert operation["x-contract-status"] == "draft-specific", key
+        assert operation["x-contract-status"] in {"draft-specific", "approved-s02"}, key
 
 def requests(items):
     for item in items:
