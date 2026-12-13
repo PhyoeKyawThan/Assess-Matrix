@@ -1,0 +1,119 @@
+name: Engineering foundation
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    services:
+      mysql:
+        image: mysql:8.4.13@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
+        env:
+          MYSQL_DATABASE: assess_matrix_test
+          MYSQL_USER: assess_matrix
+          MYSQL_PASSWORD: synthetic-ci-password
+          MYSQL_ROOT_PASSWORD: synthetic-ci-root-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.test
+      DJANGO_SECRET_KEY: synthetic-ci-secret-key-with-more-than-thirty-two-bytes
+      DJANGO_ALLOWED_HOSTS: testserver
+      DB_NAME: assess_matrix_test
+      DB_USER: root
+      DB_PASSWORD: synthetic-ci-root-password
+      DB_HOST: 127.0.0.1
+      DB_PORT: "3306"
+      TEST_DATABASE: mysql
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14.11"
+      - run: python -m pip install uv==0.10.3
+      - run: sudo apt-get update && sudo apt-get install -y default-libmysqlclient-dev pkg-config
+      - run: uv sync --all-groups --locked
+      - run: uv run python manage.py migrate --noinput
+      - run: uv run python manage.py makemigrations --check --dry-run
+      - run: uv run ruff check .
+      - run: uv run mypy .
+      - run: uv run pytest
+      - run: uv run bandit -c pyproject.toml -r accounts common config
+      - run: uv run pip-audit --vulnerability-service osv
+
+  mobile:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26.15.0"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npm run generate:api
+      - run: test -z "$(git status --porcelain -- src/shared/api/generated)"
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test
+      - run: npm run export:web
+      - run: npm audit --audit-level=high
+      - run: npm run doctor
+
+  android:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26.15.0"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools platforms;android-37.0 build-tools;37.0.0 ndk;27.1.12297006
+          log-accepted-android-sdk-licenses: false
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
+      - run: ./gradlew :app:assembleDebug --no-daemon
+        working-directory: mobile/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: assess-matrix-android-debug
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+  contract:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14.11"
+      - run: python scripts/check_contract.py
+      - run: python -m pip install openapi-spec-validator==0.7.2
+      - run: openapi-spec-validator postman/specs/assess-matrix-v1.json

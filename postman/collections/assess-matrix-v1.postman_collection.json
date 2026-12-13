@@ -1,8 +1,8 @@
 {
   "info": {
-    "name": "Assess-Matrix v1 draft contract smoke requests",
+    "name": "Assess-Matrix v1 contract smoke requests",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Derived from OpenAPI 0.5.0. Synthetic examples require setup; run selected requests against isolated test environment only. Not an end-to-end suite."
+    "description": "Derived from OpenAPI 0.6.0. S02 auth/current-user/user-management operations are approved; all other requests remain draft-specific. Synthetic examples require setup; run selected requests against an isolated test environment only."
   },
   "auth": {
     "type": "bearer",
