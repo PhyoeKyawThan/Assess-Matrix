@@ -9,7 +9,7 @@ reviewer approval are tracked on the pull request.
 - Django REST Framework 3.18.3 and SimpleJWT 5.5.1.
 - MySQL 8.4.13.1 from the 8.4 LTS line, with `utf8mb4`. Compose and CI share
   the tested image digest.
-- Expo SDK 58.0.26, React Native 0.88.1, React 19.3.0 and TypeScript 6.0.3.
+- Expo SDK 58.1.3, React Native 0.88.2, React 19.3.0 and TypeScript 6.0.3.
 - Expo SDK 58 requires Node 22.13 or newer. CI pins the December security
   release, [Node 26.15.0 LTS](https://nodejs.org/en/blog/release/v26.15.0).
 - CI pins [Python 3.14.11](https://www.python.org/doc/versions/) for the
@@ -68,12 +68,15 @@ examples, object scopes and state semantics are not implementation approval.
   bundle.
 - The OSV audit found no Python advisories. npm audit passed the high severity
   threshold and reported three moderate findings in Expo tooling.
-- Expo prebuild and Gradle `:app:assembleDebug -PreactNativeArchitectures=x86_64`
-  passed with Node 26.15.0, Java 21 and Android SDK 37. `apksigner verify`
-  confirmed the debug APK signature. The package is `mm.edu.ucsh.assessmatrix`
-  with target SDK 36. APK SHA-256:
+- The initial draft's Expo 58.0.26 lock built an x86_64 debug APK with
+  Node 26.15.0, Java 21 and Android SDK 37. `apksigner verify` confirmed the
+  signature for `mm.edu.ucsh.assessmatrix` targeting SDK 36. That build's SHA-256:
   `5c182524deba8d9325a02c233741f4dbe54e2f0920066329c8d2a34f5a0037ca`.
 - CI repeats these checks and runs an Android APK build and CodeQL.
+
+The initial hosted run exposed two setup issues. The Android job now installs
+the SDK command-line tools explicitly. The mobile lock follows the updated
+Expo SDK 58 dependency matrix reported by the hosted Expo Doctor check.
 
 ## Known limits
 
