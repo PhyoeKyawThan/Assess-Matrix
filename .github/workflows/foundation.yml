@@ -73,9 +73,9 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run test
-      - run: npm run doctor
       - run: npm run export:web
       - run: npm audit --audit-level=high
+      - run: npm run doctor
 
   android:
     runs-on: ubuntu-24.04

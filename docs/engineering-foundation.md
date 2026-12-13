@@ -57,12 +57,23 @@ examples, object scopes and state semantics are not implementation approval.
 
 ## Verification
 
-MySQL 8.4.13 migrations and seven Django API tests passed. The tests cover
-four-role sign-in, current-user scope, administrator-only access, CSRF, token
-rotation, logout and role-change revocation. OpenAPI validation and the
-127-operation inventory check passed. The Expo web export produced 20 routes.
-CI also checks generated types, Android compilation, linters, dependency
-audits and CodeQL.
+- MySQL 8.4.13.1 migrations and seven Django API tests passed. The tests cover
+  four-role sign-in, current-user scope, administrator-only access, CSRF,
+  token rotation, logout and role-change revocation.
+- Ruff, mypy, Bandit and the migration drift check passed. OpenAPI validation
+  and the 127-operation inventory check passed.
+- On Node 26.15.0, a clean checkout installed from the lockfile. API type
+  generation produced no diff, TypeScript and ESLint passed, and Vitest passed
+  its navigation test. Expo exported 20 web routes and one Android Hermes
+  bundle.
+- The OSV audit found no Python advisories. npm audit passed the high severity
+  threshold and reported three moderate findings in Expo tooling.
+- Expo prebuild and Gradle `:app:assembleDebug -PreactNativeArchitectures=x86_64`
+  passed with Node 26.15.0, Java 21 and Android SDK 37. `apksigner verify`
+  confirmed the debug APK signature. The package is `mm.edu.ucsh.assessmatrix`
+  with target SDK 36. APK SHA-256:
+  `5c182524deba8d9325a02c233741f4dbe54e2f0920066329c8d2a34f5a0037ca`.
+- CI repeats these checks and runs an Android APK build and CodeQL.
 
 ## Known limits
 
