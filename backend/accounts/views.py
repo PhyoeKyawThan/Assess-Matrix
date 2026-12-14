@@ -2,6 +2,7 @@ from typing import Any, Literal, cast
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Q, QuerySet
 from django.middleware.csrf import rotate_token
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -22,8 +23,10 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from .models import User
 from .permissions import IsAdministrator
 from .serializers import (
+    AdminUserSerializer,
     LoginSerializer,
     UserCreateSerializer,
+    UserDirectoryFilters,
     UserPatchSerializer,
     UserSerializer,
 )
@@ -177,11 +180,24 @@ class UserListCreateView(generics.ListCreateAPIView[User]):
     permission_classes = [IsAdministrator]
     pagination_class = UserPagination
 
+    def get_queryset(self) -> QuerySet[User]:
+        queryset = super().get_queryset()
+        filters = UserDirectoryFilters(data=self.request.query_params.dict())
+        filters.is_valid(raise_exception=True)
+        values = filters.validated_data
+        if search := values.get("search"):
+            queryset = queryset.filter(Q(username__icontains=search) | Q(email__icontains=search))
+        if role := values.get("role"):
+            queryset = queryset.filter(role=role)
+        if "is_active" in values:
+            queryset = queryset.filter(is_active=values["is_active"])
+        return queryset
+
     def get_serializer_class(self) -> type[BaseSerializer[Any]]:
         return (
             UserCreateSerializer
             if self.request.method == "POST"
-            else UserSerializer
+            else AdminUserSerializer
         )
 
 
@@ -190,14 +206,19 @@ class UserDetailView(generics.RetrieveUpdateAPIView[User]):
     permission_classes = [IsAdministrator]
     http_method_names = ["get", "patch", "head", "options"]
 
+    def get_queryset(self) -> QuerySet[User]:
+        queryset = super().get_queryset()
+        return queryset.select_for_update() if self.request.method == "PATCH" else queryset
+
     def get_serializer_class(self) -> type[BaseSerializer[Any]]:
         return (
             UserPatchSerializer
             if self.request.method == "PATCH"
-            else UserSerializer
+            else AdminUserSerializer
         )
 
+    @transaction.atomic
     def patch(self, request, *args, **kwargs):  # type: ignore[no-untyped-def]
         response = super().patch(request, *args, **kwargs)
-        response.data = UserSerializer(self.get_object()).data
+        response.data = AdminUserSerializer(self.get_object()).data
         return response

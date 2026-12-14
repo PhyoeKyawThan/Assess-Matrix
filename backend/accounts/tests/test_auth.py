@@ -167,3 +167,77 @@ def test_cookie_writes_require_csrf_and_browser_cannot_select_mobile(users):
     assert client.patch(
         path, payload, format="json", HTTP_ORIGIN=origin, HTTP_X_CSRFTOKEN=csrf
     ).status_code == 200
+
+
+def test_directory_filters_inactive_users_before_pagination(users):
+    admin = APIClient()
+    admin.force_authenticate(users[User.Role.ADMIN])
+    for username in ("pilot_b", "pilot_a"):
+        User.objects.create_user(
+            username=username, email="pilot@example.test", role=User.Role.STUDENT, is_active=False
+        )
+    User.objects.create_user(
+        username="pilot_active", email="pilot@example.test", role=User.Role.STUDENT
+    )
+    response = admin.get("/api/v1/users/", {
+        "search": "PILOT@",
+        "role": User.Role.STUDENT,
+        "is_active": "false",
+        "page_size": 1,
+    })
+    assert response.status_code == 200
+    page = response.json()
+    assert page["count"] == 2
+    assert page["results"][0]["username"] == "pilot_a"
+    assert page["results"][0]["is_active"] is False
+    assert page["next"]
+    assert admin.get("/api/v1/users/", {"role": "invalid"}).status_code == 400
+    assert admin.get("/api/v1/users/", {"is_active": "invalid"}).status_code == 400
+
+
+def test_admin_sets_pilot_password_and_revokes_previous_session(users):
+    admin = APIClient()
+    admin.force_authenticate(users[User.Role.ADMIN])
+    credentials = {
+        "username": "synthetic_pilot",
+        "email": "synthetic_pilot@example.test",
+        "role": User.Role.STUDENT,
+        "password": "Synthetic-Only-123!",
+    }
+    created = admin.post("/api/v1/users/", credentials, format="json")
+    assert created.status_code == 201
+    payload = created.json()
+    spec = json.loads(
+        (Path(__file__).parents[3] / "postman/specs/assess-matrix-v1.json").read_text()
+    )
+    Draft202012Validator(spec["components"]["schemas"]["AdminUser"]).validate(payload)
+    assert "password" not in payload
+    assert payload["has_usable_password"] is True
+
+    user = User.objects.get(pk=payload["id"])
+    pilot = APIClient()
+    tokens = login(pilot, user)
+    pilot.credentials(HTTP_AUTHORIZATION=f"Bearer {tokens['access']}")
+    path = f"/api/v1/users/{user.pk}/"
+    denied = pilot.patch(path, {"password": "Denied-Password-997!"}, format="json")
+    assert denied.status_code == 403
+
+    replacement = "Replacement-Only-456!"
+    updated = admin.patch(path, {"password": replacement}, format="json")
+    assert updated.status_code == 200
+    assert "password" not in updated.json()
+    assert pilot.get("/api/v1/me/").status_code == 401
+    user.refresh_from_db()
+    assert user.check_password(replacement)
+
+    invalid = admin.patch(path, {"password": "password", "is_active": False}, format="json")
+    assert invalid.status_code == 400
+    assert "password" in invalid.json()["fields"]
+    user.refresh_from_db()
+    assert user.is_active
+
+    credentials.pop("password")
+    credentials["username"] = "synthetic_legacy"
+    legacy = admin.post("/api/v1/users/", credentials, format="json")
+    assert legacy.status_code == 201
+    assert legacy.json()["has_usable_password"] is False

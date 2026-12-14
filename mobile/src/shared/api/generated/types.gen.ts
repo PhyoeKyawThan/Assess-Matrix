@@ -714,7 +714,7 @@ export type UserPage = {
     count: number;
     next: string | null;
     previous: string | null;
-    results: Array<User>;
+    results: Array<AdminUser>;
 };
 
 export type ItemPage = {
@@ -986,9 +986,44 @@ export type SemesterModulesPage = {
     results: Array<SemesterModulesRecord>;
 };
 
+export type AdminUser = {
+    id: string;
+    username: string;
+    role: 'ADMIN' | 'LECTURER' | 'STUDENT_AFFAIRS' | 'STUDENT';
+    email: string;
+    /**
+     * Whether the account is enabled.
+     */
+    is_active: boolean;
+    /**
+     * Whether a password is configured for sign-in.
+     */
+    has_usable_password: boolean;
+};
+
 export type LoginWritable = {
     username: string;
     password: string;
+};
+
+export type UserCreateWritable = {
+    username: string;
+    email: string;
+    role: 'ADMIN' | 'LECTURER' | 'STUDENT_AFFAIRS' | 'STUDENT';
+    /**
+     * Optional initial password. Django password validators apply. Omitting it preserves creation with an unusable password.
+     */
+    password?: string;
+};
+
+export type UserPatchWritable = {
+    email?: string;
+    role?: 'ADMIN' | 'LECTURER' | 'STUDENT_AFFAIRS' | 'STUDENT';
+    is_active?: boolean;
+    /**
+     * Optional replacement password. Django password validators apply. Setting it revokes existing sessions.
+     */
+    password?: string;
 };
 
 export type PostAuthLoginData = {
@@ -1366,6 +1401,18 @@ export type GetUsersData = {
     query?: {
         page?: number;
         page_size?: number;
+        /**
+         * Case-insensitive substring match on username or email.
+         */
+        search?: string;
+        /**
+         * Restrict the directory to one role.
+         */
+        role?: 'ADMIN' | 'LECTURER' | 'STUDENT_AFFAIRS' | 'STUDENT';
+        /**
+         * Filter enabled (true) or disabled (false) accounts.
+         */
+        is_active?: boolean;
     };
     url: '/users/';
 };
@@ -1413,7 +1460,7 @@ export type GetUsersResponses = {
 export type GetUsersResponse = GetUsersResponses[keyof GetUsersResponses];
 
 export type PostUsersData = {
-    body: UserCreate;
+    body: UserCreateWritable;
     path?: never;
     query?: never;
     url: '/users/';
@@ -1456,7 +1503,7 @@ export type PostUsersResponses = {
     /**
      * Success
      */
-    201: User;
+    201: AdminUser;
 };
 
 export type PostUsersResponse = PostUsersResponses[keyof PostUsersResponses];
@@ -1507,13 +1554,13 @@ export type GetUsersByIdResponses = {
     /**
      * Success
      */
-    200: User;
+    200: AdminUser;
 };
 
 export type GetUsersByIdResponse = GetUsersByIdResponses[keyof GetUsersByIdResponses];
 
 export type PatchUsersByIdData = {
-    body: UserPatch;
+    body: UserPatchWritable;
     path: {
         id: string;
     };
@@ -1558,7 +1605,7 @@ export type PatchUsersByIdResponses = {
     /**
      * Success
      */
-    200: User;
+    200: AdminUser;
 };
 
 export type PatchUsersByIdResponse = PatchUsersByIdResponses[keyof PatchUsersByIdResponses];
