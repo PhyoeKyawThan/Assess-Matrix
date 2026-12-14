@@ -56,7 +56,11 @@ export function AppShell({
               <Pressable
                 accessibilityRole="link"
                 accessibilityState={{ selected }}
-                style={StyleSheet.flatten([styles.navItem, selected && styles.navItemSelected])}
+                style={StyleSheet.flatten([
+                  styles.navItem,
+                  isMobile && styles.mobileNavItem,
+                  selected && styles.navItemSelected,
+                ])}
               >
                 <Text style={[styles.navText, selected && styles.navTextSelected]}>
                   {item.label}
@@ -136,7 +140,8 @@ const createStyles = (color: Palette) => StyleSheet.create({
   brandTitle: { color: color.text, fontSize: 18, fontWeight: "700" },
   brandMeta: { color: color.muted, fontSize: 12 },
   desktopNavItems: { gap: spacing.xs, paddingHorizontal: spacing.md },
-  mobileNavItems: { flexDirection: "row", justifyContent: "space-around" },
+  mobileNavItems: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-around" },
+  mobileNavItem: { flexGrow: 1, maxWidth: "100%", paddingHorizontal: spacing.xs },
   navItem: {
     alignItems: "center",
     borderRadius: 8,
