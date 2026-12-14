@@ -74,3 +74,11 @@ in the catalog and do not assign students to programs.
 OpenAPI 0.19.0 validates new module programs by semester. Semesters 1–2 require
 CST. Semesters 3–10 require CS or CT. Invalid combinations return 400 with a
 `program_name` field error. Existing module records are still readable.
+
+OpenAPI 0.20.0 extends the administrator user directory. The list accepts
+`search` (username or email substring), `role`, and `is_active` filters,
+combined before pagination. Directory responses include activation and password
+setup status. Administrators can supply an initial or replacement password.
+Django validates passwords and API responses omit them. Password replacement
+revokes existing sessions. Omitting the initial password preserves the existing
+account creation behavior.

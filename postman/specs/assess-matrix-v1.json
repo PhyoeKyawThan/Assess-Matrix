@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Assess-Matrix draft contract",
-    "version": "0.19.0",
+    "version": "0.20.0",
     "description": "Operations through S11 are approved where indicated. Release and policy-dependent operations remain feature gates."
   },
   "servers": [
@@ -851,7 +851,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "approved-s02",
+        "x-contract-status": "approved-s11",
         "security": [
           {
             "bearerAuth": []
@@ -962,6 +962,36 @@
               "maximum": 100,
               "default": 20
             }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Case-insensitive substring match on username or email.",
+            "schema": {
+              "type": "string",
+              "maxLength": 254
+            }
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "description": "Restrict the directory to one role.",
+            "schema": {
+              "enum": [
+                "ADMIN",
+                "LECTURER",
+                "STUDENT_AFFAIRS",
+                "STUDENT"
+              ]
+            }
+          },
+          {
+            "name": "is_active",
+            "in": "query",
+            "description": "Filter enabled (true) or disabled (false) accounts.",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ]
       },
@@ -971,7 +1001,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "approved-s02",
+        "x-contract-status": "approved-s11",
         "security": [
           {
             "bearerAuth": []
@@ -987,7 +1017,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/User"
+                  "$ref": "#/components/schemas/AdminUser"
                 }
               }
             }
@@ -1083,7 +1113,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "approved-s02",
+        "x-contract-status": "approved-s11",
         "security": [
           {
             "bearerAuth": []
@@ -1098,7 +1128,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/User"
+                  "$ref": "#/components/schemas/AdminUser"
                 }
               }
             }
@@ -1193,7 +1223,7 @@
         "x-roles": [
           "ADMIN"
         ],
-        "x-contract-status": "approved-s02",
+        "x-contract-status": "approved-s11",
         "security": [
           {
             "bearerAuth": []
@@ -1209,7 +1239,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/User"
+                  "$ref": "#/components/schemas/AdminUser"
                 }
               }
             }
@@ -19110,6 +19140,13 @@
               "STUDENT_AFFAIRS",
               "STUDENT"
             ]
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "maxLength": 128,
+            "writeOnly": true,
+            "description": "Optional initial password. Django password validators apply. Omitting it preserves creation with an unusable password."
           }
         },
         "required": [
@@ -19140,6 +19177,13 @@
           },
           "is_active": {
             "type": "boolean"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "maxLength": 128,
+            "writeOnly": true,
+            "description": "Optional replacement password. Django password validators apply. Setting it revokes existing sessions."
           }
         },
         "minProperties": 1,
@@ -19914,7 +19958,7 @@
           "results": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/User"
+              "$ref": "#/components/schemas/AdminUser"
             }
           }
         },
@@ -21308,6 +21352,55 @@
           "previous",
           "results"
         ]
+      },
+      "AdminUser": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "username": {
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "ADMIN",
+              "LECTURER",
+              "STUDENT_AFFAIRS",
+              "STUDENT"
+            ]
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "is_active": {
+            "type": "boolean",
+            "description": "Whether the account is enabled."
+          },
+          "has_usable_password": {
+            "type": "boolean",
+            "description": "Whether a password is configured for sign-in."
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "role",
+          "email",
+          "is_active",
+          "has_usable_password"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "id": "a74da6dc-a4d7-47f4-9976-0bb0fc3f9731",
+          "username": "synthetic.student",
+          "role": "STUDENT",
+          "email": "synthetic.student@example.test",
+          "is_active": true,
+          "has_usable_password": true
+        }
       }
     },
     "securitySchemes": {
