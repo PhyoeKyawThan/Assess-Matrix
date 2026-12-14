@@ -2389,7 +2389,7 @@
               }
             ],
             "url": "{{base_url}}/semester-enrollments/",
-            "description": "Draft contract operation getSemesterEnrollments; roles: STUDENT_AFFAIRS"
+            "description": "List enrollments for Student Affairs. Filter by academic period, section, or student ID, or search by student name, username, or roll number."
           },
           "event": [
             {
@@ -2622,7 +2622,7 @@
               }
             ],
             "url": "{{base_url}}/term-preparation/",
-            "description": "Preview active students in the selected source period and compatible sections in a later target period. Suggestions use recorded progression decisions. Previous reviews and existing target enrollments are shown."
+            "description": "Preview active students in the selected source period and compatible sections in a later target period. Suggestions use recorded progression decisions. Previous reviews and existing target enrollments are shown. Search by student name, username, or roll number and filter by review status."
           },
           "event": [
             {

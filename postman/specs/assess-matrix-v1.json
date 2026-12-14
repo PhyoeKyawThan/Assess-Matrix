@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Assess-Matrix draft contract",
-    "version": "0.24.0",
+    "version": "0.25.0",
     "description": "Operations through S11 are approved where indicated. Release and policy-dependent operations remain feature gates."
   },
   "servers": [
@@ -5744,7 +5744,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SemesterEnrollmentsPage"
+                  "$ref": "#/components/schemas/EnrollmentDirectoryPage"
                 }
               }
             }
@@ -5856,9 +5856,26 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "academic_period_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 301
+            },
+            "description": "Case-insensitive match on username, full name, or roll number."
           }
         ],
-        "description": "Student Affairs records verified placements. One enrollment per student per period. The section must match the period and stage. Eligible offerings generate a roster row transactionally."
+        "description": "List placements with student, term, curriculum and section display fields. Search and filters apply before pagination."
       },
       "post": {
         "operationId": "postSemesterEnrollments",
@@ -17183,9 +17200,32 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 301
+            },
+            "description": "Case-insensitive match on username, full name, or roll number."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "APPROVED",
+                "UNREVIEWED",
+                "PENDING",
+                "REPEAT",
+                "ENROLLED"
+              ]
+            },
+            "description": "Filter by eligibility or saved review status before pagination."
           }
         ],
-        "description": "Preview active students in the selected source period and compatible sections in a later target period. Suggestions use recorded progression decisions. Previous reviews and existing target enrollments are shown."
+        "description": "Preview next term placements. Optional student search and status filtering apply before pagination. Confirm only the placements in the submitted review."
       },
       "post": {
         "operationId": "postTermPreparation",
@@ -22949,6 +22989,104 @@
           "preserved_offerings"
         ],
         "additionalProperties": false
+      },
+      "EnrollmentDirectoryRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "academic_period_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "curriculum_semester_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "section_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "roll_number": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "student_name": {
+            "type": "string"
+          },
+          "academic_year": {
+            "type": "string"
+          },
+          "term": {
+            "type": "integer"
+          },
+          "program_code": {
+            "type": "string"
+          },
+          "semester": {
+            "type": "integer"
+          },
+          "section_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "student_id",
+          "academic_period_id",
+          "curriculum_semester_id",
+          "section_id",
+          "roll_number",
+          "username",
+          "student_name",
+          "academic_year",
+          "term",
+          "program_code",
+          "semester",
+          "section_name"
+        ],
+        "additionalProperties": false
+      },
+      "EnrollmentDirectoryPage": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "previous": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnrollmentDirectoryRow"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "previous",
+          "results"
+        ]
       }
     },
     "securitySchemes": {

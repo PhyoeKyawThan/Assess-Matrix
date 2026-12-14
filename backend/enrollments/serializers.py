@@ -58,6 +58,32 @@ class BulkEnrollmentSerializer(StrictRequestSerializer):
     )
 
 
+class EnrollmentDirectorySerializer(SemesterEnrollmentSerializer):
+    username = serializers.CharField(source="student.username", read_only=True)
+    student_name = serializers.CharField(source="student.get_full_name", read_only=True)
+    academic_year = serializers.CharField(
+        source="academic_period.academic_year.name", read_only=True
+    )
+    term = serializers.IntegerField(source="academic_period.term", read_only=True)
+    program_code = serializers.CharField(
+        source="curriculum_semester.curriculum.program.code", read_only=True
+    )
+    semester = serializers.IntegerField(source="curriculum_semester.number", read_only=True)
+    section_name = serializers.CharField(source="section.name", read_only=True)
+
+    class Meta(SemesterEnrollmentSerializer.Meta):
+        fields = [
+            *SemesterEnrollmentSerializer.Meta.fields,
+            "username",
+            "student_name",
+            "academic_year",
+            "term",
+            "program_code",
+            "semester",
+            "section_name",
+        ]
+
+
 class ProgressionDecisionSerializer(StrictCatalogSerializer[ProgressionDecision]):
     semester_enrollment_id = serializers.PrimaryKeyRelatedField(
         source="semester_enrollment", queryset=SemesterEnrollment.objects.all()

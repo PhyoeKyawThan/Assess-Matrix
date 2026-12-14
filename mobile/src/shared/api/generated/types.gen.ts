@@ -1132,6 +1132,29 @@ export type YearLecturerReceipt = {
     preserved_offerings: number;
 };
 
+export type EnrollmentDirectoryRow = {
+    id: string;
+    student_id: string;
+    academic_period_id: string;
+    curriculum_semester_id: string;
+    section_id: string;
+    roll_number: string;
+    username: string;
+    student_name: string;
+    academic_year: string;
+    term: number;
+    program_code: string;
+    semester: number;
+    section_name: string;
+};
+
+export type EnrollmentDirectoryPage = {
+    count: number;
+    next: string | null;
+    previous: string | null;
+    results: Array<EnrollmentDirectoryRow>;
+};
+
 export type LoginWritable = {
     username: string;
     password: string;
@@ -3632,6 +3655,11 @@ export type GetSemesterEnrollmentsData = {
         page_size?: number;
         student_id?: string;
         section_id?: string;
+        academic_period_id?: string;
+        /**
+         * Case-insensitive match on username, full name, or roll number.
+         */
+        search?: string;
     };
     url: '/semester-enrollments/';
 };
@@ -3673,7 +3701,7 @@ export type GetSemesterEnrollmentsResponses = {
     /**
      * Success
      */
-    200: SemesterEnrollmentsPage;
+    200: EnrollmentDirectoryPage;
 };
 
 export type GetSemesterEnrollmentsResponse = GetSemesterEnrollmentsResponses[keyof GetSemesterEnrollmentsResponses];
@@ -8485,6 +8513,14 @@ export type GetTermPreparationData = {
         page_size?: number;
         source_period_id: string;
         target_period_id: string;
+        /**
+         * Case-insensitive match on username, full name, or roll number.
+         */
+        search?: string;
+        /**
+         * Filter by eligibility or saved review status before pagination.
+         */
+        status?: 'APPROVED' | 'UNREVIEWED' | 'PENDING' | 'REPEAT' | 'ENROLLED';
     };
     url: '/term-preparation/';
 };

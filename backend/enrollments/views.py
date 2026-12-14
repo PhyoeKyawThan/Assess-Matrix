@@ -18,6 +18,7 @@ from .history import StaffSemesterHistorySerializer, history_placements
 from .models import ProgressionDecision, SemesterEnrollment
 from .serializers import (
     BulkEnrollmentSerializer,
+    EnrollmentDirectorySerializer,
     ProgressionApplySerializer,
     ProgressionDecisionSerializer,
     SemesterEnrollmentSerializer,
@@ -34,19 +35,50 @@ class StudentAffairsScope[M: Model](generics.GenericAPIView[M]):
     pagination_class = CatalogPagination
 
 
+class EnrollmentSearch(serializers.Serializer[Any]):
+    search = serializers.CharField(max_length=301, allow_blank=True, required=False)
+
+
+def search_placements(
+    rows: QuerySet[SemesterEnrollment], search: str
+) -> QuerySet[SemesterEnrollment]:
+    if not search:
+        return rows
+    return rows.alias(
+        full_name=Concat("student__first_name", Value(" "), "student__last_name")
+    ).filter(
+        Q(full_name__icontains=search)
+        | Q(student__username__icontains=search)
+        | Q(roll_number__icontains=search)
+    )
+
+
+@method_decorator(never_cache, name="dispatch")
 class EnrollmentList(
     StudentAffairsScope[SemesterEnrollment], generics.ListCreateAPIView[SemesterEnrollment]
 ):
     serializer_class = SemesterEnrollmentSerializer
 
-    def get_queryset(self) -> QuerySet[SemesterEnrollment]:
-        rows = SemesterEnrollment.objects.order_by(
-            "-academic_period__starts_at", "roll_number", "pk"
+    def get_serializer_class(self) -> type[SemesterEnrollmentSerializer]:
+        return (
+            EnrollmentDirectorySerializer
+            if self.request.method in ("GET", "HEAD")
+            else (SemesterEnrollmentSerializer)
         )
-        for name in ("student_id", "section_id"):
+
+    def get_queryset(self) -> QuerySet[SemesterEnrollment]:
+        rows = SemesterEnrollment.objects.select_related(
+            "student",
+            "academic_period__academic_year",
+            "curriculum_semester__curriculum__program",
+            "section",
+        ).order_by("-academic_period__starts_at", "roll_number", "pk")
+        for name in ("student_id", "section_id", "academic_period_id"):
             if value := self.request.query_params.get(name):
                 rows = rows.filter(**{name: serializers.UUIDField().run_validation(value)})
-        return rows
+        query = EnrollmentSearch(data=self.request.query_params)
+        query.is_valid(raise_exception=True)
+        return search_placements(rows, query.validated_data.get("search", ""))
 
     def perform_create(self, serializer: serializers.BaseSerializer[Any]) -> None:
         save_catalog(serializer)

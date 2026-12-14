@@ -2,12 +2,10 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { authenticatedFetch } from "@/features/auth/data/authenticated-fetch";
 import { readJson } from "@/shared/api/client";
-import type { AcademicPeriodsRecord, AcademicYearsRecord, TermPreparationChoice,
+import type { TermPreparationChoice,
   TermPreparationInput, TermPreparationPage, TermPreparationReceipt, TermPreparationRow } from "@/shared/api/generated";
 
-import { listChoices } from "../data/catalog-api";
-
-type Period = AcademicPeriodsRecord & { label: string };
+import { Pager, Steps, problem, useAcademicTerms } from "./web-placement";
 type Terms = Pick<TermPreparationInput, "source_period_id" | "target_period_id">;
 type Choices = Record<string, TermPreparationChoice>;
 
@@ -22,7 +20,6 @@ function choicesForPage(rows: TermPreparationRow[]): Choices {
   }));
 }
 
-const problem = (error: unknown) => error instanceof Error ? error.message : "The request failed.";
 const counted = (count: number, singular: string, plural = singular + "s") =>
   `${count} ${count === 1 ? singular : plural}`;
 
@@ -38,16 +35,18 @@ function ReviewRow({ row, choice, change }: {
       ? row.promotion_sections[0]?.id : undefined });
   }
   return (
-    <tr>
-      <th scope="row">{name}
-        <div className="term-muted">{row.program} · Semester {row.semester} · {row.section} · {row.roll_number}</div>
+    <tr role="row">
+      <th scope="row" role="rowheader">{name}
+        <div className="am-meta">{row.program} · Semester {row.semester} · {row.section} · {row.roll_number}</div>
       </th>
-      <td>{row.target_enrollment_id ? "Enrolled" : <>
-        {row.approved ? "Approved for promotion" : row.decision_reason ? "Promotion not approved" : "Awaiting decision"}
-        {row.decision_reason && <div className="term-muted">{row.decision_reason}</div>}
+      <td role="cell" data-label="Eligibility">{row.target_enrollment_id ? <span className="am-badge am-good">Enrolled</span> : <>
+        <span className={`am-badge ${row.approved ? "am-good" : "am-warn"}`}>
+          {row.approved ? "Approved" : row.decision_reason ? "Not approved" : "Awaiting decision"}
+        </span>
+        {row.decision_reason && <div className="am-meta">{row.decision_reason}</div>}
       </>}</td>
-      <td>{choice ? <>
-        <label className="term-check">
+      <td role="cell" data-label="Decision">{choice ? <>
+        <label >
           <input type="checkbox" checked={promote}
             disabled={!row.approved || !row.promotion_sections.length}
             aria-label={`Promote ${row.username}`}
@@ -59,9 +58,9 @@ function ReviewRow({ row, choice, change }: {
           <option value="PENDING">Pending</option>
           <option value="REPEAT">Repeat</option>
         </select>}
-        {row.saved_outcome && <div className="term-muted">Last saved: {row.saved_outcome.toLowerCase()}</div>}
+        {row.saved_outcome && <div className="am-meta">Last saved: {row.saved_outcome.toLowerCase()}</div>}
       </> : row.saved_outcome === "REPEAT" ? "Repeat enrolled" : "Placement confirmed"}</td>
-      <td>{choice && choice.outcome !== "PENDING" ? <>
+      <td role="cell" data-label="Destination">{choice && choice.outcome !== "PENDING" ? <>
         {sections.length > 0 ? <select aria-label={`Destination for ${row.username}`} value={choice.section_id ?? ""}
           onChange={(event) => change({ ...choice, section_id: event.target.value || undefined })}>
           <option value="">{promote ? "Select a section" : "Defer repeat"}</option>
@@ -75,62 +74,69 @@ function ReviewRow({ row, choice, change }: {
   );
 }
 
+const blankFilters = { search: "", status: "" };
+const columns = ["Student", "Eligibility", "Decision", "Destination"] as const;
+const steps = ["Choose terms", "Review students", "Confirm"] as const;
+const outcomeLabel = { PROMOTE: "Promote", REPEAT: "Repeat", PENDING: "Pending" } as const;
+
 export function PrepareNextTerm() {
-  const [periods, setPeriods] = useState<Period[]>();
+  const { periods, error: termsError } = useAcademicTerms();
   const [source, setSource] = useState("");
   const [target, setTarget] = useState("");
   const [terms, setTerms] = useState<Terms>();
+  const [step, setStep] = useState(1);
+  const [filters, setFilters] = useState(blankFilters);
+  const [applied, setApplied] = useState(blankFilters);
   const [page, setPage] = useState(1);
   const [data, setData] = useState<TermPreparationPage>();
-  const [choices, setChoices] = useState<Choices>({});
+  const [edits, setEdits] = useState<Choices>({});
   const [error, setError] = useState("");
   const [receipt, setReceipt] = useState("");
   const [busy, setBusy] = useState(false);
-  const [confirm, setConfirm] = useState(false);
   const [revision, setRevision] = useState(0);
   const sourcePeriod = periods?.find((period) => period.id === source);
+  const targetPeriod = periods?.find((period) => period.id === target);
   const targetPeriods = periods?.filter((period) => sourcePeriod &&
     Date.parse(period.starts_at) >= Date.parse(sourcePeriod.ends_at));
-
-  useEffect(() => {
-    let active = true;
-    void Promise.all([listChoices<AcademicPeriodsRecord>("academic-periods"),
-      listChoices<AcademicYearsRecord>("academic-years")]).then(([rows, years]) => {
-      if (active) setPeriods(rows.map((row) => ({
-        ...row, label: `${years.find((year) => year.id === row.academic_year_id)?.name ?? row.starts_at.slice(0, 10)} · Term ${row.term}`,
-      })));
-    }).catch((caught: unknown) => { if (active) setError(problem(caught)); });
-    return () => { active = false; };
-  }, []);
 
   useEffect(() => {
     if (!terms) return;
     let active = true;
     const query = new URLSearchParams({ ...terms, page: String(page), page_size: "20" });
-    void authenticatedFetch(`/term-preparation/?${query}`).then(readJson<TermPreparationPage>).then((result) => {
-      if (active) {
-        setData(result);
-        setChoices(choicesForPage(result.results));
-      }
-    }).catch((caught: unknown) => { if (active) setError(problem(caught)); });
+    if (applied.search.trim()) query.set("search", applied.search.trim());
+    if (applied.status) query.set("status", applied.status);
+    void authenticatedFetch(`/term-preparation/?${query}`).then(readJson<TermPreparationPage>)
+      .then((result) => { if (active) setData(result); })
+      .catch((caught: unknown) => { if (active) setError(problem(caught)); });
     return () => { active = false; };
-  }, [terms, page, revision]);
+  }, [terms, page, revision, applied]);
+
+  function apply(next: typeof blankFilters) {
+    setData(undefined);
+    setError("");
+    setPage(1);
+    setApplied({ ...next });
+  }
 
   function load(event: FormEvent) {
     event.preventDefault();
     if (!source || !target) return;
-    setError("");
     setReceipt("");
-    setData(undefined);
-    setPage(1);
-    setConfirm(false);
+    setEdits({});
+    setFilters(blankFilters);
+    apply(blankFilters);
     setTerms({ source_period_id: source, target_period_id: target });
+    setStep(2);
   }
 
+  const choices = choicesForPage(data?.results ?? []);
+  for (const id of Object.keys(choices)) {
+    const edited = edits[id];
+    if (edited) choices[id] = edited;
+  }
   const reviewed = Object.values(choices);
   const placements = reviewed.filter((choice) => choice.section_id && choice.outcome !== "PENDING").length;
   const pending = reviewed.filter((choice) => choice.outcome === "PENDING").length;
-  const deferred = reviewed.length - placements - pending;
   const missing = reviewed.some((choice) => (choice.outcome === "PROMOTE" && !choice.section_id) ||
     (choice.section_id && !choice.roll_number?.trim()));
 
@@ -139,19 +145,24 @@ export function PrepareNextTerm() {
     setBusy(true);
     setError("");
     try {
-      const payload: TermPreparationInput = { ...terms, choices: reviewed.map((choice) => ({
-        source_enrollment_id: choice.source_enrollment_id, outcome: choice.outcome,
-        ...(choice.section_id ? { section_id: choice.section_id, roll_number: choice.roll_number?.trim() } : {}),
-      })) };
+      const payload: TermPreparationInput = {
+        ...terms, choices: reviewed.map((choice) => ({
+          source_enrollment_id: choice.source_enrollment_id, outcome: choice.outcome,
+          ...(choice.section_id ? { section_id: choice.section_id, roll_number: choice.roll_number?.trim() } : {}),
+        })),
+      };
       const response = await authenticatedFetch("/term-preparation/", {
         method: "POST", body: JSON.stringify(payload),
       });
       const done = await readJson<TermPreparationReceipt>(response);
       const enrolled = done.results.filter((row) => row.enrollment_id).length;
       setReceipt(`${counted(enrolled, "enrollment")} confirmed. ${counted(done.results.length - enrolled, "review")} saved without enrollment.`);
-      setConfirm(false);
+      setEdits((current) => Object.fromEntries(Object.entries(current)
+        .filter(([id]) => !done.results.some((row) => row.source_enrollment_id === id))));
       setData(undefined);
+      setPage(1);
       setRevision((current) => current + 1);
+      setStep(2);
     } catch (caught) {
       setError(problem(caught));
     } finally {
@@ -160,76 +171,105 @@ export function PrepareNextTerm() {
   }
 
   return (
-    <div className="term-review">
-      <style>{styles}</style>
-      <h1>Prepare Next Term</h1>
-      <form onSubmit={load}>
-        <div className="term-field"><label htmlFor="term-source">Source term</label>
-        <select id="term-source" value={source} disabled={busy} onChange={(e) => {
-          setSource(e.target.value); setTarget(""); setTerms(undefined); setData(undefined); setConfirm(false); setReceipt(""); setError("");
-        }} required>
-          <option value="">Select source term</option>
-          {periods?.map((period) => <option key={period.id} value={period.id}>{period.label}</option>)}
-        </select></div>
-        <div className="term-field"><label htmlFor="term-target">Target term</label>
-        <select id="term-target" value={target} disabled={busy || !source} onChange={(e) => {
-          setTarget(e.target.value); setTerms(undefined); setData(undefined); setConfirm(false); setReceipt(""); setError("");
-        }} required>
-          <option value="">Select later term</option>
-          {targetPeriods?.map((period) => <option key={period.id} value={period.id}>{period.label}</option>)}
-        </select></div>
-        <button type="submit" disabled={busy || !source || !target}>Review students</button>
-      </form>
-      {error && <p role="alert">{error}</p>}
-      {receipt && <p role="status">{receipt}</p>}
-      {terms && !data && !error && <p role="status">Loading students…</p>}
-      {data && (data.results.length ? <>
-        <p>Students with an approved progression decision and a compatible destination are suggested for promotion.</p>
-        <fieldset disabled={busy || confirm}>
-          <legend>Term placements</legend>
-          <div className="term-table">
-            <table aria-label="Term placements">
-              <thead><tr><th scope="col">Student</th><th scope="col">Eligibility</th><th scope="col">Decision</th><th scope="col">Destination</th></tr></thead>
-              <tbody>{data.results.map((row) => <ReviewRow key={row.source_enrollment_id} row={row}
-                choice={choices[row.source_enrollment_id]}
-                change={(choice) => setChoices((current) => ({ ...current, [row.source_enrollment_id]: choice }))} />)}</tbody>
-            </table>
+    <div className="am-flow">
+      <header className="am-page-head"><div><h1>Prepare Next Term</h1>
+        <p>Review promotions, repeat placements, and pending decisions.</p></div></header>
+      <Steps labels={steps} current={step} />
+      {(error || termsError) && <p role="alert" className="am-message am-error">{error || termsError}</p>}
+      {receipt && <p role="status" className="am-message am-good">{receipt}</p>}
+      {step === 1 && <section className="am-panel">
+        <h2>Choose terms</h2>
+        <form className="am-form-grid" onSubmit={load}>
+          <div className="am-field"><label htmlFor="term-source">Source term</label>
+            <select id="term-source" value={source} onChange={(event) => {
+              setSource(event.target.value); setTarget(""); setError("");
+            }} required>
+              <option value="">Select source term</option>
+              {periods?.map((period) => <option key={period.id} value={period.id}>{period.label}</option>)}
+            </select></div>
+          <div className="am-field"><label htmlFor="term-target">Target term</label>
+            <select id="term-target" value={target} disabled={!source} onChange={(event) => setTarget(event.target.value)} required>
+              <option value="">Select later term</option>
+              {targetPeriods?.map((period) => <option key={period.id} value={period.id}>{period.label}</option>)}
+            </select></div>
+          <div><button type="submit" className="am-button am-primary" disabled={!source || !target}>Review students</button></div>
+        </form>
+      </section>}
+      {step === 2 && <section className="am-panel">
+        <div className="am-page-head"><div><h2>Review students</h2>
+          <p>{sourcePeriod?.label} → {targetPeriod?.label}</p></div>
+          <button className="am-button" type="button" onClick={() => {
+            setStep(1); setTerms(undefined); setError(""); setReceipt("");
+          }}>Change terms</button></div>
+        <form className="am-form-grid" onSubmit={(event) => { event.preventDefault(); apply(filters); }}>
+          <div className="am-field"><label htmlFor="term-search">Student or roll number</label>
+            <input id="term-search" type="search" maxLength={301} value={filters.search}
+              onChange={(event) => setFilters({ ...filters, search: event.target.value })} />
           </div>
-        </fieldset>
-        {reviewed.length > 0 && <>
-          {missing && <p>Select a section and enter a roll number for each proposed enrollment.</p>}
-          {confirm ? <div className="term-actions">
-            <p>{counted(placements, "enrollment")} · {pending} pending · {counted(deferred, "deferred repeat")}</p>
-            <button type="button" disabled={busy} onClick={() => void save()}>Confirm enrollments</button>
-            <button type="button" disabled={busy} onClick={() => setConfirm(false)}>Back to review</button>
-          </div> : <button type="button" disabled={missing || busy} onClick={() => setConfirm(true)}>Review this page</button>}
+          <div className="am-field"><label htmlFor="term-status">Review status</label>
+            <select id="term-status" value={filters.status} onChange={(event) => setFilters({ ...filters, status: event.target.value })}>
+              <option value="">All statuses</option><option value="APPROVED">Approved for promotion</option>
+              <option value="UNREVIEWED">Not reviewed</option><option value="PENDING">Pending</option>
+              <option value="REPEAT">Repeat</option><option value="ENROLLED">Enrolled</option>
+            </select>
+          </div>
+          <div className="am-actions">
+            <button className="am-button am-primary" type="submit">Apply filters</button>
+            <button className="am-button" type="button" onClick={() => {
+              setFilters(blankFilters); apply(blankFilters);
+            }}>Clear</button>
+          </div>
+        </form>
+        {!data && !error && <p role="status">Loading students…</p>}
+        {data && <>
+          <p role="status" className="am-meta">{counted(data.count, "student")}</p>
+          {data.results.length ? <>
+            <div className="am-table-wrap"><table role="table" aria-label="Term placements" className="am-table">
+              <thead role="rowgroup"><tr role="row">{columns.map((name) => <th key={name} scope="col" role="columnheader">{name}</th>)}</tr></thead>
+              <tbody role="rowgroup">{data.results.map((row) => <ReviewRow key={row.source_enrollment_id} row={row}
+                choice={choices[row.source_enrollment_id]}
+                change={(choice) => setEdits((current) => ({ ...current, [row.source_enrollment_id]: choice }))} />)}</tbody>
+            </table></div>
+            {reviewed.length > 0 && <div className="am-actions">
+              <button className="am-button am-primary" type="button" disabled={missing} onClick={() => {
+                setError(""); setStep(3);
+              }}>Review this page</button>
+              <span className="am-meta">{missing ? "Select a destination and roll number for each proposed enrollment." :
+                `${counted(reviewed.length, "decision")} on this page`}</span>
+            </div>}
+            <Pager page={page} previous={data.previous} next={data.next}
+              onChange={(next) => { setError(""); setData(undefined); setPage(next); }} />
+          </> : <p>No students match these filters for the selected terms.</p>}
         </>}
-        {(data.previous || data.next) && <nav className="term-actions" aria-label="Student pages">
-          <button type="button" disabled={!data.previous || busy || confirm} onClick={() => { setData(undefined); setPage(page - 1); }}>Previous</button>
-          <span>Page {page}</span>
-          <button type="button" disabled={!data.next || busy || confirm} onClick={() => { setData(undefined); setPage(page + 1); }}>Next</button>
-        </nav>}
-      </> : <p>No active students were found for these terms.</p>)}
+      </section>}
+      {step === 3 && <section className="am-panel">
+        <h2>Confirm enrollments</h2>
+        <p>{targetPeriod?.label} · {counted(placements, "enrollment")} · {pending} pending · {counted(reviewed.length - placements - pending, "deferred repeat")}</p>
+        <div className="am-table-wrap"><table role="table" className="am-table" aria-label="Selections to confirm">
+          <thead role="rowgroup"><tr role="row">
+            <th scope="col" role="columnheader">Student</th><th scope="col" role="columnheader">Decision</th>
+            <th scope="col" role="columnheader">Destination</th>
+          </tr></thead>
+          <tbody role="rowgroup">{data?.results.map((row) => {
+            const choice = choices[row.source_enrollment_id];
+            if (!choice) return null;
+            const options = choice.outcome === "PROMOTE" ? row.promotion_sections : row.repeat_sections;
+            const destination = options.find((option) => option.id === choice.section_id);
+            return <tr role="row" key={row.source_enrollment_id}>
+              <th scope="row" role="rowheader">{row.student_name || row.username}</th>
+              <td role="cell" data-label="Decision"><span className="am-badge">{outcomeLabel[choice.outcome]}</span></td>
+              <td role="cell" data-label="Destination">{destination
+                ? `${destination.label} · Roll ${choice.roll_number}`
+                : choice.outcome === "REPEAT" ? "Repeat deferred" : "No enrollment"}</td>
+            </tr>;
+          })}</tbody>
+        </table></div>
+        <div className="am-actions">
+          <button type="button" className="am-button" disabled={busy} onClick={() => { setError(""); setStep(2); }}>Back to review</button>
+          <button type="button" className="am-button am-primary" disabled={busy} onClick={() => void save()}>
+            {busy ? "Confirming…" : "Confirm enrollments"}</button>
+        </div>
+      </section>}
     </div>
   );
 }
-
-const styles = `
-.term-review { color: #102d40; }
-.term-review h1 { font-size: 26px; margin: 0 0 16px; }
-.term-review form, .term-actions { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
-.term-field { display: grid; gap: 4px; max-width: 100%; }
-.term-review button, .term-review select, .term-review input:not([type=checkbox]) { min-height: 44px; padding: 0 10px; border: 1px solid #8196a3; border-radius: 6px; font: inherit; color: inherit; background: #fff; max-width: 100%; box-sizing: border-box; }
-.term-review button:disabled { opacity: .6; }
-.term-review fieldset { border: 1px solid #8196a3; border-radius: 6px; min-width: 0; margin: 12px 0; }
-.term-table { overflow: auto; }
-.term-table table { min-width: 640px; width: 100%; border-collapse: collapse; }
-.term-table th, .term-table td { padding: 8px; text-align: left; vertical-align: top; border-top: 1px solid #8196a3; }
-.term-table select, .term-table input:not([type=checkbox]) { display: block; width: 100%; margin: 4px 0; }
-.term-check { display: flex; align-items: center; min-height: 44px; gap: 8px; }
-.term-muted { font-size: .9em; font-weight: normal; }
-@media (prefers-color-scheme: dark) {
-  .term-review { color: #f2f8fa; }
-  .term-review button, .term-review select, .term-review input:not([type=checkbox]) { background: #132733; }
-}
-`;
