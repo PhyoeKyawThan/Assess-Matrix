@@ -41,12 +41,16 @@ export async function apiFetch(
   });
 }
 
-export async function readJson<T>(response: Response): Promise<T> {
+export async function readJson<T>(response: Response, errorField?: string): Promise<T> {
   if (!response.ok) {
     const error = (await response.json().catch(() => null)) as
-      | { detail?: string }
+      | { detail?: string; fields?: Record<string, unknown> }
       | null;
-    throw new Error(error?.detail ?? "The request could not be completed.");
+    const fieldErrors = errorField ? error?.fields?.[errorField] : undefined;
+    const fieldMessage = typeof fieldErrors === "string" ? fieldErrors
+      : Array.isArray(fieldErrors) ? fieldErrors.find((value): value is string => typeof value === "string")
+      : undefined;
+    throw new Error(fieldMessage ?? error?.detail ?? "The request could not be completed.");
   }
   return response.json() as Promise<T>;
 }

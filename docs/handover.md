@@ -79,14 +79,34 @@ and a fresh SQLite database with synthetic accounts.
 
 Each role was redirected away from another role's home page and signed out
 successfully. This walkthrough covered text submissions and internal result
-review. Native Android acceptance, browser uploads with live scanning, and
-official publication and reporting remain open.
+review. Native Android acceptance and official publication and reporting
+remain open.
+
+### Browser uploads with live ClamAV
+
+On December 14, 2026, Chromium exercised the browser file picker and private
+downloads against local Django, SQLite, and ClamAV 1.4.7 with signature database
+28210. Django sent file bytes to the daemon over a Unix socket.
+
+- The lecturer uploaded a clean PDF while the plan was a draft. The student
+  could download it only after the assessment was published. The attachment
+  control can still appear on an unpublished item after its plan is published.
+  The server rejects uploads in that state, so attach materials before
+  publishing the plan.
+- The daemon detected the harmless EICAR signature embedded in a test PDF.
+  The lecturer's attachment and the student's mixed batch were both rejected.
+  The rejected student batch created neither a submission nor a stored file.
+  The browser displayed the screening error on both forms.
+- A clean coursework PDF downloaded byte-for-byte for its author and assigned
+  lecturer. A classmate and Student Affairs were denied access.
+- With the scanner socket unavailable, a revision returned HTTP 503 without
+  creating a file or version. Retrying after restoring the socket saved the
+  next version.
 
 ## Next phases
 
 1. **S11 local acceptance and hardening.** Verify native Android navigation and
-   pickers with the EAS build when it is available. Check browser file uploads
-   with scanning enabled.
+   pickers with the EAS build when it is available.
 2. **Institutional policy review.** Confirm rounding, non-graded statuses, late
    windows, shared offerings, publication, Excel templates, and the post-lock
    correction workflow with UCSH. Finish policy-dependent work against the
