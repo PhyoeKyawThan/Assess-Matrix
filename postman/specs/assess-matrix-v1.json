@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Assess-Matrix draft contract",
-    "version": "0.23.0",
+    "version": "0.24.0",
     "description": "Operations through S11 are approved where indicated. Release and policy-dependent operations remain feature gates."
   },
   "servers": [
@@ -17316,6 +17316,285 @@
           }
         }
       }
+    },
+    "/academic-years/{id}/module-lecturers/": {
+      "get": {
+        "operationId": "getAcademicYearModuleLecturers",
+        "summary": "List module lecturers for an academic year",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "x-contract-status": "approved-s11",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YearLecturerPage"
+                },
+                "example": {
+                  "count": 0,
+                  "next": null,
+                  "previous": null,
+                  "results": []
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-object-scope": "institutional academic year and module catalog",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 150
+            },
+            "example": "SYN-101"
+          }
+        ],
+        "description": "List catalog modules and their year-level lecturers. Search matches module code or title."
+      },
+      "post": {
+        "operationId": "postAcademicYearModuleLecturer",
+        "summary": "Set a module lecturer for an academic year",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "x-contract-status": "approved-s11",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YearLecturerReceipt"
+                },
+                "example": {
+                  "module_id": "01234567-89ab-4cde-8fab-0123456789ab",
+                  "lecturer_id": "01234567-89ab-4cde-8fab-0123456789ab",
+                  "lecturer_label": "synthetic_lecturer",
+                  "updated_offerings": 1,
+                  "preserved_offerings": 0
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-object-scope": "institutional academic year and module catalog",
+        "description": "Assign or update one active lecturer for a module in an academic year. Automatically staff eligible existing and new offerings. Preserve explicit offering assignments, ended terms and offerings with assessment plans or result sheets. Safe to retry.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/YearLecturerInput"
+              },
+              "example": {
+                "module_id": "01234567-89ab-4cde-8fab-0123456789ab",
+                "lecturer_id": "01234567-89ab-4cde-8fab-0123456789ab"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -22549,6 +22828,125 @@
         },
         "required": [
           "results"
+        ],
+        "additionalProperties": false
+      },
+      "YearLecturerModule": {
+        "type": "object",
+        "properties": {
+          "module_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "lecturer_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "lecturer_label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "module_id",
+          "code",
+          "title",
+          "lecturer_id",
+          "lecturer_label"
+        ],
+        "additionalProperties": false
+      },
+      "YearLecturerPage": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "previous": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/YearLecturerModule"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "previous",
+          "results"
+        ]
+      },
+      "YearLecturerInput": {
+        "type": "object",
+        "properties": {
+          "module_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lecturer_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "module_id",
+          "lecturer_id"
+        ],
+        "additionalProperties": false
+      },
+      "YearLecturerReceipt": {
+        "type": "object",
+        "properties": {
+          "module_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lecturer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lecturer_label": {
+            "type": "string"
+          },
+          "updated_offerings": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "preserved_offerings": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "module_id",
+          "lecturer_id",
+          "lecturer_label",
+          "updated_offerings",
+          "preserved_offerings"
         ],
         "additionalProperties": false
       }

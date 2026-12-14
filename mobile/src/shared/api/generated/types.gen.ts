@@ -1104,6 +1104,34 @@ export type TermPreparationReceipt = {
     results: Array<TermPreparationResult>;
 };
 
+export type YearLecturerModule = {
+    module_id: string;
+    code: string;
+    title: string;
+    lecturer_id: string | null;
+    lecturer_label: string | null;
+};
+
+export type YearLecturerPage = {
+    count: number;
+    next: string | null;
+    previous: string | null;
+    results: Array<YearLecturerModule>;
+};
+
+export type YearLecturerInput = {
+    module_id: string;
+    lecturer_id: string;
+};
+
+export type YearLecturerReceipt = {
+    module_id: string;
+    lecturer_id: string;
+    lecturer_label: string;
+    updated_offerings: number;
+    preserved_offerings: number;
+};
+
 export type LoginWritable = {
     username: string;
     password: string;
@@ -8551,3 +8579,109 @@ export type PostTermPreparationResponses = {
 };
 
 export type PostTermPreparationResponse = PostTermPreparationResponses[keyof PostTermPreparationResponses];
+
+export type GetAcademicYearModuleLecturersData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        page?: number;
+        page_size?: number;
+        search?: string;
+    };
+    url: '/academic-years/{id}/module-lecturers/';
+};
+
+export type GetAcademicYearModuleLecturersErrors = {
+    /**
+     * Error
+     */
+    400: Error;
+    /**
+     * Error
+     */
+    401: Error;
+    /**
+     * Error
+     */
+    403: Error;
+    /**
+     * Error
+     */
+    404: Error;
+    /**
+     * Error
+     */
+    409: Error;
+    /**
+     * Error
+     */
+    429: Error;
+    /**
+     * Error
+     */
+    503: Error;
+};
+
+export type GetAcademicYearModuleLecturersError = GetAcademicYearModuleLecturersErrors[keyof GetAcademicYearModuleLecturersErrors];
+
+export type GetAcademicYearModuleLecturersResponses = {
+    /**
+     * Success
+     */
+    200: YearLecturerPage;
+};
+
+export type GetAcademicYearModuleLecturersResponse = GetAcademicYearModuleLecturersResponses[keyof GetAcademicYearModuleLecturersResponses];
+
+export type PostAcademicYearModuleLecturerData = {
+    body: YearLecturerInput;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/academic-years/{id}/module-lecturers/';
+};
+
+export type PostAcademicYearModuleLecturerErrors = {
+    /**
+     * Error
+     */
+    400: Error;
+    /**
+     * Error
+     */
+    401: Error;
+    /**
+     * Error
+     */
+    403: Error;
+    /**
+     * Error
+     */
+    404: Error;
+    /**
+     * Error
+     */
+    409: Error;
+    /**
+     * Error
+     */
+    429: Error;
+    /**
+     * Error
+     */
+    503: Error;
+};
+
+export type PostAcademicYearModuleLecturerError = PostAcademicYearModuleLecturerErrors[keyof PostAcademicYearModuleLecturerErrors];
+
+export type PostAcademicYearModuleLecturerResponses = {
+    /**
+     * Success
+     */
+    200: YearLecturerReceipt;
+};
+
+export type PostAcademicYearModuleLecturerResponse = PostAcademicYearModuleLecturerResponses[keyof PostAcademicYearModuleLecturerResponses];

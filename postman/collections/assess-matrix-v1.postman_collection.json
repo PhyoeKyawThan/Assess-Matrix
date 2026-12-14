@@ -1090,6 +1090,68 @@
               }
             }
           ]
+        },
+        {
+          "name": "getAcademicYearModuleLecturers",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/academic-years/{{resource_id}}/module-lecturers/",
+            "description": "List catalog modules and their year-level lecturers. Search matches module code or title."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postAcademicYearModuleLecturer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/academic-years/{{resource_id}}/module-lecturers/",
+            "description": "Assign or update one active lecturer for a module in an academic year. Automatically staff eligible existing and new offerings. Preserve explicit offering assignments, ended terms and offerings with assessment plans or result sheets. Safe to retry.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"module_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"lecturer_id\": \"01234567-89ab-4cde-8fab-0123456789ab\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
         }
       ]
     },

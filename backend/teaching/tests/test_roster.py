@@ -234,3 +234,61 @@ def test_term_review_saves_repeat_without_enrollment_and_rolls_back_invalid_batc
     assert saved["saved_outcome"] == "REPEAT"
     assert saved["target_enrollment_id"] is None
     assert saved["repeat_sections"] == []
+
+
+def test_year_lecturer_fills_offerings_and_preserves_explicit_and_assessed_assignments() -> None:
+    former_lecturer, explicit, section = assigned_offering()
+    admin = APIClient()
+    admin.force_authenticate(User.objects.get(username=User.Role.ADMIN))
+    second = APIClient()
+    assigned = User.objects.create_user(username="year-lecturer", role=User.Role.LECTURER)
+    replacement = User.objects.create_user(username="next-lecturer", role=User.Role.LECTURER)
+    second.force_authenticate(assigned)
+    period = admin.get(f"/api/v1/academic-periods/{section['academic_period_id']}/").json()
+    url = f"/api/v1/academic-years/{period['academic_year_id']}/module-lecturers/"
+    module_id = explicit["module_id"]
+
+    def offering(name: str) -> str:
+        group = submit(
+            admin,
+            "sections",
+            academic_period_id=period["id"],
+            curriculum_semester_id=section["curriculum_semester_id"],
+            name=name,
+        )
+        result = submit(
+            admin,
+            "module-offerings",
+            academic_period_id=period["id"],
+            section_ids=[group["id"]],
+            module_id=module_id,
+        )
+        return str(result["id"])
+
+    before = offering("Before annual assignment")
+    data = {"module_id": module_id, "lecturer_id": str(assigned.pk)}
+    assert second.get(url).status_code == 403
+    applied = admin.post(url, data, format="json")
+    assert applied.status_code == 200, applied.json()
+    validate_response("/academic-years/{id}/module-lecturers/", applied.json(), "post")
+    assert applied.json()["updated_offerings"] == 1
+    assert applied.json()["preserved_offerings"] == 1
+    assert admin.post(url, data, format="json").json()["updated_offerings"] == 0
+    after = offering("After annual assignment")
+
+    def ids(client: APIClient) -> set[str]:
+        return {row["id"] for row in client.get("/api/v1/module-offerings/").json()["results"]}
+
+    assert ids(second) == {before, after}
+    submit(second, "assessment-plans", module_offering_id=before, allocated_mark="10")
+    updated = admin.post(url, {**data, "lecturer_id": str(replacement.pk)}, format="json")
+    assert updated.status_code == 200, updated.json()
+    assert updated.json()["updated_offerings"] == 1
+    assert updated.json()["preserved_offerings"] == 2
+    assert ids(second) == {before}
+    assert ids(former_lecturer) == {explicit["id"]}
+    second.force_authenticate(replacement)
+    assert ids(second) == {after}
+    listed = admin.get(url, {"search": "SYN"}).json()
+    validate_response("/academic-years/{id}/module-lecturers/", listed)
+    assert listed["results"][0]["lecturer_id"] == str(replacement.pk)

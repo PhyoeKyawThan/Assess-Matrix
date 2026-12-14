@@ -111,3 +111,11 @@ external progression decision is required to promote. A repeat can be placed
 in a compatible term, or recorded without enrollment for later review.
 Pending reviews do not create placements. Each reviewed page is confirmed
 atomically and history remains linked to the original enrollments.
+
+OpenAPI 0.24.0 adds `GET /academic-years/{id}/module-lecturers/` and
+`POST /academic-years/{id}/module-lecturers/` for administrators. Each
+academic year and module can have one default lecturer. Eligible existing
+offerings and new offerings inherit that lecturer. Changes preserve manual
+offering assignments, ended terms, and offerings with an assessment plan or
+result sheet. Changing a lecturer in Teaching creates an offering-specific
+assignment. Lecturer access continues to be scoped to assigned offerings.

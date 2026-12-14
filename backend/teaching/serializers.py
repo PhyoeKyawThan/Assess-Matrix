@@ -82,7 +82,7 @@ class TeachingAssignmentSerializer(StrictCatalogSerializer[TeachingAssignment]):
         self, instance: TeachingAssignment, validated_data: dict[str, Any]
     ) -> TeachingAssignment:
         ModuleOffering.objects.select_for_update().get(pk=instance.module_offering_id)
-        return super().update(instance, validated_data)
+        return super().update(instance, {**validated_data, "yearly_assignment": None})
 
 
 class ModuleEnrollmentSerializer(StrictCatalogSerializer[ModuleEnrollment]):
