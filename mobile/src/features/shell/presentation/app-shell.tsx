@@ -1,5 +1,5 @@
 import { useState, type PropsWithChildren } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, useColorScheme, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, useColorScheme, View } from "react-native";
 import { Link, usePathname } from "expo-router";
 
 import { useAuth } from "@/features/auth/application/auth-context";
@@ -32,7 +32,7 @@ export function AppShell({
   const auth = useAuth();
   const styles = useColorScheme() === "dark" ? darkStyles : lightStyles;
   const [logoutError, setLogoutError] = useState(false);
-  const items = NAV_BY_ROLE[role];
+  const items = NAV_BY_ROLE[role].filter((item) => !item.webOnly || Platform.OS === "web");
   const headerItem = isMobile ? items.find((item) => item.mobileHeader) : undefined;
 
   const navigation = (

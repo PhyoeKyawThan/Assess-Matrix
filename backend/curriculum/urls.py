@@ -25,7 +25,9 @@ class CurriculumEditorView(generics.RetrieveAPIView[Curriculum]):
     queryset = Curriculum.objects.prefetch_related(
         Prefetch(
             "semesters",
-            queryset=CurriculumSemester.objects.order_by("study_year", "term").prefetch_related(
+            queryset=CurriculumSemester.objects.select_related("curriculum__program")
+            .order_by("study_year", "term")
+            .prefetch_related(
                 Prefetch(
                     "module_mappings",
                     queryset=CurriculumSemesterModule.objects.select_related("module").order_by(

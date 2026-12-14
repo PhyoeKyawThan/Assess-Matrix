@@ -12,6 +12,10 @@ import { catalog, moduleProgramsForSemester, resources, type CatalogResource } f
 const message = (error: unknown) => error instanceof Error ? error.message : "Request failed.";
 
 function label(resource: CatalogResource, row: CatalogRow) {
+  if (resource === "curriculum-semesters") {
+    const semester = (Number(row.study_year) - 1) * 2 + Number(row.term);
+    return `${row.program_code} · ${row.curriculum_version} · Semester ${semester}`;
+  }
   const values = catalog[resource].display.map((key) => {
     if (key === "semester") return `Semester ${row[key]}`;
     if (key === "program_name") return String(row[key] ?? "Program unassigned");
@@ -41,8 +45,9 @@ function Button({ text, onPress, palette, selected = false, disabled = false }: 
   );
 }
 
-function RelatedField({ resource, value, onChange, palette }: {
+function RelatedField({ resource, value, onChange, palette, sectionScope }: {
   resource: CatalogResource; value: string; onChange: (value: string) => void; palette: Palette;
+  sectionScope?: { period: string | undefined; stage: string | undefined };
 }) {
   const [rows, setRows] = useState<CatalogRow[]>([]);
   const [search, setSearch] = useState("");
@@ -59,14 +64,20 @@ function RelatedField({ resource, value, onChange, palette }: {
     });
     return () => { ignore = true; };
   }, [resource]);
-  const visible = rows.filter((row) => label(resource, row).toLowerCase().includes(search.toLowerCase()));
-  const chosen = rows.find((row) => row.id === value);
+  const choices = sectionScope ? rows.filter((row) =>
+    row.academic_period_id === sectionScope.period && row.curriculum_semester_id === sectionScope.stage) : rows;
+  const visible = choices.filter((row) => label(resource, row).toLowerCase().includes(search.toLowerCase()));
+  const chosen = choices.find((row) => row.id === value);
   return (
     <View style={{ gap: spacing.xs }}>
       {chosen && <Text style={{ color: palette.text }}>Selected: {label(resource, chosen)}</Text>}
       {loading ? <Text style={{ color: palette.muted }}>Loading choices…</Text> : error ? (
         <Text accessibilityRole="alert" style={{ color: palette.error }}>{error}</Text>
-      ) : rows.length === 0 ? (
+      ) : sectionScope && (!sectionScope.period || !sectionScope.stage) ? (
+        <Text style={{ color: palette.muted }}>Select a period and curriculum semester first.</Text>
+      ) : sectionScope && choices.length === 0 ? (
+        <Text style={{ color: palette.muted }}>No sections are set up for this period and semester.</Text>
+      ) : choices.length === 0 ? (
         <Text style={{ color: palette.muted }}>Create a record in {catalog[resource].label} first.</Text>
       ) : (
         <>
@@ -229,6 +240,11 @@ function CatalogEditor({ resource, item, palette, close, saved }: {
         const kind = "kind" in field ? field.kind : undefined;
         const studentPicker = isStudentPicker(resource, field.key);
         const related = "related" in field ? field.related : undefined;
+        const sectionScope = resource === "semester-enrollments" && field.key === "section_id"
+          ? { period: values.academic_period_id, stage: values.curriculum_semester_id }
+          : isApply && field.key === "target_section_id"
+            ? { period: values.target_period_id, stage: values.target_stage_id }
+            : undefined;
         const choices = resource === "semester-modules" && field.key === "program_name"
           ? moduleProgramsForSemester(Number(values.semester))
           : "choices" in field ? field.choices : undefined;
@@ -236,6 +252,11 @@ function CatalogEditor({ resource, item, palette, close, saved }: {
         const selected = multiple ? value.split(",").filter(Boolean) : [value];
         const onChange = (next: string) => setValues((previous) => {
           const updated = { ...previous, [field.key]: next };
+          if (resource === "semester-enrollments" &&
+            (field.key === "academic_period_id" || field.key === "curriculum_semester_id") &&
+            previous[field.key] !== next) updated.section_id = "";
+          if (isApply && (field.key === "target_period_id" || field.key === "target_stage_id") &&
+            previous[field.key] !== next) updated.target_section_id = "";
           if (resource === "semester-modules" && field.key === "semester" &&
             !moduleProgramsForSemester(Number(next)).some((program) => program === previous.program_name)) {
             updated.program_name = "";
@@ -246,7 +267,8 @@ function CatalogEditor({ resource, item, palette, close, saved }: {
           <View key={field.key} style={{ gap: spacing.xs }}>
             <Text style={{ color: palette.text }}>{studentPicker ? "Student" : field.label}{kind === "datetime" ? " (Myanmar time)" : ""}</Text>
             {studentPicker ? <StudentPicker palette={palette} onChange={onChange} disabled={busy} />
-              : related ? <RelatedField key={related} resource={related} value={value} onChange={onChange} palette={palette} />
+              : related ? <RelatedField key={related} resource={related} value={value} onChange={onChange}
+                palette={palette} sectionScope={sectionScope} />
               : kind === "select" && choices ? (
                 <Picker accessibilityLabel={field.label} prompt={field.label} mode="dropdown" enabled={!busy && choices.length > 0}
                   selectedValue={value} onValueChange={onChange} dropdownIconColor={palette.text}

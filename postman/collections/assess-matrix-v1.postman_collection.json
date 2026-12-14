@@ -1277,7 +1277,7 @@
               }
             ],
             "url": "{{base_url}}/programs/",
-            "description": "Choose a four- or five-year duration. The field can be omitted by existing clients.",
+            "description": "Use program code CST for the common first year. CST has an implicit one-year scope and omits duration_years. CS and CT are the upper-year tracks. Other program codes retain their existing behavior.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"code\": \"CS\",\n  \"name\": \"Computer Science\",\n  \"duration_years\": 4\n}",
@@ -1344,7 +1344,7 @@
               }
             ],
             "url": "{{base_url}}/programs/{{resource_id}}/",
-            "description": "Update the name or set a previously unspecified duration. Missing draft semesters are created, existing semesters are kept, and frozen versions remain unchanged. A set duration is immutable.",
+            "description": "Update the program name or set the duration of a program once. CST has an implicit one-year scope and cannot set a duration.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Computer Science\",\n  \"duration_years\": 4\n}",
@@ -1416,7 +1416,7 @@
               }
             ],
             "url": "{{base_url}}/curricula/",
-            "description": "Create an editable curriculum. A four- or five-year program gets eight or ten empty semesters atomically.",
+            "description": "CST versions generate semesters 1 and 2. CS and CT versions with a duration generate semester 3 onward up to that duration. Other programs with a duration generate all their semesters.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"program_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"version\": \"2027\"\n}",
@@ -1483,7 +1483,7 @@
               }
             ],
             "url": "{{base_url}}/curricula/{{resource_id}}/",
-            "description": "Version is unique per program. PATCH with is_frozen=true freezes the version permanently. A version must have at least one stage, with at least one module per stage. Administrators may write. Web clients require CSRF.",
+            "description": "Freeze when every applicable semester has a module. CST covers semesters 1 and 2. CS and CT cover semesters 3 onward.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"is_frozen\": true\n}",
@@ -1519,7 +1519,7 @@
               }
             ],
             "url": "{{base_url}}/curricula/{{resource_id}}/editor/",
-            "description": "Administrators and Student Affairs can read the semesters in study order, with their own module lists."
+            "description": "Read the applicable program semesters and their module lists. CST covers semesters 1 and 2. CS and CT cover semesters 3 onward."
           },
           "event": [
             {
@@ -1860,7 +1860,7 @@
               }
             ],
             "url": "{{base_url}}/sections/",
-            "description": "Names are unique within a period and stage. Sections require a frozen curriculum version and matching academic-period and curriculum-stage terms. Administrators may write. Web clients require CSRF.",
+            "description": "Create a teaching group in a matching term with a frozen curriculum stage. CST is required for semesters 1 and 2 and CS or CT for later semesters in those tracks.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"academic_period_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"curriculum_semester_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"name\": \"Section A\"\n}",
@@ -2138,7 +2138,7 @@
               }
             ],
             "url": "{{base_url}}/module-offerings/",
-            "description": "Administrators write. Student Affairs reads the institution catalog. Lecturers read only their assigned offerings. The selected section must match the period. A standalone module is available to sections at its stored semester, and a legacy module is available where mapped to the section's curriculum stage. Shared offerings require institutional approval. Offering reassignment is blocked once roster entries exist.",
+            "description": "A CST, CS, or CT offering must use a module mapped to the section’s frozen curriculum stage. Sections scope delivery and rosters. Other programs retain their existing module eligibility rules.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"academic_period_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"module_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"section_ids\": [\n    \"01234567-89ab-4cde-8fab-0123456789ab\"\n  ]\n}",
@@ -2205,7 +2205,7 @@
               }
             ],
             "url": "{{base_url}}/module-offerings/{{resource_id}}/",
-            "description": "Administrators write. Student Affairs reads the institution catalog. Lecturers read only their assigned offerings. The selected section must match the period. A standalone module is available to sections at its stored semester, and a legacy module is available where mapped to the section's curriculum stage. Shared offerings require institutional approval. Offering reassignment is blocked once roster entries exist.",
+            "description": "Change the section for an empty offering without an assessment plan. The destination must satisfy the same module eligibility rules as offering creation.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"section_ids\": [\n    \"01234567-89ab-4cde-8fab-0123456789ab\"\n  ]\n}",
@@ -2358,7 +2358,7 @@
               }
             ],
             "url": "{{base_url}}/semester-enrollments/",
-            "description": "Student Affairs records verified placements. One enrollment per student per period. The section must match the period and stage. Eligible offerings generate a roster row transactionally.",
+            "description": "Student Affairs records a placement in a matching period and stage. For CST semesters 1–2 and CS/CT semesters 3 onward, the frozen curriculum stage determines modules. Placement ensures section-specific offerings and roster entries for those modules. Sections scope teaching and rosters. Other program codes retain their existing placement behavior.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"student_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"academic_period_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"curriculum_semester_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"section_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"roll_number\": \"SYN-01\"\n}",
@@ -2425,7 +2425,7 @@
               }
             ],
             "url": "{{base_url}}/semester-enrollments/bulk/",
-            "description": "Student Affairs records verified placements. One enrollment per student per period. The section must match the period and stage. Eligible offerings generate a roster row transactionally.",
+            "description": "Apply the same curriculum-based placement rules as single enrollment in an atomic batch.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"enrollments\": [\n    {\n      \"student_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n      \"academic_period_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n      \"curriculum_semester_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n      \"section_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n      \"roll_number\": \"SYN-01\"\n    }\n  ]\n}",
@@ -2473,6 +2473,69 @@
                 ]
               }
             },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getHistoryStudentOptions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/students/history-options/",
+            "description": "Administrators and Student Affairs search student accounts by username or full name, including inactive accounts. Results include only identity fields."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.url.query.upsert({key: \"search\", value: pm.variables.get(\"student_search\") || \"synthetic\"});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getStaffStudentAcademicHistory",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/students/{{resource_id}}/academic-history/",
+            "description": "Administrators and Student Affairs read the selected student’s paginated semester placements, module rosters, released marks and feedback, and locked result totals."
+          },
+          "event": [
             {
               "listen": "test",
               "script": {
@@ -2600,7 +2663,7 @@
               }
             ],
             "url": "{{base_url}}/progression-decisions/{{resource_id}}/apply/",
-            "description": "Student Affairs records one external decision per source enrollment with an actor and reason. Applying an eligible decision creates a distinct enrollment in a later period in the same program. Exact repeats return the existing placement.",
+            "description": "Apply an approved external decision in a later period. Continue in the same program or explicitly choose CS or CT Semester 3 for a student who completed CST Semester 2. The destination curriculum determines module assignment. For CST, CS and CT, approved promotion advances exactly one semester. Repeat placements use enrollment.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"target_period_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"target_stage_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"target_section_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"roll_number\": \"SYN-02\"\n}",
@@ -2672,7 +2735,7 @@
               }
             ],
             "url": "{{base_url}}/module-enrollments/",
-            "description": "Administrators and Student Affairs may read rosters; lecturers can read rosters only for assigned offerings. Administrators can ensure a matching roster row exists. Roster identity is permanent.",
+            "description": "Ensure a roster entry for a placement in the offering’s delivery group. For CST, CS and CT the module must be in the placement’s curriculum semester. Existing roster entries remain readable.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"module_offering_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"semester_enrollment_id\": \"01234567-89ab-4cde-8fab-0123456789ab\"\n}",

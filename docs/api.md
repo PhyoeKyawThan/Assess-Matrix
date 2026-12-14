@@ -88,3 +88,19 @@ Affairs. The required `search` parameter matches active students by username or
 full name before pagination. Each option returns only its account ID, username
 and name. The web enrollment form submits the selected account ID through the
 existing semester placement endpoint.
+
+OpenAPI 0.22.0 uses the frozen curriculum semester for module assignment in
+CST, CS and CT. CST covers semesters 1 and 2. CS and CT cover semester 3 onward.
+Enrollment creates or reuses delivery offerings and roster entries for the
+mapped modules. A shared module can be mapped to both the CS and CT lists.
+A verified progression decision from CST semester 2 can target CS or CT
+semester 3. Section rosters and lecturer permissions remain scoped to their
+delivery offerings. Existing records and other program codes retain their
+historical assignments.
+
+Administrators and Student Affairs can search student accounts (including
+inactive accounts) at `GET /students/history-options/` and read a student's
+paginated placements at `GET /students/{id}/academic-history/`. Placements
+include the modules actually assigned, released assessment marks and feedback,
+and the student's locked module totals. History reads existing records.
+Approved progression for CST, CS and CT advances one semester at a time.

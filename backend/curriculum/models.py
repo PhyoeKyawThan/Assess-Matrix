@@ -3,12 +3,21 @@ import uuid
 from django.db import models
 
 MAX_STUDY_SEMESTERS = 10
+PROGRAM_STAGE_ERROR = "Use CST for semesters 1 and 2, and CS or CT for semesters 3 onward."
 
 
 class ModuleProgram(models.TextChoices):
     CS = "CS", "CS"
     CT = "CT", "CT"
     CST = "CST", "CST"
+
+
+def program_covers_year(program_code: str, study_year: int) -> bool:
+    if program_code == ModuleProgram.CST:
+        return study_year == 1
+    if program_code in (ModuleProgram.CS, ModuleProgram.CT):
+        return 2 <= study_year <= MAX_STUDY_SEMESTERS // 2
+    return True
 
 
 class Program(models.Model):
@@ -72,6 +81,10 @@ class CurriculumSemester(models.Model):
     @property
     def number(self) -> int:
         return (self.study_year - 1) * 2 + self.term
+
+    @property
+    def matches_program(self) -> bool:
+        return program_covers_year(self.curriculum.program.code, self.study_year)
 
 
 class Module(models.Model):

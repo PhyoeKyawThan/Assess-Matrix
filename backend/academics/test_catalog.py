@@ -95,11 +95,11 @@ def test_enrollment_student_options_scope_search_and_contract(admin: APIClient) 
     assert response.json()["results"] == [
         {"id": str(student.pk), "username": "pilot_student", "name": "Synthetic Learner"}
     ]
-    first = affairs.get(url, {"search": "PILOT", "page_size": 1}).json()
+    first = affairs.get(url, {"search": "PILOT", "page_size": "1"}).json()
     assert first["count"] == 2
     assert first["next"]
     assert first["results"][0]["id"] == str(student.pk)
-    second = affairs.get(url, {"search": "PILOT", "page_size": 1, "page": 2}).json()
+    second = affairs.get(url, {"search": "PILOT", "page_size": "1", "page": "2"}).json()
     assert second["results"] == [
         {"id": str(other_student.pk), "username": "pilot_student_2", "name": ""}
     ]

@@ -141,6 +141,7 @@ function CurriculumEditor({ palette }: { palette: Palette }) {
   const programVersions = versions.filter((entry) => entry.program_id === programId);
   const curriculum = editor?.id === versionId ? editor : undefined;
   const semester = curriculum?.semesters.find((entry) => entry.id === semesterId) ?? curriculum?.semesters[0];
+  const draftCode = code.trim().toUpperCase();
 
   async function refreshLists() {
     const [programRows, versionRows] = await loadCurriculumLists();
@@ -195,9 +196,10 @@ function CurriculumEditor({ palette }: { palette: Palette }) {
   }
 
   async function createProgram() {
-    if (!duration) return;
+    if (!duration && draftCode !== "CST") return;
     const saved = await saveCatalog<ProgramsRecord>("programs", {
-      code: code.trim().toUpperCase(), name: name.trim(), duration_years: duration,
+      code: draftCode, name: name.trim(),
+      ...(draftCode !== "CST" && duration ? { duration_years: duration } : {}),
     });
     await refreshLists();
     selectProgram(saved.id);
@@ -228,14 +230,19 @@ function CurriculumEditor({ palette }: { palette: Palette }) {
     {newProgram && <View style={{ gap: spacing.sm }}>
       <Field label="Program code" value={code} change={setCode} palette={palette} uppercase />
       <Field label="Program name" value={name} change={setName} palette={palette} />
-      <DurationChoices value={duration} change={setDuration} palette={palette} />
-      <Action label="Create program" palette={palette} disabled={busy || !duration || !code.trim() || !name.trim()}
+      {draftCode === "CST" ? <Text style={{ color: palette.muted }}>Common first year · Semesters 1 and 2</Text> :
+        <DurationChoices value={duration} change={setDuration} palette={palette} />}
+      <Action label="Create program" palette={palette}
+        disabled={busy || (!duration && draftCode !== "CST") || !draftCode || !name.trim()}
         press={() => void run(createProgram)} />
     </View>}
     {program && !newProgram && <>
       <Text accessibilityRole="header" style={{ color: palette.text, fontSize: 20, fontWeight: "600" }}>{program.name}</Text>
-      {program.duration_years ? <Text style={{ color: palette.muted }}>
-        {program.duration_years} years · {program.duration_years * 2} semesters per new version
+      {program.code === "CST" ? <Text style={{ color: palette.muted }}>Common first year · Semesters 1 and 2</Text> :
+        program.duration_years ? <Text style={{ color: palette.muted }}>
+        {program.code === "CS" || program.code === "CT"
+          ? `Semesters 3 to ${program.duration_years * 2} · First year uses CST`
+          : `${program.duration_years} years · ${program.duration_years * 2} semesters per new version`}
       </Text> : <View style={{ gap: spacing.sm }}>
         <Text style={{ color: palette.text }}>Set the duration to fill missing semesters in draft versions.</Text>
         <DurationChoices value={duration} change={setDuration} palette={palette} />
@@ -255,7 +262,8 @@ function CurriculumEditor({ palette }: { palette: Palette }) {
             setConfirmFreeze(false);
             setError("");
           }} />)}
-        <Action label="New curriculum version" palette={palette} disabled={busy || !program.duration_years}
+        <Action label="New curriculum version" palette={palette}
+          disabled={busy || (program.code !== "CST" && !program.duration_years)}
           selected={newVersion} press={() => { setNewVersion(true); setConfirmFreeze(false); }} />
       </View>
       {newVersion && <View style={{ gap: spacing.sm }}>

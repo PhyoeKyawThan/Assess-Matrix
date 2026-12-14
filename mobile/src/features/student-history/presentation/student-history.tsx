@@ -1,0 +1,162 @@
+import { useEffect, useState, type FormEvent } from "react";
+
+import { authenticatedFetch } from "@/features/auth/data/authenticated-fetch";
+import { readJson } from "@/shared/api/client";
+import type { EnrollmentStudentOption, EnrollmentStudentOptionPage, StudentHistoryPage } from "@/shared/api/generated";
+
+async function get<T>(path: string): Promise<T> {
+  return readJson<T>(await authenticatedFetch(path));
+}
+
+function studentLabel(student: EnrollmentStudentOption) {
+  return student.name ? `${student.name} (${student.username})` : student.username;
+}
+
+function PageButtons({ previous, next, change }: {
+  previous: string | null; next: string | null; change: (offset: number) => void;
+}) {
+  return previous || next ? (
+    <nav className="history-actions" aria-label="Pages">
+      <button type="button" disabled={!previous} onClick={() => change(-1)}>Previous</button>
+      <button type="button" disabled={!next} onClick={() => change(1)}>Next</button>
+    </nav>
+  ) : null;
+}
+
+function StudentPlacements({ student }: { student: EnrollmentStudentOption }) {
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState<StudentHistoryPage>();
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    void get<StudentHistoryPage>(`/students/${student.id}/academic-history/?page=${page}`)
+      .then((result) => { if (active) setData(result); })
+      .catch((caught: unknown) => { if (active) setError(caught instanceof Error ? caught.message : "Could not load history."); });
+    return () => { active = false; };
+  }, [page, student.id]);
+
+  return (
+    <section>
+      <h2>{studentLabel(student)}</h2>
+      {error ? <p role="alert">{error}</p> : !data ? <p role="status">Loading history…</p> : <>
+        {!data.results.length && <p>No semester placements recorded.</p>}
+        {data.results.map((semester) => (
+          <section key={semester.id} className="history-semester">
+            <h3>{semester.academic_year} · Term {semester.term} · {semester.program} Semester {semester.semester}</h3>
+            <p>{semester.section} · Roll number {semester.roll_number}</p>
+            {!semester.modules.length ? <p>No module enrollments recorded.</p> : (
+              <div className="history-table">
+                <table aria-label={`${semester.program} Semester ${semester.semester} modules`}>
+                  <thead><tr><th scope="col">Module</th><th scope="col">Released marks</th><th scope="col">Module result</th></tr></thead>
+                  <tbody>{semester.modules.map((module) => (
+                    <tr key={module.code}>
+                      <th scope="row">{module.code}<br />{module.title}</th>
+                      <td>{module.marks.length ? <ul>{module.marks.map((mark, index) => (
+                        <li key={index}>
+                          {mark.title} · {mark.raw_mark === null ? mark.status : `${mark.raw_mark} / ${mark.maximum_mark}`}
+                          {mark.feedback && <div>{mark.feedback}</div>}
+                        </li>
+                      ))}</ul> : "No marks released"}</td>
+                      <td>{module.total !== null ? `${module.total} / ${module.allocation} · Locked` :
+                        module.result_status?.toLowerCase().replace(/^./, (letter) => letter.toUpperCase()) ?? "Pending"}</td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        ))}
+        <PageButtons previous={data.previous} next={data.next} change={(offset) => {
+          setData(undefined);
+          setPage((current) => current + offset);
+        }} />
+      </>}
+    </section>
+  );
+}
+
+export function StudentHistoryScreen() {
+  const [input, setInput] = useState("");
+  const [query, setQuery] = useState<{ search: string; page: number }>();
+  const [matches, setMatches] = useState<EnrollmentStudentOptionPage>();
+  const [selected, setSelected] = useState<EnrollmentStudentOption>();
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!query) return;
+    let active = true;
+    const params = new URLSearchParams({ search: query.search, page: String(query.page) });
+    void get<EnrollmentStudentOptionPage>(`/students/history-options/?${params.toString()}`)
+      .then((result) => { if (active) setMatches(result); })
+      .catch((caught: unknown) => { if (active) setError(caught instanceof Error ? caught.message : "Could not search students."); });
+    return () => { active = false; };
+  }, [query]);
+
+  function search(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const text = input.trim();
+    if (!text) return;
+    setMatches(undefined);
+    setSelected(undefined);
+    setError("");
+    setQuery({ search: text, page: 1 });
+  }
+
+  return (
+    <div className="student-history">
+      <style>{styles}</style>
+      <h1>Student history</h1>
+      <form onSubmit={search}>
+        <label htmlFor="history-search">Student username or full name</label>
+        <div className="history-actions">
+          <input id="history-search" value={input} onChange={(event) => setInput(event.target.value)} maxLength={301} required />
+          <button type="submit" disabled={!input.trim()}>Search</button>
+        </div>
+      </form>
+      {error && <p role="alert">{error}</p>}
+      {query && !error && !matches && <p role="status">Searching…</p>}
+      {matches && (matches.count ? <>
+        <ul className="history-students">
+          {matches.results.map((student) => (
+            <li key={student.id}><button type="button" aria-pressed={selected?.id === student.id}
+              onClick={() => setSelected(student)}>{studentLabel(student)}</button></li>
+          ))}
+        </ul>
+        <PageButtons previous={matches.previous} next={matches.next} change={(offset) => {
+          if (!query) return;
+          setMatches(undefined);
+          setSelected(undefined);
+          setError("");
+          setQuery({ ...query, page: query.page + offset });
+        }} />
+      </> : <p role="status">No students found.</p>)}
+      {selected && <StudentPlacements key={selected.id} student={selected} />}
+    </div>
+  );
+}
+
+const styles = `
+.student-history { color: #102d40; }
+.student-history h1 { font-size: 26px; margin: 0 0 16px; }
+.student-history h2 { margin: 24px 0 14px; }
+.student-history h3 { margin: 0; font-size: 18px; }
+.student-history p { margin-block: 8px; }
+.history-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 6px; }
+.student-history input, .student-history button { color: inherit; background: #fff; border: 1px solid #8196a3; border-radius: 6px; min-height: 44px; padding-inline: 12px; font: inherit; box-sizing: border-box; }
+.student-history input { flex: 1 1 220px; max-width: 380px; min-width: 0; }
+.student-history button[aria-pressed=true] { background: #eaf9fe; border-color: #08799c; }
+.student-history button:disabled { opacity: .6; }
+.history-students { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; }
+.history-semester { margin-block: 12px; padding: 14px; border: 1px solid #8196a3; border-radius: 8px; }
+.history-table { overflow-x: auto; }
+.history-table table { width: 100%; min-width: 440px; border-collapse: collapse; }
+.history-table th, .history-table td { padding: 10px 8px; text-align: left; vertical-align: top; border-top: 1px solid #8196a3; }
+.history-table ul { padding-inline-start: 16px; margin: 0; }
+.history-table li + li { margin-top: 6px; }
+@media (prefers-color-scheme: dark) {
+  .student-history { color: #f2f8fa; }
+  .student-history input, .student-history button { background: #132733; }
+  .student-history button[aria-pressed=true] { background: #294552; }
+}
+`;

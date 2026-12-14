@@ -57,7 +57,7 @@ export const catalog: Record<CatalogResource, Resource> = {
   },
   "curriculum-semesters": {
     label: "Curriculum stages",
-    display: ["study_year", "term"],
+    display: ["program_code", "curriculum_version", "study_year", "term"],
     fields: [
       { key: "curriculum_id", label: "Curriculum version", related: "curricula" },
       { key: "study_year", label: "Study year", kind: "integer", edit: true },

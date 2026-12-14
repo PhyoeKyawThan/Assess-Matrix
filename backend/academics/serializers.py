@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 from rest_framework import serializers
 
 from common.api import StateConflict, StrictCatalogSerializer
-from curriculum.models import CurriculumSemester
+from curriculum.models import PROGRAM_STAGE_ERROR, CurriculumSemester
 
 from .models import AcademicPeriod, AcademicYear, Section
 
@@ -104,6 +104,8 @@ class SectionSerializer(StrictCatalogSerializer[Section]):
             period, stage = attrs["academic_period"], attrs["curriculum_semester"]
             if not stage.curriculum.is_frozen:
                 raise StateConflict("Freeze the curriculum version before creating a section.")
+            if not stage.matches_program:
+                raise serializers.ValidationError({"curriculum_semester_id": PROGRAM_STAGE_ERROR})
             if period.term != stage.term:
                 raise serializers.ValidationError(
                     {"curriculum_semester_id": "Select a stage with the same term as the period."}
