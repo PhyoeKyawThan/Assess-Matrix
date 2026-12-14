@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Assess-Matrix draft contract",
-    "version": "0.20.0",
+    "version": "0.21.0",
     "description": "Operations through S11 are approved where indicated. Release and policy-dependent operations remain feature gates."
   },
   "servers": [
@@ -16638,6 +16638,142 @@
         "x-object-scope": "institutional semester module catalog",
         "description": "Administrators and Student Affairs can add a module by code, title, semester number (1–10) and program_name. Semesters 1–2 require CST (common first year). Semesters 3–10 require CS or CT. The code is unique across the module catalog. The module can be offered in a section at that semester. Web clients require CSRF."
       }
+    },
+    "/semester-enrollments/student-options/": {
+      "get": {
+        "operationId": "getEnrollmentStudentOptions",
+        "summary": "Search for students to enroll",
+        "x-roles": [
+          "STUDENT_AFFAIRS"
+        ],
+        "x-contract-status": "approved-s11",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnrollmentStudentOptionPage"
+                },
+                "example": {
+                  "count": 1,
+                  "next": null,
+                  "previous": null,
+                  "results": [
+                    {
+                      "id": "01234567-89ab-4cde-8fab-0123456789ab",
+                      "username": "synthetic_student",
+                      "name": "Synthetic Student"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-object-scope": "active student accounts at the institution",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 301
+            },
+            "example": "synthetic"
+          }
+        ],
+        "description": "Student Affairs searches active student accounts by case-insensitive username or full-name substring. Only the enrollment ID, username and full name are returned."
+      }
     }
   },
   "components": {
@@ -21401,6 +21537,61 @@
           "is_active": true,
           "has_usable_password": true
         }
+      },
+      "EnrollmentStudentOption": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "username": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 301
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "name"
+        ]
+      },
+      "EnrollmentStudentOptionPage": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "previous": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnrollmentStudentOption"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "previous",
+          "results"
+        ]
       }
     },
     "securitySchemes": {

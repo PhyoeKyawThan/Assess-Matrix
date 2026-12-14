@@ -1,5 +1,5 @@
 import { authenticatedFetch } from "@/features/auth/data/authenticated-fetch";
-import type { CurriculumEditorRecord, TransitionReceipt } from "@/shared/api/generated";
+import type { CurriculumEditorRecord, EnrollmentStudentOptionPage, TransitionReceipt } from "@/shared/api/generated";
 
 import type { CatalogResource } from "../domain/catalog";
 
@@ -24,6 +24,10 @@ function catalogPage<T>(resource: CatalogResource, page: number, size: number): 
 
 export function listCatalog(resource: CatalogResource, page = 1, size = 20): Promise<Page<CatalogRow>> {
   return catalogPage(resource, page, size);
+}
+
+export function searchEnrollmentStudents(search: string): Promise<EnrollmentStudentOptionPage> {
+  return request(`/semester-enrollments/student-options/?search=${encodeURIComponent(search)}&page_size=8`);
 }
 
 export async function listChoices<T = CatalogRow>(resource: CatalogResource): Promise<T[]> {

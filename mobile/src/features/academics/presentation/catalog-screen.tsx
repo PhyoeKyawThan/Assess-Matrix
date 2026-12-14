@@ -1,11 +1,12 @@
 import { Picker } from "@react-native-picker/picker";
 import { useEffect, useState, type ReactNode } from "react";
-import { Pressable, Text, TextInput, useColorScheme, View } from "react-native";
+import { Platform, Pressable, Text, TextInput, useColorScheme, View } from "react-native";
 
 import { DatePickerField } from "@/shared/components/date-picker-field";
+import type { EnrollmentStudentOption, EnrollmentStudentOptionPage } from "@/shared/api/generated";
 import { color, darkColor, spacing, type Palette } from "@/shared/theme/tokens";
 
-import { applyDecision, importPlacements, listCatalog, listChoices, saveCatalog, transitionAssessment, type CatalogPayload, type CatalogRow } from "../data/catalog-api";
+import { applyDecision, importPlacements, listCatalog, listChoices, saveCatalog, searchEnrollmentStudents, transitionAssessment, type CatalogPayload, type CatalogRow } from "../data/catalog-api";
 import { catalog, moduleProgramsForSemester, resources, type CatalogResource } from "../domain/catalog";
 
 const message = (error: unknown) => error instanceof Error ? error.message : "Request failed.";
@@ -82,6 +83,75 @@ function RelatedField({ resource, value, onChange, palette }: {
   );
 }
 
+const studentLabel = (student: EnrollmentStudentOption) =>
+  student.name ? `${student.name} (${student.username})` : student.username;
+
+function StudentPicker({ onChange, palette, disabled }: {
+  onChange: (id: string) => void; palette: Palette; disabled: boolean;
+}) {
+  const [search, setSearch] = useState("");
+  const [selected, setSelected] = useState<EnrollmentStudentOption>();
+  const [result, setResult] = useState<
+    { query: string; data: EnrollmentStudentOptionPage } | { query: string; error: string }
+  >();
+  const query = search.trim();
+
+  useEffect(() => {
+    if (!query || selected) return;
+    let ignore = false;
+    const timer = setTimeout(() => {
+      void searchEnrollmentStudents(query).then((data) => {
+        if (!ignore) setResult({ query, data });
+      }).catch((caught: unknown) => {
+        if (!ignore) setResult({ query, error: message(caught) });
+      });
+    }, 250);
+    return () => { ignore = true; clearTimeout(timer); };
+  }, [query, selected]);
+
+  if (selected) return (
+    <View style={{ gap: spacing.xs }}>
+      <Text accessibilityLiveRegion="polite" style={{ color: palette.text }}>Selected: {studentLabel(selected)}</Text>
+      <Button palette={palette} text="Change student" disabled={disabled} onPress={() => {
+        setSelected(undefined);
+        setSearch("");
+        setResult(undefined);
+        onChange("");
+      }} />
+    </View>
+  );
+
+  const current = query && result?.query === query ? result : undefined;
+  return (
+    <View style={{ gap: spacing.xs }}>
+      <TextInput accessibilityLabel="Search students" value={search} editable={!disabled} maxLength={301}
+        placeholder="Username or full name" placeholderTextColor={palette.muted}
+        onChangeText={(text) => {
+          if (text.trim() !== query) setResult(undefined);
+          setSearch(text);
+        }} style={{ minHeight: 44, color: palette.text, padding: spacing.sm, borderWidth: 1, borderColor: palette.border }} />
+      {!!query && !current && <Text accessibilityLiveRegion="polite" style={{ color: palette.muted }}>Searching…</Text>}
+      {current && ("error" in current ? (
+        <Text accessibilityRole="alert" style={{ color: palette.error }}>{current.error}</Text>
+      ) : (
+        <>
+          {current.data.results.map((student) => (
+            <Button key={student.id} palette={palette} text={studentLabel(student)} disabled={disabled}
+              onPress={() => { setSelected(student); onChange(student.id); }} />
+          ))}
+          <Text accessibilityLiveRegion="polite" style={{ color: palette.muted }}>
+            {current.data.results.length === 0 ? "No active students match this search." :
+              current.data.next ? "Type to narrow the choices." : `${current.data.count} matching ${current.data.count === 1 ? "student" : "students"}`}
+          </Text>
+        </>
+      ))}
+    </View>
+  );
+}
+
+const isStudentPicker = (resource: CatalogResource, field: string) =>
+  Platform.OS === "web" && resource === "semester-enrollments" && field === "student_id";
+
 function CatalogEditor({ resource, item, palette, close, saved }: {
   resource: CatalogResource; item: CatalogRow | null; palette: Palette; close: () => void; saved: () => void;
 }) {
@@ -129,7 +199,9 @@ function CatalogEditor({ resource, item, palette, close, saved }: {
       else for (const field of formFields) {
         const entered = values[field.key]?.trim() ?? "";
         const value = resource === "semester-modules" && field.key === "code" ? entered.toUpperCase() : entered;
-        if (!value && !("optional" in field && field.optional)) throw new Error(`${field.label} is required.`);
+        if (!value && !("optional" in field && field.optional)) {
+          throw new Error(isStudentPicker(resource, field.key) ? "Select a student." : `${field.label} is required.`);
+        }
         const kind = "kind" in field ? field.kind : undefined;
         if (kind === "integer" && !/^\d+$/.test(value)) throw new Error(`${field.label} must be a whole number.`);
         if (kind === "datetime" && !/(Z|[+-]\d\d:\d\d)$/.test(value)) {
@@ -155,6 +227,7 @@ function CatalogEditor({ resource, item, palette, close, saved }: {
       {formFields.map((field) => {
         const value = values[field.key] ?? "";
         const kind = "kind" in field ? field.kind : undefined;
+        const studentPicker = isStudentPicker(resource, field.key);
         const related = "related" in field ? field.related : undefined;
         const choices = resource === "semester-modules" && field.key === "program_name"
           ? moduleProgramsForSemester(Number(values.semester))
@@ -171,8 +244,9 @@ function CatalogEditor({ resource, item, palette, close, saved }: {
         });
         return (
           <View key={field.key} style={{ gap: spacing.xs }}>
-            <Text style={{ color: palette.text }}>{field.label}{kind === "datetime" ? " (Myanmar time)" : ""}</Text>
-            {related ? <RelatedField key={related} resource={related} value={value} onChange={onChange} palette={palette} />
+            <Text style={{ color: palette.text }}>{studentPicker ? "Student" : field.label}{kind === "datetime" ? " (Myanmar time)" : ""}</Text>
+            {studentPicker ? <StudentPicker palette={palette} onChange={onChange} disabled={busy} />
+              : related ? <RelatedField key={related} resource={related} value={value} onChange={onChange} palette={palette} />
               : kind === "select" && choices ? (
                 <Picker accessibilityLabel={field.label} prompt={field.label} mode="dropdown" enabled={!busy && choices.length > 0}
                   selectedValue={value} onValueChange={onChange} dropdownIconColor={palette.text}

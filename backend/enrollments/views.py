@@ -1,8 +1,11 @@
 from typing import Any, cast
 
 from django.db import IntegrityError, transaction
-from django.db.models import Model, QuerySet
+from django.db.models import Model, Q, QuerySet, Value
+from django.db.models.functions import Concat
 from django.shortcuts import get_object_or_404
+from django.utils.decorators import method_decorator
+from django.views.decorators.cache import never_cache
 from rest_framework import generics, serializers
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -17,6 +20,8 @@ from .serializers import (
     ProgressionApplySerializer,
     ProgressionDecisionSerializer,
     SemesterEnrollmentSerializer,
+    StudentOptionSearch,
+    StudentOptionSerializer,
 )
 from .services import apply_progression, place_student
 
@@ -44,6 +49,22 @@ class EnrollmentList(
 
     def perform_create(self, serializer: serializers.BaseSerializer[Any]) -> None:
         save_catalog(serializer)
+
+
+@method_decorator(never_cache, name="dispatch")
+class StudentOptions(StudentAffairsScope[User], generics.ListAPIView[User]):
+    serializer_class = StudentOptionSerializer
+
+    def get_queryset(self) -> QuerySet[User]:
+        query = StudentOptionSearch(data=self.request.query_params)
+        query.is_valid(raise_exception=True)
+        search = query.validated_data["search"]
+        return (
+            User.objects.filter(role=User.Role.STUDENT, is_active=True)
+            .alias(full_name=Concat("first_name", Value(" "), "last_name"))
+            .filter(Q(username__icontains=search) | Q(full_name__icontains=search))
+            .order_by("username", "pk")
+        )
 
 
 class EnrollmentDetail(

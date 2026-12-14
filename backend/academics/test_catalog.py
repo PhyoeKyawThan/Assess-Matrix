@@ -69,6 +69,48 @@ def test_catalog_role_matrix_and_contract(admin: APIClient) -> None:
     assert admin.patch(detail, {"code": "OTHER"}, format="json").status_code == 400
 
 
+def test_enrollment_student_options_scope_search_and_contract(admin: APIClient) -> None:
+    path = "/semester-enrollments/student-options/"
+    url = f"/api/v1{path}"
+    affairs = client_for(User.Role.STUDENT_AFFAIRS)
+    student = User.objects.create_user(
+        username="pilot_student",
+        role=User.Role.STUDENT,
+        first_name="Synthetic",
+        last_name="Learner",
+    )
+    other_student = User.objects.create_user(username="pilot_student_2", role=User.Role.STUDENT)
+    User.objects.create_user(username="pilot_inactive", role=User.Role.STUDENT, is_active=False)
+    User.objects.create_user(username="pilot_lecturer", role=User.Role.LECTURER)
+
+    assert APIClient().get(url, {"search": "pilot"}).status_code == 401
+    assert admin.get(url, {"search": "pilot"}).status_code == 403
+    for role in (User.Role.LECTURER, User.Role.STUDENT):
+        assert client_for(role).get(url, {"search": "pilot"}).status_code == 403
+
+    response = affairs.get(url, {"search": " SYNTHETIC LEARNER "})
+    assert response.status_code == 200
+    assert "no-store" in response["Cache-Control"]
+    validate_response(path, response.json())
+    assert response.json()["results"] == [
+        {"id": str(student.pk), "username": "pilot_student", "name": "Synthetic Learner"}
+    ]
+    first = affairs.get(url, {"search": "PILOT", "page_size": 1}).json()
+    assert first["count"] == 2
+    assert first["next"]
+    assert first["results"][0]["id"] == str(student.pk)
+    second = affairs.get(url, {"search": "PILOT", "page_size": 1, "page": 2}).json()
+    assert second["results"] == [
+        {"id": str(other_student.pk), "username": "pilot_student_2", "name": ""}
+    ]
+    for search in ("", "  ", "x" * 302):
+        invalid = affairs.get(url, {"search": search})
+        assert invalid.status_code == 400
+        validate_response(path, invalid.json(), status="400")
+    assert affairs.get(url).status_code == 400
+    assert affairs.get(url, {"search": "missing"}).json()["results"] == []
+
+
 def test_standalone_modules_contract_and_roles(admin: APIClient) -> None:
     path = "/api/v1/semester-modules/"
     affairs = client_for(User.Role.STUDENT_AFFAIRS)

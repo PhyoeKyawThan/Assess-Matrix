@@ -82,3 +82,9 @@ setup status. Administrators can supply an initial or replacement password.
 Django validates passwords and API responses omit them. Password replacement
 revokes existing sessions. Omitting the initial password preserves the existing
 account creation behavior.
+
+OpenAPI 0.21.0 adds `GET /semester-enrollments/student-options/` for Student
+Affairs. The required `search` parameter matches active students by username or
+full name before pagination. Each option returns only its account ID, username
+and name. The web enrollment form submits the selected account ID through the
+existing semester placement endpoint.
