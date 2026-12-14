@@ -7,7 +7,7 @@ import type { FileRecord, StudentItem, SubmissionRecord } from "@/shared/api/gen
 import { color, darkColor, spacing, type Palette } from "@/shared/theme/tokens";
 
 import { download } from "../data/download";
-import { attachments, studentItems, submissions, submitWork, uploadAttachment, versions } from "../data/submission-api";
+import { attachments, isDraftAssessmentPlan, studentItems, submissions, submitWork, uploadAttachment, versions } from "../data/submission-api";
 
 const types = ["application/pdf", "image/jpeg", "image/png"];
 const showError = (error: unknown) => error instanceof Error ? error.message : "The request could not be completed.";
@@ -215,13 +215,26 @@ export function StudentTasks() {
   </View>;
 }
 
-export function LecturerItemWorkspace({ itemId, draft }: { itemId: string; draft: boolean }) {
+export function LecturerItemWorkspace({ itemId, draftCategoryId }: { itemId: string; draftCategoryId?: string }) {
   const palette = useColorScheme() === "dark" ? darkColor : color;
   const [load] = useState(() => (page: number) => submissions(itemId, page));
   const listing = usePage(load);
   const [viewing, setViewing] = useState<SubmissionRecord>();
+  const [verifiedDraftCategory, setVerifiedDraftCategory] = useState<string>();
+
+  useEffect(() => {
+    if (!draftCategoryId) return;
+    let active = true;
+    void isDraftAssessmentPlan(draftCategoryId).then((draft) => {
+      if (active) setVerifiedDraftCategory(draft ? draftCategoryId : undefined);
+    }).catch(() => {
+      if (active) setVerifiedDraftCategory(undefined);
+    });
+    return () => { active = false; };
+  }, [draftCategoryId]);
+
   return <View style={{ gap: spacing.md }}>
-    <Materials itemId={itemId} editable={draft} palette={palette} />
+    <Materials itemId={itemId} editable={!!draftCategoryId && draftCategoryId === verifiedDraftCategory} palette={palette} />
     <Text accessibilityRole="header" style={{ color: palette.text, fontWeight: "700" }}>Submissions</Text>
     {viewing ? <>
       <Action label="Back to submissions" palette={palette} run={() => setViewing(undefined)} />
