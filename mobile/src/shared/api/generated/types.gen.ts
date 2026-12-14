@@ -1001,6 +1001,19 @@ export type AdminUser = {
     has_usable_password: boolean;
 };
 
+export type EnrollmentStudentOption = {
+    id: string;
+    username: string;
+    name: string;
+};
+
+export type EnrollmentStudentOptionPage = {
+    count: number;
+    next: string | null;
+    previous: string | null;
+    results: Array<EnrollmentStudentOption>;
+};
+
 export type LoginWritable = {
     username: string;
     password: string;
@@ -8197,3 +8210,52 @@ export type PostSemesterModulesResponses = {
 };
 
 export type PostSemesterModulesResponse = PostSemesterModulesResponses[keyof PostSemesterModulesResponses];
+
+export type GetEnrollmentStudentOptionsData = {
+    body?: never;
+    path?: never;
+    query: {
+        page?: number;
+        page_size?: number;
+        search: string;
+    };
+    url: '/semester-enrollments/student-options/';
+};
+
+export type GetEnrollmentStudentOptionsErrors = {
+    /**
+     * Error
+     */
+    400: Error;
+    /**
+     * Error
+     */
+    401: Error;
+    /**
+     * Error
+     */
+    403: Error;
+    /**
+     * Error
+     */
+    404: Error;
+    /**
+     * Error
+     */
+    429: Error;
+    /**
+     * Error
+     */
+    503: Error;
+};
+
+export type GetEnrollmentStudentOptionsError = GetEnrollmentStudentOptionsErrors[keyof GetEnrollmentStudentOptionsErrors];
+
+export type GetEnrollmentStudentOptionsResponses = {
+    /**
+     * Success
+     */
+    200: EnrollmentStudentOptionPage;
+};
+
+export type GetEnrollmentStudentOptionsResponse = GetEnrollmentStudentOptionsResponses[keyof GetEnrollmentStudentOptionsResponses];

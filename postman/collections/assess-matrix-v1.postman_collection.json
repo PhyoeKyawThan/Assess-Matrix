@@ -2449,6 +2449,42 @@
               }
             }
           ]
+        },
+        {
+          "name": "getEnrollmentStudentOptions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/semester-enrollments/student-options/",
+            "description": "Student Affairs searches active student accounts by case-insensitive username or full-name substring. Only the enrollment ID, username and full name are returned."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.url.query.upsert({key: \"search\", value: pm.variables.get(\"student_search\") || \"synthetic\"});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
         }
       ]
     },

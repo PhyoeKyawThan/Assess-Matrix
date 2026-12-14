@@ -11,6 +11,18 @@ from .models import ProgressionDecision, SemesterEnrollment
 from .services import place_student
 
 
+class StudentOptionSearch(serializers.Serializer[Any]):
+    search = serializers.CharField(max_length=301)
+
+
+class StudentOptionSerializer(serializers.ModelSerializer[User]):
+    name = serializers.CharField(source="get_full_name", read_only=True)
+
+    class Meta:
+        model = User
+        fields = ["id", "username", "name"]
+
+
 class SemesterEnrollmentSerializer(StrictCatalogSerializer[SemesterEnrollment]):
     student_id = serializers.PrimaryKeyRelatedField(
         source="student", queryset=User.objects.filter(role=User.Role.STUDENT, is_active=True)
