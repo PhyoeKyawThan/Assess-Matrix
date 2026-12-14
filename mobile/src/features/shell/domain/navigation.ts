@@ -22,6 +22,7 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { label: "Student history", href: "/student-affairs/students", webOnly: true },
     { label: "Modules", href: "/student-affairs/modules", mobileHeader: true },
     { label: "Progression", href: "/student-affairs/progression" },
+    { label: "Prepare Next Term", href: "/student-affairs/prepare-next-term", webOnly: true },
     { label: "Verification", href: "/student-affairs/verification" },
     { label: "Reports", href: "/student-affairs/reports" },
   ],

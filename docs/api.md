@@ -104,3 +104,10 @@ paginated placements at `GET /students/{id}/academic-history/`. Placements
 include the modules actually assigned, released assessment marks and feedback,
 and the student's locked module totals. History reads existing records.
 Approved progression for CST, CS and CT advances one semester at a time.
+
+OpenAPI 0.23.0 adds `GET /term-preparation/` and `POST /term-preparation/` for
+Student Affairs. Preview compares a source and a later term. An eligible
+external progression decision is required to promote. A repeat can be placed
+in a compatible term, or recorded without enrollment for later review.
+Pending reviews do not create placements. Each reviewed page is confirmed
+atomically and history remains linked to the original enrollments.

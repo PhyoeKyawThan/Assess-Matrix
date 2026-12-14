@@ -64,3 +64,27 @@ class ProgressionDecision(models.Model):
 
     def __str__(self) -> str:
         return str(self.semester_enrollment_id)
+
+
+class TermPlacementReview(models.Model):
+    class Outcome(models.TextChoices):
+        PROMOTE = "PROMOTE", "Promote"
+        REPEAT = "REPEAT", "Repeat"
+        PENDING = "PENDING", "Pending"
+
+    source = models.ForeignKey(SemesterEnrollment, on_delete=models.PROTECT)
+    target_period = models.ForeignKey("academics.AcademicPeriod", on_delete=models.PROTECT)
+    outcome = models.CharField(max_length=8, choices=Outcome.choices)
+    enrollment = models.OneToOneField(
+        SemesterEnrollment, null=True, on_delete=models.PROTECT, related_name="term_review"
+    )
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    reviewed_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["source", "target_period"], name="term_review_once"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.source_id} · {self.target_period_id} · {self.outcome}"

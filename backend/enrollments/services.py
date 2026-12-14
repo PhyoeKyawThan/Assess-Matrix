@@ -55,6 +55,16 @@ def place_student(
     return placement
 
 
+def promotion_program_matches(source: SemesterEnrollment, target_stage: CurriculumSemester) -> bool:
+    source_stage = source.curriculum_semester
+    return source.program_enrollment.program_id == target_stage.curriculum.program_id or (
+        source_stage.curriculum.program.code == ModuleProgram.CST
+        and source_stage.number == 2
+        and target_stage.curriculum.program.code in (ModuleProgram.CS, ModuleProgram.CT)
+        and target_stage.number == 3
+    )
+
+
 @transaction.atomic
 def apply_progression(
     decision: ProgressionDecision,
@@ -65,6 +75,7 @@ def apply_progression(
     roll_number: str,
     actor: User,
 ) -> SemesterEnrollment:
+    target_period = AcademicPeriod.objects.select_for_update().get(pk=target_period.pk)
     decision = ProgressionDecision.objects.select_for_update().get(pk=decision.pk)
     if decision.applied_enrollment_id:
         placement = decision.applied_enrollment
@@ -81,7 +92,6 @@ def apply_progression(
     if not decision.eligible:
         raise StateConflict("The external decision does not authorize progression.")
     source = decision.semester_enrollment
-    target_period = AcademicPeriod.objects.select_for_update().get(pk=target_period.pk)
     if target_period.starts_at < source.academic_period.ends_at:
         raise ValidationError({"target_period_id": "Select a period after the source period."})
     source_stage = source.curriculum_semester
@@ -89,14 +99,7 @@ def apply_progression(
         target_stage.number != source_stage.number + 1
     ):
         raise ValidationError({"target_stage_id": "Select the next semester for promotion."})
-    selects_track = (
-        source_stage.curriculum.program.code == ModuleProgram.CST
-        and source_stage.number == 2
-        and target_stage.curriculum.program.code in (ModuleProgram.CS, ModuleProgram.CT)
-        and target_stage.number == 3
-    )
-    same_program = source.program_enrollment.program_id == target_stage.curriculum.program_id
-    if not (same_program or selects_track):
+    if not promotion_program_matches(source, target_stage):
         raise ValidationError(
             {"target_stage_id": "Select the same program, or CS/CT after CST Semester 2."}
         )

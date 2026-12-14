@@ -188,3 +188,49 @@ def test_curriculum_assigns_modules_across_sections_and_into_selected_track() ->
                 f"SYN-{target}",
                 "SYN-SHARED",
             }
+
+
+def test_term_review_saves_repeat_without_enrollment_and_rolls_back_invalid_batch() -> None:
+    _, _, section = assigned_offering()
+    admin = APIClient()
+    admin.force_authenticate(User.objects.get(username=User.Role.ADMIN))
+    affairs = client_for(User.Role.STUDENT_AFFAIRS)
+    source = admin.get(f"/api/v1/academic-periods/{section['academic_period_id']}/").json()
+    target = submit(
+        admin,
+        "academic-periods",
+        academic_year_id=source["academic_year_id"],
+        term=2,
+        starts_at="2027-07-01T00:00:00Z",
+        ends_at="2027-12-31T00:00:00Z",
+    )
+    student = User.objects.create_user(username="term-review-student", role=User.Role.STUDENT)
+    placement = submit(
+        affairs,
+        "semester-enrollments",
+        student_id=str(student.pk),
+        academic_period_id=source["id"],
+        curriculum_semester_id=section["curriculum_semester_id"],
+        section_id=section["id"],
+        roll_number="SYN-TERM-01",
+    )
+    path = "/api/v1/term-preparation/"
+    params = {"source_period_id": source["id"], "target_period_id": target["id"]}
+    repeat = {"source_enrollment_id": placement["id"], "outcome": "REPEAT"}
+    nonexistent = {"source_enrollment_id": str(student.pk), "outcome": "PENDING"}
+    assert admin.get(path, params).status_code == 403
+    assert (
+        affairs.post(path, {**params, "choices": [repeat, nonexistent]}, format="json").status_code
+        == 400
+    )
+    before = affairs.get(path, params).json()
+    validate_response("/term-preparation/", before)
+    assert before["results"][0]["saved_outcome"] is None
+    response = affairs.post(path, {**params, "choices": [repeat]}, format="json")
+    assert response.status_code == 200
+    validate_response("/term-preparation/", response.json(), "post")
+    assert response.json()["results"] == [{**repeat, "enrollment_id": None}]
+    saved = affairs.get(path, params).json()["results"][0]
+    assert saved["saved_outcome"] == "REPEAT"
+    assert saved["target_enrollment_id"] is None
+    assert saved["repeat_sections"] == []

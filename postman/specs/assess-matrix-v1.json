@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Assess-Matrix draft contract",
-    "version": "0.22.0",
+    "version": "0.23.0",
     "description": "Operations through S11 are approved where indicated. Release and policy-dependent operations remain feature gates."
   },
   "servers": [
@@ -17040,6 +17040,282 @@
         ],
         "description": "Administrators and Student Affairs read the selected student’s paginated semester placements, module rosters, released marks and feedback, and locked result totals."
       }
+    },
+    "/term-preparation/": {
+      "get": {
+        "operationId": "getTermPreparation",
+        "summary": "Preview next term placements",
+        "x-roles": [
+          "STUDENT_AFFAIRS"
+        ],
+        "x-contract-status": "approved-s11",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TermPreparationPage"
+                },
+                "example": {
+                  "count": 0,
+                  "next": null,
+                  "previous": null,
+                  "results": []
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-object-scope": "active student placements in the selected source period",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "source_period_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "target_period_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "description": "Preview active students in the selected source period and compatible sections in a later target period. Suggestions use recorded progression decisions. Previous reviews and existing target enrollments are shown."
+      },
+      "post": {
+        "operationId": "postTermPreparation",
+        "summary": "Confirm reviewed placements",
+        "x-roles": [
+          "STUDENT_AFFAIRS"
+        ],
+        "x-contract-status": "approved-s11",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TermPreparationReceipt"
+                },
+                "example": {
+                  "results": [
+                    {
+                      "source_enrollment_id": "01234567-89ab-4cde-8fab-0123456789ab",
+                      "outcome": "PENDING",
+                      "enrollment_id": null
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-object-scope": "active student placements in the selected source period",
+        "description": "Student Affairs confirms up to 100 reviewed students atomically. Promote applies an existing eligible progression decision. Repeat places the same semester if a compatible section was selected, or records a deferred repeat. Pending records the review without placement. Successfully enrolled rows accept identical retries only.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TermPreparationInput"
+              },
+              "example": {
+                "source_period_id": "01234567-89ab-4cde-8fab-0123456789ab",
+                "target_period_id": "01234567-89ab-4cde-8fab-0123456789ab",
+                "choices": [
+                  {
+                    "source_enrollment_id": "01234567-89ab-4cde-8fab-0123456789ab",
+                    "outcome": "PENDING"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -22045,6 +22321,236 @@
           "previous",
           "results"
         ]
+      },
+      "TermSectionOption": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "additionalProperties": false
+      },
+      "TermPreparationRow": {
+        "type": "object",
+        "properties": {
+          "source_enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_name": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "program": {
+            "type": "string"
+          },
+          "semester": {
+            "type": "integer"
+          },
+          "section": {
+            "type": "string"
+          },
+          "roll_number": {
+            "type": "string"
+          },
+          "approved": {
+            "type": "boolean"
+          },
+          "decision_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "promotion_sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TermSectionOption"
+            }
+          },
+          "repeat_sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TermSectionOption"
+            }
+          },
+          "saved_outcome": {
+            "enum": [
+              "PROMOTE",
+              "REPEAT",
+              "PENDING",
+              null
+            ]
+          },
+          "target_enrollment_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "source_enrollment_id",
+          "student_name",
+          "username",
+          "program",
+          "semester",
+          "section",
+          "roll_number",
+          "approved",
+          "decision_reason",
+          "promotion_sections",
+          "repeat_sections",
+          "saved_outcome",
+          "target_enrollment_id"
+        ],
+        "additionalProperties": false
+      },
+      "TermPreparationPage": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "previous": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TermPreparationRow"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "previous",
+          "results"
+        ]
+      },
+      "TermPreparationChoice": {
+        "type": "object",
+        "properties": {
+          "source_enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "outcome": {
+            "enum": [
+              "PROMOTE",
+              "REPEAT",
+              "PENDING"
+            ]
+          },
+          "section_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "roll_number": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          }
+        },
+        "required": [
+          "source_enrollment_id",
+          "outcome"
+        ],
+        "additionalProperties": false
+      },
+      "TermPreparationInput": {
+        "type": "object",
+        "properties": {
+          "source_period_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "target_period_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TermPreparationChoice"
+            },
+            "minItems": 1,
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "source_period_id",
+          "target_period_id",
+          "choices"
+        ],
+        "additionalProperties": false
+      },
+      "TermPreparationResult": {
+        "type": "object",
+        "properties": {
+          "source_enrollment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "outcome": {
+            "enum": [
+              "PROMOTE",
+              "REPEAT",
+              "PENDING"
+            ]
+          },
+          "enrollment_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "source_enrollment_id",
+          "outcome",
+          "enrollment_id"
+        ],
+        "additionalProperties": false
+      },
+      "TermPreparationReceipt": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TermPreparationResult"
+            }
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "additionalProperties": false
       }
     },
     "securitySchemes": {

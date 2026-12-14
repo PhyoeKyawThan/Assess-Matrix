@@ -20,7 +20,7 @@ describe("role navigation", () => {
     expect(NAV_BY_ROLE.ADMIN.filter((item) => item.webOnly).map((item) => item.href))
       .toEqual(["/admin/students"]);
     expect(NAV_BY_ROLE.STUDENT_AFFAIRS.filter((item) => item.webOnly).map((item) => item.href))
-      .toEqual(["/student-affairs/students"]);
+      .toEqual(["/student-affairs/students", "/student-affairs/prepare-next-term"]);
     expect(NAV_BY_ROLE.LECTURER.some((item) => item.webOnly)).toBe(false);
     expect(NAV_BY_ROLE.STUDENT.some((item) => item.webOnly)).toBe(false);
   });

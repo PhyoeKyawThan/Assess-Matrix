@@ -1053,6 +1053,57 @@ export type StudentHistoryPage = {
     results: Array<HistorySemester>;
 };
 
+export type TermSectionOption = {
+    id: string;
+    label: string;
+};
+
+export type TermPreparationRow = {
+    source_enrollment_id: string;
+    student_name: string;
+    username: string;
+    program: string;
+    semester: number;
+    section: string;
+    roll_number: string;
+    approved: boolean;
+    decision_reason: string | null;
+    promotion_sections: Array<TermSectionOption>;
+    repeat_sections: Array<TermSectionOption>;
+    saved_outcome: 'PROMOTE' | 'REPEAT' | 'PENDING';
+    target_enrollment_id: string | null;
+};
+
+export type TermPreparationPage = {
+    count: number;
+    next: string | null;
+    previous: string | null;
+    results: Array<TermPreparationRow>;
+};
+
+export type TermPreparationChoice = {
+    source_enrollment_id: string;
+    outcome: 'PROMOTE' | 'REPEAT' | 'PENDING';
+    section_id?: string;
+    roll_number?: string;
+};
+
+export type TermPreparationInput = {
+    source_period_id: string;
+    target_period_id: string;
+    choices: Array<TermPreparationChoice>;
+};
+
+export type TermPreparationResult = {
+    source_enrollment_id: string;
+    outcome: 'PROMOTE' | 'REPEAT' | 'PENDING';
+    enrollment_id: string | null;
+};
+
+export type TermPreparationReceipt = {
+    results: Array<TermPreparationResult>;
+};
+
 export type LoginWritable = {
     username: string;
     password: string;
@@ -8397,3 +8448,106 @@ export type GetStaffStudentAcademicHistoryResponses = {
 };
 
 export type GetStaffStudentAcademicHistoryResponse = GetStaffStudentAcademicHistoryResponses[keyof GetStaffStudentAcademicHistoryResponses];
+
+export type GetTermPreparationData = {
+    body?: never;
+    path?: never;
+    query: {
+        page?: number;
+        page_size?: number;
+        source_period_id: string;
+        target_period_id: string;
+    };
+    url: '/term-preparation/';
+};
+
+export type GetTermPreparationErrors = {
+    /**
+     * Error
+     */
+    400: Error;
+    /**
+     * Error
+     */
+    401: Error;
+    /**
+     * Error
+     */
+    403: Error;
+    /**
+     * Error
+     */
+    404: Error;
+    /**
+     * Error
+     */
+    409: Error;
+    /**
+     * Error
+     */
+    429: Error;
+    /**
+     * Error
+     */
+    503: Error;
+};
+
+export type GetTermPreparationError = GetTermPreparationErrors[keyof GetTermPreparationErrors];
+
+export type GetTermPreparationResponses = {
+    /**
+     * Success
+     */
+    200: TermPreparationPage;
+};
+
+export type GetTermPreparationResponse = GetTermPreparationResponses[keyof GetTermPreparationResponses];
+
+export type PostTermPreparationData = {
+    body: TermPreparationInput;
+    path?: never;
+    query?: never;
+    url: '/term-preparation/';
+};
+
+export type PostTermPreparationErrors = {
+    /**
+     * Error
+     */
+    400: Error;
+    /**
+     * Error
+     */
+    401: Error;
+    /**
+     * Error
+     */
+    403: Error;
+    /**
+     * Error
+     */
+    404: Error;
+    /**
+     * Error
+     */
+    409: Error;
+    /**
+     * Error
+     */
+    429: Error;
+    /**
+     * Error
+     */
+    503: Error;
+};
+
+export type PostTermPreparationError = PostTermPreparationErrors[keyof PostTermPreparationErrors];
+
+export type PostTermPreparationResponses = {
+    /**
+     * Success
+     */
+    200: TermPreparationReceipt;
+};
+
+export type PostTermPreparationResponse = PostTermPreparationResponses[keyof PostTermPreparationResponses];
