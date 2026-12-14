@@ -120,10 +120,10 @@ def test_versions_retry_deadline_and_private_media(settings, tmp_path: Path) -> 
             reason="Accommodation",
         )
         assert student.get("/api/v1/me/assessments/").json()["results"][0]["state"] == "OPEN"
-        assert (
-            student.post(versions, data, format="multipart", HTTP_IDEMPOTENCY_KEY=key).status_code
-            == 201
-        )
+        data["files"] = SimpleUploadedFile("coursework.pdf", pdf)
+        with patch("submissions.services.scan"):
+            updated = student.post(versions, data, format="multipart", HTTP_IDEMPOTENCY_KEY=key)
+        assert updated.status_code == 201, updated.data
         assert [row["sequence"] for row in lecturer.get(versions).json()["results"]] == [2, 1]
 
     for username in ("original-deadline", "extended-deadline"):
@@ -160,3 +160,18 @@ def test_versions_retry_deadline_and_private_media(settings, tmp_path: Path) -> 
         "extended-deadline",
         "original-deadline",
     ]
+
+    peer = APIClient()
+    peer.force_authenticate(User.objects.get(username="original-deadline"))
+    peer_submissions = peer.get(endpoint)
+    assert peer_submissions.status_code == 200
+    assert peer_submissions.json()["results"] == []
+    assert peer.get(submission).status_code == 404
+    assert peer.get(versions).status_code == 404
+
+    submission_file_path = f"/api/v1/files/{updated.json()['files'][0]['id']}/download/"
+    assert peer.get(submission_file_path).status_code == 404
+    for client in (student, lecturer):
+        response = client.get(submission_file_path)
+        assert response.status_code == 200
+        assert b"".join(response.streaming_content) == pdf
