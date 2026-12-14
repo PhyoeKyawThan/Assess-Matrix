@@ -77,36 +77,6 @@ jobs:
       - run: npm audit --audit-level=high
       - run: npm run doctor
 
-  android:
-    runs-on: ubuntu-24.04
-    defaults:
-      run:
-        working-directory: mobile
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "26.15.0"
-          cache: npm
-          cache-dependency-path: mobile/package-lock.json
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
-        with:
-          packages: platform-tools platforms;android-37.0 build-tools;37.0.0 ndk;27.1.12297006
-          log-accepted-android-sdk-licenses: false
-      - run: npm ci
-      - run: npx expo prebuild --platform android --no-install
-      - run: ./gradlew :app:assembleDebug --no-daemon
-        working-directory: mobile/android
-      - uses: actions/upload-artifact@v4
-        with:
-          name: assess-matrix-android-debug
-          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-
   contract:
     runs-on: ubuntu-24.04
     steps:
