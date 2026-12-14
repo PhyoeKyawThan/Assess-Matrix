@@ -55,6 +55,15 @@ frontend tests, type checking, lint, and the web export. The browser test verifi
 that crossing the Semester 2–3 boundary clears an incompatible program and that
 a valid Semester 3 module saves.
 
+## S11 web acceptance
+
+With synthetic accounts and a local Django and SQLite backend, all four roles
+signed in, opened a role page using the keyboard, were redirected away from
+another role's page, and signed out in Chromium. The Modules, Assessments,
+Verification, and Progress pages were tested at 320, 768, and 1280 CSS pixels.
+The navigation fits at each width, and axe reported no WCAG A or AA violations
+on those pages after navigation. This pass covered sign-in and navigation.
+
 ## Next phases
 
 1. **S11 local acceptance and hardening.** Use synthetic data to walk each role
