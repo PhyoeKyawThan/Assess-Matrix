@@ -42,15 +42,18 @@ export async function submitWork(
   for (const file of payload.files) appendFile(body, "files", file);
   const options = { method: "POST", headers: { "Idempotency-Key": key }, body };
   if (current) {
-    return readJson<Version>(await authenticatedFetch(`/submissions/${current.id}/versions/`, options));
+    return readJson<Version>(await authenticatedFetch(`/submissions/${current.id}/versions/`, options), "files");
   }
-  return readJson<SubmissionRecord>(await authenticatedFetch(`${itemPath(itemId)}/submissions/`, options));
+  return readJson<SubmissionRecord>(await authenticatedFetch(`${itemPath(itemId)}/submissions/`, options), "files");
 }
 
 export async function uploadAttachment(itemId: string, file: DocumentPickerAsset) {
   const body = new FormData();
   appendFile(body, "file", file);
-  return readJson<FileRecord>(await authenticatedFetch(`${itemPath(itemId)}/attachments/`, { method: "POST", body }));
+  return readJson<FileRecord>(
+    await authenticatedFetch(`${itemPath(itemId)}/attachments/`, { method: "POST", body }),
+    "files",
+  );
 }
 
 export async function fileResponse(id: string): Promise<Response> {
