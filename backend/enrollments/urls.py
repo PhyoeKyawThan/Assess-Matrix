@@ -1,5 +1,6 @@
 from django.urls import path
 
+from .term_preparation import TermPreparation
 from .views import (
     ApplyDecision,
     BulkEnrollment,
@@ -13,6 +14,7 @@ from .views import (
 )
 
 urlpatterns = [
+    path("term-preparation/", TermPreparation.as_view()),
     path("semester-enrollments/", EnrollmentList.as_view()),
     path("semester-enrollments/bulk/", BulkEnrollment.as_view()),
     path("semester-enrollments/student-options/", StudentOptions.as_view()),

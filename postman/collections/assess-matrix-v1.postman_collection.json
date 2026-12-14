@@ -2548,6 +2548,77 @@
               }
             }
           ]
+        },
+        {
+          "name": "getTermPreparation",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/term-preparation/",
+            "description": "Preview active students in the selected source period and compatible sections in a later target period. Suggestions use recorded progression decisions. Previous reviews and existing target enrollments are shown."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for (const key of [\"source_period_id\",\"target_period_id\"]) pm.request.url.query.upsert({ key, value: pm.variables.get(key) });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postTermPreparation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/term-preparation/",
+            "description": "Student Affairs confirms up to 100 reviewed students atomically. Promote applies an existing eligible progression decision. Repeat places the same semester if a compatible section was selected, or records a deferred repeat. Pending records the review without placement. Successfully enrolled rows accept identical retries only.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source_period_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"target_period_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"choices\": [\n    {\n      \"source_enrollment_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n      \"outcome\": \"PENDING\"\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
