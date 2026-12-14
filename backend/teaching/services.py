@@ -3,7 +3,7 @@ from rest_framework.exceptions import ValidationError
 
 from academics.models import AcademicPeriod, Section
 from common.api import StateConflict
-from curriculum.models import Module
+from curriculum.models import PROGRAM_STAGE_ERROR, CurriculumSemester, Module, ModuleProgram
 from enrollments.models import SemesterEnrollment
 from results.services import assert_roster_mutable
 
@@ -14,6 +14,14 @@ def validate_section(period: AcademicPeriod, module: Module, section: Section) -
     if section.academic_period_id != period.pk:
         raise ValidationError({"section_ids": "The section must belong to the offering period."})
     stage = section.curriculum_semester
+    if stage.curriculum.program.code in ModuleProgram.values:
+        if not stage.matches_program:
+            raise ValidationError({"section_ids": PROGRAM_STAGE_ERROR})
+        if not stage.module_mappings.filter(module=module).exists():
+            raise ValidationError(
+                {"module_id": "Select a module in this program's curriculum semester."}
+            )
+        return
     matches_semester = (
         module.semester == stage.number
         if module.semester is not None
@@ -33,6 +41,30 @@ def populate_roster(offering: ModuleOffering) -> None:
             for placement in ids
         ]
     )
+
+
+def placement_offerings(
+    period: AcademicPeriod, stage: CurriculumSemester, section: Section
+) -> list[ModuleOffering]:
+    # Placement and offering writes serialize on the same academic-period row.
+    existing = ModuleOffering.objects.filter(academic_period=period, section=section)
+    if stage.curriculum.program.code not in ModuleProgram.values:
+        return list(existing.order_by("pk"))
+
+    module_ids = list(
+        stage.module_mappings.order_by("module_id").values_list("module_id", flat=True)
+    )
+    if not module_ids:
+        raise StateConflict("Set up the program's curriculum modules before enrolling students.")
+    offerings = {row.module_id: row for row in existing.filter(module_id__in=module_ids)}
+    for module_id in module_ids:
+        if module_id not in offerings:
+            offering = ModuleOffering.objects.create(
+                academic_period=period, section=section, module_id=module_id
+            )
+            populate_roster(offering)
+            offerings[module_id] = offering
+    return list(offerings.values())
 
 
 @transaction.atomic
@@ -78,5 +110,13 @@ def ensure_roster_entry(
     existing = offering.roster.filter(semester_enrollment=placement).first()
     if existing:
         return existing, False
+    stage = placement.curriculum_semester
+    if stage.curriculum.program.code in ModuleProgram.values and not (
+        stage.matches_program
+        and stage.module_mappings.filter(module_id=offering.module_id).exists()
+    ):
+        raise ValidationError(
+            {"module_offering_id": "The module must belong to the student's curriculum semester."}
+        )
     assert_roster_mutable(offering)
     return offering.roster.create(semester_enrollment=placement), True

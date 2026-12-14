@@ -5,9 +5,10 @@ from rest_framework.exceptions import ValidationError
 from academics.models import AcademicPeriod, Section
 from accounts.models import User
 from common.api import StateConflict
-from curriculum.models import CurriculumSemester
+from curriculum.models import PROGRAM_STAGE_ERROR, CurriculumSemester, ModuleProgram
 from results.services import assert_roster_mutable
-from teaching.models import ModuleEnrollment, ModuleOffering
+from teaching.models import ModuleEnrollment
+from teaching.services import placement_offerings
 
 from .models import ProgramEnrollment, ProgressionDecision, SemesterEnrollment
 
@@ -29,6 +30,12 @@ def place_student(
         raise ValidationError({"section_id": "The section must belong to the selected period."})
     if section.curriculum_semester_id != curriculum_semester.pk:
         raise ValidationError({"section_id": "The section must belong to the selected stage."})
+    if not curriculum_semester.matches_program:
+        raise ValidationError({"curriculum_semester_id": PROGRAM_STAGE_ERROR})
+
+    offerings = placement_offerings(academic_period, curriculum_semester, section)
+    for offering in offerings:
+        assert_roster_mutable(offering)
     program_id = curriculum_semester.curriculum.program_id
     history, _ = ProgramEnrollment.objects.get_or_create(student=student, program_id=program_id)
     placement = SemesterEnrollment.objects.create(
@@ -39,11 +46,6 @@ def place_student(
         section=section,
         roll_number=roll_number,
     )
-    offerings = list(
-        ModuleOffering.objects.filter(academic_period=academic_period, section=section)
-    )
-    for offering in offerings:
-        assert_roster_mutable(offering)
     ModuleEnrollment.objects.bulk_create(
         [
             ModuleEnrollment(semester_enrollment=placement, module_offering=offering)
@@ -82,8 +84,22 @@ def apply_progression(
     target_period = AcademicPeriod.objects.select_for_update().get(pk=target_period.pk)
     if target_period.starts_at < source.academic_period.ends_at:
         raise ValidationError({"target_period_id": "Select a period after the source period."})
-    if source.program_enrollment.program_id != target_stage.curriculum.program_id:
-        raise ValidationError({"target_stage_id": "Select a stage in the same program."})
+    source_stage = source.curriculum_semester
+    if source_stage.curriculum.program.code in ModuleProgram.values and (
+        target_stage.number != source_stage.number + 1
+    ):
+        raise ValidationError({"target_stage_id": "Select the next semester for promotion."})
+    selects_track = (
+        source_stage.curriculum.program.code == ModuleProgram.CST
+        and source_stage.number == 2
+        and target_stage.curriculum.program.code in (ModuleProgram.CS, ModuleProgram.CT)
+        and target_stage.number == 3
+    )
+    same_program = source.program_enrollment.program_id == target_stage.curriculum.program_id
+    if not (same_program or selects_track):
+        raise ValidationError(
+            {"target_stage_id": "Select the same program, or CS/CT after CST Semester 2."}
+        )
     placement = place_student(
         student=source.student,
         academic_period=target_period,

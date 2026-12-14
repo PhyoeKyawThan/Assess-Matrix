@@ -1,7 +1,7 @@
 import pytest
 from rest_framework.test import APIClient
 
-from academics.test_catalog import client_for, submit
+from academics.test_catalog import client_for, submit, validate_response
 from accounts.models import User
 
 from .fixtures import assigned_offering
@@ -58,3 +58,133 @@ def test_placement_adds_scoped_roster_and_rejects_duplicate() -> None:
     duplicate = affairs.post("/api/v1/semester-enrollments/", placement, format="json")
     assert duplicate.status_code == 409
     assert lecturer.get("/api/v1/semester-enrollments/").status_code == 403
+
+
+def test_curriculum_assigns_modules_across_sections_and_into_selected_track() -> None:
+    admin = client_for(User.Role.ADMIN)
+    affairs = client_for(User.Role.STUDENT_AFFAIRS)
+    shared = submit(admin, "modules", code="SYN-SHARED", title="Shared")
+    versions = {}
+    for program, stage_modules in (
+        ("CST", (shared,)),
+        ("CS", (shared, submit(admin, "modules", code="SYN-CS", title="CS module"))),
+        ("CT", (shared, submit(admin, "modules", code="SYN-CT", title="CT module"))),
+    ):
+        program_row = submit(admin, "programs", code=program, name=program)
+        version = submit(admin, "curricula", program_id=program_row["id"], version="Synthetic")
+        url = f"/api/v1/curricula/{version['id']}/"
+        if program == "CST":
+            stages = admin.get(url + "editor/").json()["semesters"]
+            assert [(row["study_year"], row["term"]) for row in stages] == [(1, 1), (1, 2)]
+        else:
+            payload = {"curriculum_id": version["id"], "term": 1}
+            assert (
+                admin.post(
+                    "/api/v1/curriculum-semesters/", {**payload, "study_year": 1}, format="json"
+                ).status_code
+                == 400
+            )
+            stages = [submit(admin, "curriculum-semesters", study_year=2, **payload)]
+        for stage in stages:
+            for module in stage_modules:
+                submit(
+                    admin,
+                    "curriculum-semester-modules",
+                    curriculum_semester_id=stage["id"],
+                    module_id=module["id"],
+                )
+        assert admin.patch(url, {"is_frozen": True}, format="json").status_code == 200
+        versions[program] = stages[-1]["id"]
+
+    def period(year: int, term: int) -> str:
+        record = submit(
+            admin,
+            "academic-years",
+            name=str(year),
+            starts_on=f"{year}-01-01",
+            ends_on=f"{year}-12-31",
+        )
+        return str(
+            submit(
+                admin,
+                "academic-periods",
+                academic_year_id=record["id"],
+                term=term,
+                starts_at=f"{year}-01-01T00:00:00Z",
+                ends_at=f"{year}-12-31T00:00:00Z",
+            )["id"]
+        )
+
+    previous = period(2026, 2)
+    upcoming = period(2027, 1)
+    sections = {
+        group: submit(
+            admin,
+            "sections",
+            academic_period_id=period_id,
+            curriculum_semester_id=versions[program],
+            name=group,
+        )
+        for group, program, period_id in (
+            ("A", "CST", previous),
+            ("B", "CST", previous),
+            ("CS", "CS", upcoming),
+            ("CT", "CT", upcoming),
+        )
+    }
+    for group, target in (("A", "CS"), ("B", "CT")):
+        student = APIClient()
+        account = User.objects.create_user(username=f"student-{group}", role=User.Role.STUDENT)
+        student.force_authenticate(account)
+        prior = submit(
+            affairs,
+            "semester-enrollments",
+            student_id=str(account.pk),
+            academic_period_id=previous,
+            curriculum_semester_id=versions["CST"],
+            section_id=sections[group]["id"],
+            roll_number=group,
+        )
+        assert [
+            r["offering_label"]
+            for r in student.get("/api/v1/me/academic-history/").json()["results"]
+        ] == [f"SYN-SHARED · {group}"]
+        decision = submit(
+            affairs,
+            "progression-decisions",
+            semester_enrollment_id=prior["id"],
+            eligible=True,
+            reason="Verified synthetic placement",
+        )
+        applied = affairs.post(
+            f"/api/v1/progression-decisions/{decision['id']}/apply/",
+            {
+                "target_period_id": upcoming,
+                "target_stage_id": versions[target],
+                "target_section_id": sections[target]["id"],
+                "roll_number": group,
+            },
+            format="json",
+        )
+        assert applied.status_code == 200, applied.json()
+        assert {
+            r["offering_label"]
+            for r in student.get("/api/v1/me/academic-history/").json()["results"]
+            if r["academic_period_id"] == upcoming
+        } == {
+            f"SYN-SHARED · {target}",
+            f"SYN-{target} · {target}",
+        }
+        staff_path = f"/api/v1/students/{account.pk}/academic-history/"
+        assert student.get(staff_path).status_code == 403
+        for staff in (admin, affairs):
+            payload = staff.get(staff_path).json()
+            validate_response("/students/{id}/academic-history/", payload)
+            assert [(row["program"], row["semester"]) for row in payload["results"]] == [
+                (target, 3),
+                ("CST", 2),
+            ]
+            assert {module["code"] for module in payload["results"][0]["modules"]} == {
+                f"SYN-{target}",
+                "SYN-SHARED",
+            }

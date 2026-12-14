@@ -197,6 +197,8 @@ export type CurriculumSemestersRecord = {
     curriculum_id: string;
     study_year: number;
     term: 1 | 2;
+    program_code: string;
+    curriculum_version: string;
 };
 
 export type CurriculumSemestersPage = {
@@ -951,6 +953,8 @@ export type CurriculumEditorSemester = {
     study_year: number;
     term: 1 | 2;
     modules: Array<ModulesRecord>;
+    program_code: string;
+    curriculum_version: string;
 };
 
 export type CurriculumEditorRecord = {
@@ -1012,6 +1016,41 @@ export type EnrollmentStudentOptionPage = {
     next: string | null;
     previous: string | null;
     results: Array<EnrollmentStudentOption>;
+};
+
+export type HistoryAssessmentMark = {
+    title: string;
+    status: 'GRADED' | 'MISSING' | 'ABSENT' | 'EXCUSED';
+    raw_mark: string | null;
+    maximum_mark: string;
+    feedback: string;
+};
+
+export type HistoryModule = {
+    code: string;
+    title: string;
+    marks: Array<HistoryAssessmentMark>;
+    result_status: 'DRAFT' | 'SUBMITTED' | 'RETURNED' | 'VERIFIED' | 'LOCKED' | null;
+    total: string | null;
+    allocation: string | null;
+};
+
+export type HistorySemester = {
+    id: string;
+    academic_year: string;
+    term: number;
+    program: string;
+    semester: number;
+    section: string;
+    roll_number: string;
+    modules: Array<HistoryModule>;
+};
+
+export type StudentHistoryPage = {
+    count: number;
+    next: string | null;
+    previous: string | null;
+    results: Array<HistorySemester>;
 };
 
 export type LoginWritable = {
@@ -8259,3 +8298,102 @@ export type GetEnrollmentStudentOptionsResponses = {
 };
 
 export type GetEnrollmentStudentOptionsResponse = GetEnrollmentStudentOptionsResponses[keyof GetEnrollmentStudentOptionsResponses];
+
+export type GetHistoryStudentOptionsData = {
+    body?: never;
+    path?: never;
+    query: {
+        page?: number;
+        page_size?: number;
+        search: string;
+    };
+    url: '/students/history-options/';
+};
+
+export type GetHistoryStudentOptionsErrors = {
+    /**
+     * Error
+     */
+    400: Error;
+    /**
+     * Error
+     */
+    401: Error;
+    /**
+     * Error
+     */
+    403: Error;
+    /**
+     * Error
+     */
+    404: Error;
+    /**
+     * Error
+     */
+    429: Error;
+    /**
+     * Error
+     */
+    503: Error;
+};
+
+export type GetHistoryStudentOptionsError = GetHistoryStudentOptionsErrors[keyof GetHistoryStudentOptionsErrors];
+
+export type GetHistoryStudentOptionsResponses = {
+    /**
+     * Success
+     */
+    200: EnrollmentStudentOptionPage;
+};
+
+export type GetHistoryStudentOptionsResponse = GetHistoryStudentOptionsResponses[keyof GetHistoryStudentOptionsResponses];
+
+export type GetStaffStudentAcademicHistoryData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        page?: number;
+        page_size?: number;
+    };
+    url: '/students/{id}/academic-history/';
+};
+
+export type GetStaffStudentAcademicHistoryErrors = {
+    /**
+     * Error
+     */
+    400: Error;
+    /**
+     * Error
+     */
+    401: Error;
+    /**
+     * Error
+     */
+    403: Error;
+    /**
+     * Error
+     */
+    404: Error;
+    /**
+     * Error
+     */
+    429: Error;
+    /**
+     * Error
+     */
+    503: Error;
+};
+
+export type GetStaffStudentAcademicHistoryError = GetStaffStudentAcademicHistoryErrors[keyof GetStaffStudentAcademicHistoryErrors];
+
+export type GetStaffStudentAcademicHistoryResponses = {
+    /**
+     * Success
+     */
+    200: StudentHistoryPage;
+};
+
+export type GetStaffStudentAcademicHistoryResponse = GetStaffStudentAcademicHistoryResponses[keyof GetStaffStudentAcademicHistoryResponses];

@@ -14,6 +14,7 @@ from academics.models import AcademicPeriod
 from accounts.models import User
 from common.api import CatalogPagination, RoleScope, StateConflict, save_catalog
 
+from .history import StaffSemesterHistorySerializer, history_placements
 from .models import ProgressionDecision, SemesterEnrollment
 from .serializers import (
     BulkEnrollmentSerializer,
@@ -28,7 +29,7 @@ from .services import apply_progression, place_student
 
 class StudentAffairsScope[M: Model](generics.GenericAPIView[M]):
     permission_classes = [RoleScope]
-    read_roles = (User.Role.STUDENT_AFFAIRS,)
+    read_roles: tuple[User.Role, ...] = (User.Role.STUDENT_AFFAIRS,)
     write_roles = read_roles
     pagination_class = CatalogPagination
 
@@ -54,17 +55,37 @@ class EnrollmentList(
 @method_decorator(never_cache, name="dispatch")
 class StudentOptions(StudentAffairsScope[User], generics.ListAPIView[User]):
     serializer_class = StudentOptionSerializer
+    active_only = True
 
     def get_queryset(self) -> QuerySet[User]:
         query = StudentOptionSearch(data=self.request.query_params)
         query.is_valid(raise_exception=True)
         search = query.validated_data["search"]
+        students = User.objects.filter(role=User.Role.STUDENT)
+        if self.active_only:
+            students = students.filter(is_active=True)
         return (
-            User.objects.filter(role=User.Role.STUDENT, is_active=True)
-            .alias(full_name=Concat("first_name", Value(" "), "last_name"))
+            students.alias(full_name=Concat("first_name", Value(" "), "last_name"))
             .filter(Q(username__icontains=search) | Q(full_name__icontains=search))
             .order_by("username", "pk")
         )
+
+
+class HistoryStudentOptions(StudentOptions):
+    read_roles = (User.Role.ADMIN, User.Role.STUDENT_AFFAIRS)
+    active_only = False
+
+
+@method_decorator(never_cache, name="dispatch")
+class StudentHistory(
+    StudentAffairsScope[SemesterEnrollment], generics.ListAPIView[SemesterEnrollment]
+):
+    serializer_class = StaffSemesterHistorySerializer
+    read_roles = (User.Role.ADMIN, User.Role.STUDENT_AFFAIRS)
+
+    def get_queryset(self) -> QuerySet[SemesterEnrollment]:
+        student = get_object_or_404(User, pk=self.kwargs["pk"], role=User.Role.STUDENT)
+        return history_placements().filter(student=student)
 
 
 class EnrollmentDetail(

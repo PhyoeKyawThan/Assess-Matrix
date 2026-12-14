@@ -6,12 +6,14 @@ from common.api import StateConflict, StrictCatalogSerializer, StrictRequestSeri
 
 from .models import (
     MAX_STUDY_SEMESTERS,
+    PROGRAM_STAGE_ERROR,
     Curriculum,
     CurriculumSemester,
     CurriculumSemesterModule,
     Module,
     ModuleProgram,
     Program,
+    program_covers_year,
 )
 
 CODE = r"^[A-Z0-9][A-Z0-9_-]*$"
@@ -26,14 +28,15 @@ def editable_version(curriculum_id: Any) -> Curriculum:
 
 def fill_semesters(curriculum: Curriculum, duration: int) -> None:
     existing = set(curriculum.semesters.values_list("study_year", "term"))
-    if any(year > duration for year, _ in existing):
+    code = curriculum.program.code
+    if any(year > duration and program_covers_year(code, year) for year, _ in existing):
         raise StateConflict("A draft curriculum already has semesters beyond that duration.")
     CurriculumSemester.objects.bulk_create(
         [
             CurriculumSemester(curriculum=curriculum, study_year=year, term=term)
             for year in range(1, duration + 1)
             for term in (1, 2)
-            if (year, term) not in existing
+            if program_covers_year(code, year) and (year, term) not in existing
         ]
     )
 
@@ -46,6 +49,14 @@ class ProgramSerializer(StrictCatalogSerializer[Program]):
     class Meta:
         model = Program
         fields = ["id", "code", "name", "duration_years"]
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        code = self.instance.code if isinstance(self.instance, Program) else attrs["code"]
+        if code == ModuleProgram.CST and "duration_years" in attrs:
+            raise serializers.ValidationError(
+                {"duration_years": "CST covers the common first year."}
+            )
+        return attrs
 
     def update(self, instance: Program, validated_data: dict[str, Any]) -> Program:
         duration = validated_data.get("duration_years")
@@ -76,7 +87,9 @@ class CurriculumSerializer(StrictCatalogSerializer[Curriculum]):
     def create(self, validated_data: dict[str, Any]) -> Curriculum:
         program = Program.objects.select_for_update().get(pk=validated_data["program"].pk)
         curriculum = super().create(validated_data)
-        if program.duration_years is not None:
+        if program.code == ModuleProgram.CST:
+            fill_semesters(curriculum, 1)
+        elif program.duration_years is not None:
             fill_semesters(curriculum, program.duration_years)
         return curriculum
 
@@ -92,10 +105,13 @@ class CurriculumSerializer(StrictCatalogSerializer[Curriculum]):
             raise serializers.ValidationError({"is_frozen": "A frozen version cannot be reopened."})
         if version.is_frozen:
             return attrs
-        if (
-            not version.semesters.exists()
-            or version.semesters.filter(module_mappings__isnull=True).exists()
-        ):
+        stage_ids = [
+            stage.pk for stage in version.semesters.select_related("curriculum__program")
+            if stage.matches_program
+        ]
+        if not stage_ids or version.semesters.filter(
+            pk__in=stage_ids, module_mappings__isnull=True
+        ).exists():
             raise StateConflict("Add at least one module to every semester before freezing.")
         # Hold the module identities while the version becomes immutable.
         list(
@@ -114,16 +130,24 @@ class CurriculumSemesterSerializer(StrictCatalogSerializer[CurriculumSemester]):
     )
     study_year = serializers.IntegerField(min_value=1, max_value=32767)
     term = serializers.ChoiceField(choices=[1, 2])
+    program_code = serializers.CharField(source="curriculum.program.code", read_only=True)
+    curriculum_version = serializers.CharField(source="curriculum.version", read_only=True)
 
     class Meta:
         model = CurriculumSemester
-        fields = ["id", "curriculum_id", "study_year", "term"]
+        fields = ["id", "curriculum_id", "program_code", "curriculum_version", "study_year", "term"]
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         old = self.instance
         curriculum = editable_version(attrs["curriculum"].pk if old is None else old.curriculum_id)
-        if curriculum.program.duration_years is not None:
+        if (
+            curriculum.program.code == ModuleProgram.CST
+            or curriculum.program.duration_years is not None
+        ):
             raise StateConflict("This program's semesters are managed by its duration.")
+        year = attrs.get("study_year", getattr(old, "study_year", 1))
+        if not program_covers_year(curriculum.program.code, year):
+            raise serializers.ValidationError({"study_year": PROGRAM_STAGE_ERROR})
         return attrs
 
 
@@ -196,6 +220,8 @@ class CurriculumSemesterModuleSerializer(StrictCatalogSerializer[CurriculumSemes
             raise serializers.ValidationError("Select an existing module or enter a new one.")
         stage = attrs["curriculum_semester"] if old is None else old.curriculum_semester
         editable_version(stage.curriculum_id)
+        if not stage.matches_program:
+            raise serializers.ValidationError({"curriculum_semester_id": PROGRAM_STAGE_ERROR})
         module = attrs.get("module")
         if module is not None and module.semester is not None and module.semester != stage.number:
             raise StateConflict("The module is assigned to a different semester.")
@@ -221,7 +247,11 @@ class EditorSemesterSerializer(CurriculumSemesterSerializer):
 
 
 class CurriculumEditorSerializer(CurriculumSerializer):
-    semesters = EditorSemesterSerializer(many=True, read_only=True)
+    semesters = serializers.SerializerMethodField()
 
     class Meta(CurriculumSerializer.Meta):
         fields = [*CurriculumSerializer.Meta.fields, "semesters"]
+
+    def get_semesters(self, curriculum: Curriculum) -> Any:
+        stages = [stage for stage in curriculum.semesters.all() if stage.matches_program]
+        return EditorSemesterSerializer(stages, many=True).data

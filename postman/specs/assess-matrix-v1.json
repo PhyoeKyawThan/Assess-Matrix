@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Assess-Matrix draft contract",
-    "version": "0.21.0",
+    "version": "0.22.0",
     "description": "Operations through S11 are approved where indicated. Release and policy-dependent operations remain feature gates."
   },
   "servers": [
@@ -2563,7 +2563,7 @@
           }
         },
         "x-object-scope": "administrative academic catalog",
-        "description": "Choose a four- or five-year duration. The field can be omitted by existing clients."
+        "description": "Use program code CST for the common first year. CST has an implicit one-year scope and omits duration_years. CS and CT are the upper-year tracks. Other program codes retain their existing behavior."
       }
     },
     "/programs/{id}/": {
@@ -2809,7 +2809,7 @@
           }
         },
         "x-object-scope": "administrative academic catalog",
-        "description": "Update the name or set a previously unspecified duration. Missing draft semesters are created, existing semesters are kept, and frozen versions remain unchanged. A set duration is immutable."
+        "description": "Update the program name or set the duration of a program once. CST has an implicit one-year scope and cannot set a duration."
       }
     },
     "/curricula/": {
@@ -3054,7 +3054,7 @@
           }
         },
         "x-object-scope": "administrative academic catalog",
-        "description": "Create an editable curriculum. A four- or five-year program gets eight or ten empty semesters atomically."
+        "description": "CST versions generate semesters 1 and 2. CS and CT versions with a duration generate semester 3 onward up to that duration. Other programs with a duration generate all their semesters."
       }
     },
     "/curricula/{id}/": {
@@ -3300,7 +3300,7 @@
           }
         },
         "x-object-scope": "administrative academic catalog",
-        "description": "Version is unique per program. PATCH with is_frozen=true freezes the version permanently. A version must have at least one stage, with at least one module per stage. Administrators may write. Web clients require CSRF."
+        "description": "Freeze when every applicable semester has a module. CST covers semesters 1 and 2. CS and CT cover semesters 3 onward."
       }
     },
     "/curriculum-semesters/": {
@@ -4527,7 +4527,7 @@
           }
         },
         "x-object-scope": "administrative academic catalog",
-        "description": "Names are unique within a period and stage. Sections require a frozen curriculum version and matching academic-period and curriculum-stage terms. Administrators may write. Web clients require CSRF."
+        "description": "Create a teaching group in a matching term with a frozen curriculum stage. CST is required for semesters 1 and 2 and CS or CT for later semesters in those tracks."
       }
     },
     "/sections/{id}/": {
@@ -5482,7 +5482,7 @@
           }
         },
         "x-object-scope": "administrative catalog or own assigned offerings",
-        "description": "Administrators write. Student Affairs reads the institution catalog. Lecturers read only their assigned offerings. The selected section must match the period. A standalone module is available to sections at its stored semester, and a legacy module is available where mapped to the section's curriculum stage. Shared offerings require institutional approval. Offering reassignment is blocked once roster entries exist."
+        "description": "A CST, CS, or CT offering must use a module mapped to the section’s frozen curriculum stage. Sections scope delivery and rosters. Other programs retain their existing module eligibility rules."
       }
     },
     "/module-offerings/{id}/": {
@@ -5719,7 +5719,7 @@
           }
         },
         "x-object-scope": "administrative catalog or own assigned offerings",
-        "description": "Administrators write. Student Affairs reads the institution catalog. Lecturers read only their assigned offerings. The selected section must match the period. A standalone module is available to sections at its stored semester, and a legacy module is available where mapped to the section's curriculum stage. Shared offerings require institutional approval. Offering reassignment is blocked once roster entries exist."
+        "description": "Change the section for an empty offering without an assessment plan. The destination must satisfy the same module eligibility rules as offering creation."
       }
     },
     "/semester-enrollments/": {
@@ -5969,7 +5969,7 @@
           }
         },
         "x-object-scope": "institutional placements for Student Affairs",
-        "description": "Student Affairs records verified placements. One enrollment per student per period. The section must match the period and stage. Eligible offerings generate a roster row transactionally."
+        "description": "Student Affairs records a placement in a matching period and stage. For CST semesters 1–2 and CS/CT semesters 3 onward, the frozen curriculum stage determines modules. Placement ensures section-specific offerings and roster entries for those modules. Sections scope teaching and rosters. Other program codes retain their existing placement behavior."
       }
     },
     "/semester-enrollments/{id}/": {
@@ -6675,7 +6675,7 @@
           }
         },
         "x-object-scope": "administrative roster or roster for an assigned offering",
-        "description": "Administrators and Student Affairs may read rosters; lecturers can read rosters only for assigned offerings. Administrators can ensure a matching roster row exists. Roster identity is permanent."
+        "description": "Ensure a roster entry for a placement in the offering’s delivery group. For CST, CS and CT the module must be in the placement’s curriculum semester. Existing roster entries remain readable."
       }
     },
     "/module-enrollments/{id}/": {
@@ -9813,7 +9813,7 @@
           }
         },
         "x-object-scope": "institutional placements for Student Affairs",
-        "description": "Student Affairs records verified placements. One enrollment per student per period. The section must match the period and stage. Eligible offerings generate a roster row transactionally."
+        "description": "Apply the same curriculum-based placement rules as single enrollment in an atomic batch."
       }
     },
     "/progression-decisions/{id}/apply/": {
@@ -9937,7 +9937,7 @@
           }
         },
         "x-object-scope": "institutional external decisions for Student Affairs",
-        "description": "Student Affairs records one external decision per source enrollment with an actor and reason. Applying an eligible decision creates a distinct enrollment in a later period in the same program. Exact repeats return the existing placement."
+        "description": "Apply an approved external decision in a later period. Continue in the same program or explicitly choose CS or CT Semester 3 for a student who completed CST Semester 2. The destination curriculum determines module assignment. For CST, CS and CT, approved promotion advances exactly one semester. Repeat placements use enrollment."
       }
     },
     "/assessment-plans/{id}/publish/": {
@@ -16390,7 +16390,7 @@
           }
         ],
         "x-object-scope": "institutional academic catalog",
-        "description": "Administrators and Student Affairs can read the semesters in study order, with their own module lists."
+        "description": "Read the applicable program semesters and their module lists. CST covers semesters 1 and 2. CS and CT cover semesters 3 onward."
       }
     },
     "/semester-modules/": {
@@ -16773,6 +16773,272 @@
           }
         ],
         "description": "Student Affairs searches active student accounts by case-insensitive username or full-name substring. Only the enrollment ID, username and full name are returned."
+      }
+    },
+    "/students/history-options/": {
+      "get": {
+        "operationId": "getHistoryStudentOptions",
+        "summary": "Administrators and Student Affairs search student accounts by username or full name, including inactive accounts",
+        "x-roles": [
+          "ADMIN",
+          "STUDENT_AFFAIRS"
+        ],
+        "x-contract-status": "approved-s11",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnrollmentStudentOptionPage"
+                },
+                "example": {
+                  "count": 1,
+                  "next": null,
+                  "previous": null,
+                  "results": [
+                    {
+                      "id": "01234567-89ab-4cde-8fab-0123456789ab",
+                      "username": "synthetic_student",
+                      "name": "Synthetic Student"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-object-scope": "student accounts and records at the institution",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 301
+            },
+            "example": "synthetic"
+          }
+        ],
+        "description": "Administrators and Student Affairs search student accounts by username or full name, including inactive accounts. Results include only identity fields."
+      }
+    },
+    "/students/{id}/academic-history/": {
+      "get": {
+        "operationId": "getStaffStudentAcademicHistory",
+        "summary": "Administrators and Student Affairs read the selected student’s paginated semester placements, module rosters, released marks and feedback, and locked result totals",
+        "x-roles": [
+          "ADMIN",
+          "STUDENT_AFFAIRS"
+        ],
+        "x-contract-status": "approved-s11",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentHistoryPage"
+                },
+                "example": {
+                  "count": 0,
+                  "next": null,
+                  "previous": null,
+                  "results": []
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-object-scope": "student accounts and records at the institution",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "description": "Administrators and Student Affairs read the selected student’s paginated semester placements, module rosters, released marks and feedback, and locked result totals."
       }
     }
   },
@@ -17763,13 +18029,23 @@
               1,
               2
             ]
+          },
+          "program_code": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "curriculum_version": {
+            "type": "string",
+            "maxLength": 32
           }
         },
         "required": [
           "id",
           "curriculum_id",
           "study_year",
-          "term"
+          "term",
+          "program_code",
+          "curriculum_version"
         ],
         "additionalProperties": false,
         "examples": [
@@ -17777,7 +18053,9 @@
             "id": "01234567-89ab-4cde-8fab-0123456789ab",
             "curriculum_id": "01234567-89ab-4cde-8fab-0123456789ab",
             "study_year": 1,
-            "term": 1
+            "term": 1,
+            "program_code": "CST",
+            "curriculum_version": "2026"
           }
         ]
       },
@@ -21261,6 +21539,14 @@
             "items": {
               "$ref": "#/components/schemas/ModulesRecord"
             }
+          },
+          "program_code": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "curriculum_version": {
+            "type": "string",
+            "maxLength": 32
           }
         },
         "required": [
@@ -21268,7 +21554,9 @@
           "curriculum_id",
           "study_year",
           "term",
-          "modules"
+          "modules",
+          "program_code",
+          "curriculum_version"
         ],
         "additionalProperties": false
       },
@@ -21583,6 +21871,171 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/EnrollmentStudentOption"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "previous",
+          "results"
+        ]
+      },
+      "HistoryAssessmentMark": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "GRADED",
+              "MISSING",
+              "ABSENT",
+              "EXCUSED"
+            ]
+          },
+          "raw_mark": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "maximum_mark": {
+            "type": "string"
+          },
+          "feedback": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "status",
+          "raw_mark",
+          "maximum_mark",
+          "feedback"
+        ],
+        "additionalProperties": false
+      },
+      "HistoryModule": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "marks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryAssessmentMark"
+            }
+          },
+          "result_status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "DRAFT",
+              "SUBMITTED",
+              "RETURNED",
+              "VERIFIED",
+              "LOCKED",
+              null
+            ]
+          },
+          "total": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "allocation": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "title",
+          "marks",
+          "result_status",
+          "total",
+          "allocation"
+        ],
+        "additionalProperties": false
+      },
+      "HistorySemester": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "academic_year": {
+            "type": "string"
+          },
+          "term": {
+            "type": "integer"
+          },
+          "program": {
+            "type": "string"
+          },
+          "semester": {
+            "type": "integer"
+          },
+          "section": {
+            "type": "string"
+          },
+          "roll_number": {
+            "type": "string"
+          },
+          "modules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryModule"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "academic_year",
+          "term",
+          "program",
+          "semester",
+          "section",
+          "roll_number",
+          "modules"
+        ],
+        "additionalProperties": false
+      },
+      "StudentHistoryPage": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "previous": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistorySemester"
             }
           }
         },
