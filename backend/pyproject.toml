@@ -19,7 +19,7 @@ dev = [
   "djangorestframework-stubs[compatible-mypy]==3.18.2",
   "jsonschema==4.26.0",
   "mypy==1.19.0",
-  "openapi-spec-validator==0.7.2",
+  "openapi-spec-validator==0.9.0",
   "pip-audit==2.9.0",
   "pytest==9.0.3",
   "pytest-django==4.11.1",
