@@ -1,13 +1,17 @@
+from uuid import UUID
+
 from django.db import transaction
+from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
 from academics.models import AcademicPeriod, Section
+from accounts.models import User
 from common.api import StateConflict
 from curriculum.models import PROGRAM_STAGE_ERROR, CurriculumSemester, Module, ModuleProgram
 from enrollments.models import SemesterEnrollment
 from results.services import assert_roster_mutable
 
-from .models import ModuleEnrollment, ModuleOffering
+from .models import AcademicYearLecturer, ModuleEnrollment, ModuleOffering, TeachingAssignment
 
 
 def validate_section(period: AcademicPeriod, module: Module, section: Section) -> None:
@@ -43,6 +47,30 @@ def populate_roster(offering: ModuleOffering) -> None:
     )
 
 
+def create_delivery_offering(
+    period: AcademicPeriod, module_id: UUID, section: Section
+) -> ModuleOffering:
+    # Annual updates and both paths that create offerings lock the module first.
+    Module.objects.select_for_update().get(pk=module_id)
+    year_assignment = AcademicYearLecturer.objects.filter(
+        academic_year_id=period.academic_year_id,
+        module_id=module_id,
+        lecturer__is_active=True,
+        lecturer__role=User.Role.LECTURER,
+    ).first()
+    offering = ModuleOffering.objects.create(
+        academic_period=period, module_id=module_id, section=section
+    )
+    if year_assignment and period.ends_at > timezone.now():
+        TeachingAssignment.objects.create(
+            module_offering=offering,
+            lecturer_id=year_assignment.lecturer_id,
+            yearly_assignment=year_assignment,
+        )
+    populate_roster(offering)
+    return offering
+
+
 def placement_offerings(
     period: AcademicPeriod, stage: CurriculumSemester, section: Section
 ) -> list[ModuleOffering]:
@@ -59,11 +87,7 @@ def placement_offerings(
     offerings = {row.module_id: row for row in existing.filter(module_id__in=module_ids)}
     for module_id in module_ids:
         if module_id not in offerings:
-            offering = ModuleOffering.objects.create(
-                academic_period=period, section=section, module_id=module_id
-            )
-            populate_roster(offering)
-            offerings[module_id] = offering
+            offerings[module_id] = create_delivery_offering(period, module_id, section)
     return list(offerings.values())
 
 
@@ -71,9 +95,7 @@ def placement_offerings(
 def create_offering(period: AcademicPeriod, module: Module, section: Section) -> ModuleOffering:
     period = AcademicPeriod.objects.select_for_update().get(pk=period.pk)
     validate_section(period, module, section)
-    offering = ModuleOffering.objects.create(academic_period=period, module=module, section=section)
-    populate_roster(offering)
-    return offering
+    return create_delivery_offering(period, module.pk, section)
 
 
 @transaction.atomic

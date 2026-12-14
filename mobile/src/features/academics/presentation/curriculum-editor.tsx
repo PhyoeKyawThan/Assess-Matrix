@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Pressable, Text, TextInput, useColorScheme, View } from "react-native";
 
 import type {
@@ -314,15 +314,19 @@ function CurriculumEditor({ palette }: { palette: Palette }) {
   </View>;
 }
 
-export function AcademicSetup() {
+export function AcademicSetup({ yearlyLecturers }: { yearlyLecturers?: ReactNode }) {
   const palette = useColorScheme() === "dark" ? darkColor : color;
-  const [calendar, setCalendar] = useState(false);
+  const [tab, setTab] = useState<"curriculum" | "calendar" | "lecturers">("curriculum");
   return <View style={{ gap: spacing.lg }}>
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-      <Action label="Curriculum" palette={palette} selected={!calendar} press={() => setCalendar(false)} />
-      <Action label="Academic calendar and sections" palette={palette} selected={calendar} press={() => setCalendar(true)} />
+      <Action label="Curriculum" palette={palette} selected={tab === "curriculum"} press={() => setTab("curriculum")} />
+      <Action label="Academic calendar and sections" palette={palette} selected={tab === "calendar"} press={() => setTab("calendar")} />
+      {yearlyLecturers && <Action label="Yearly lecturer assignments" palette={palette} selected={tab === "lecturers"}
+        press={() => setTab("lecturers")} />}
     </View>
-    {calendar ? <CatalogScreen title="Academic calendar and sections" sections={["academic-years", "academic-periods", "sections"]} />
-      : <CurriculumEditor palette={palette} />}
+    {tab === "calendar" && <CatalogScreen title="Academic calendar and sections"
+      sections={["academic-years", "academic-periods", "sections"]} />}
+    {tab === "curriculum" && <CurriculumEditor palette={palette} />}
+    {tab === "lecturers" && yearlyLecturers}
   </View>;
 }
