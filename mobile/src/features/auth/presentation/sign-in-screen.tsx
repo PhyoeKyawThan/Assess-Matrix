@@ -9,7 +9,7 @@ import {
   useColorScheme,
   View,
 } from "react-native";
-import { Redirect } from "expo-router";
+import { Link, Redirect } from "expo-router";
 
 import { color, darkColor, spacing, touchTarget, type Palette } from "@/shared/theme/tokens";
 
@@ -94,6 +94,11 @@ export function SignInScreen() {
             <Text style={styles.buttonText}>Sign in</Text>
           )}
         </Pressable>
+        <Link href={"/reset-password" as never} asChild>
+          <Pressable accessibilityRole="link" style={styles.resetLink}>
+            <Text style={styles.resetLabel}>Forgot password?</Text>
+          </Pressable>
+        </Link>
       </View>
     </View>
   );
@@ -141,6 +146,8 @@ const createStyles = (color: Palette) => StyleSheet.create({
   buttonDisabled: { opacity: 0.5 },
   buttonPressed: { opacity: 0.8 },
   buttonText: { color: color.onAction, fontSize: 16, fontWeight: "700" },
+  resetLink: { minHeight: touchTarget, marginTop: spacing.sm, justifyContent: "center" },
+  resetLabel: { color: color.action },
 });
 const lightStyles = createStyles(color);
 const darkStyles = createStyles(darkColor);

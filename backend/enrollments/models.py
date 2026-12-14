@@ -1,0 +1,66 @@
+import uuid
+
+from django.conf import settings
+from django.db import models
+
+
+class ProgramEnrollment(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    program = models.ForeignKey("curriculum.Program", on_delete=models.PROTECT)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["student", "program"], name="program_student_once")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.student_id} · {self.program_id}"
+
+
+class SemesterEnrollment(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    program_enrollment = models.ForeignKey(ProgramEnrollment, on_delete=models.PROTECT)
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    academic_period = models.ForeignKey("academics.AcademicPeriod", on_delete=models.PROTECT)
+    curriculum_semester = models.ForeignKey(
+        "curriculum.CurriculumSemester", on_delete=models.PROTECT
+    )
+    section = models.ForeignKey("academics.Section", on_delete=models.PROTECT)
+    roll_number = models.CharField(max_length=32)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["student", "academic_period"], name="student_single_placement_per_period"
+            ),
+            models.UniqueConstraint(fields=["section", "roll_number"], name="section_unique_roll"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.section} · {self.roll_number}"
+
+
+class ProgressionDecision(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    semester_enrollment = models.OneToOneField(SemesterEnrollment, on_delete=models.PROTECT)
+    eligible = models.BooleanField()
+    reason = models.CharField(max_length=500)
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, related_name="recorded_progression", on_delete=models.PROTECT
+    )
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    applied_enrollment = models.OneToOneField(
+        SemesterEnrollment, null=True, on_delete=models.PROTECT, related_name="progression_source"
+    )
+    applied_at = models.DateTimeField(null=True)
+    applied_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        related_name="applied_progression",
+        on_delete=models.PROTECT,
+    )
+
+    def __str__(self) -> str:
+        return str(self.semester_enrollment_id)

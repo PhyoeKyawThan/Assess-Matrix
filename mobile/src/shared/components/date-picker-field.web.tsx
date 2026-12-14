@@ -1,0 +1,30 @@
+import { useColorScheme } from "react-native";
+
+import { spacing, touchTarget } from "../theme/tokens";
+import { fromPickerValue, toPickerValue, type DatePickerFieldProps } from "./date-picker-value";
+
+export function DatePickerField({ label, kind, value, onChange, palette, disabled }: DatePickerFieldProps) {
+  const colorScheme = useColorScheme() === "dark" ? "dark" : "light";
+  return (
+    <input
+      type={kind === "date" ? "date" : "datetime-local"}
+      aria-label={label}
+      value={toPickerValue(kind, value)}
+      disabled={disabled}
+      onInput={(event) => onChange(fromPickerValue(kind, event.currentTarget.value))}
+      style={{
+        colorScheme,
+        backgroundColor: palette.surface,
+        border: `1px solid ${palette.border}`,
+        borderRadius: 6,
+        boxSizing: "border-box",
+        color: palette.text,
+        font: "inherit",
+        minHeight: touchTarget,
+        minWidth: 0,
+        paddingInline: spacing.sm,
+        width: "100%",
+      }}
+    />
+  );
+}

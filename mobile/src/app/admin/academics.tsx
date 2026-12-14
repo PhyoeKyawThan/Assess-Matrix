@@ -1,2 +1,1 @@
-import { RoleSection } from "@/features/shell/presentation/role-section";
-export default function Route() { return <RoleSection title="Academics" />; }
+export { AcademicSetup as default } from "@/features/academics/presentation/curriculum-editor";

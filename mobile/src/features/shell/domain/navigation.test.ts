@@ -11,8 +11,17 @@ describe("role navigation", () => {
       "STUDENT",
     ]);
     for (const items of Object.values(NAV_BY_ROLE)) {
-      expect(items).toHaveLength(4);
-      expect(new Set(items.map((item) => item.href)).size).toBe(4);
+      expect(items.filter((item) => !item.mobileHeader)).toHaveLength(4);
+      expect(new Set(items.map((item) => item.href)).size).toBe(items.length);
     }
+  });
+
+  it("offers the Modules sidebar and mobile header link only to academic administrators", () => {
+    expect(NAV_BY_ROLE.ADMIN.filter((item) => item.mobileHeader).map((item) => item.href))
+      .toEqual(["/admin/modules"]);
+    expect(NAV_BY_ROLE.STUDENT_AFFAIRS.filter((item) => item.mobileHeader).map((item) => item.href))
+      .toEqual(["/student-affairs/modules"]);
+    expect(NAV_BY_ROLE.LECTURER.some((item) => item.label === "Modules")).toBe(false);
+    expect(NAV_BY_ROLE.STUDENT.some((item) => item.label === "Modules")).toBe(false);
   });
 });

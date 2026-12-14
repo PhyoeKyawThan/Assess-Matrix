@@ -26,8 +26,10 @@ export async function apiFetch(
   tokens?: TokenPair | null,
 ): Promise<Response> {
   const headers = new Headers(init.headers);
-  headers.set("Accept", "application/json");
-  headers.set("Content-Type", "application/json");
+  if (!headers.has("Accept")) headers.set("Accept", "application/json");
+  if (!headers.has("Content-Type") && !(init.body instanceof FormData)) {
+    headers.set("Content-Type", "application/json");
+  }
   headers.set("Client-Type", Platform.OS === "web" ? "web" : "mobile");
   if (tokens?.access) headers.set("Authorization", `Bearer ${tokens.access}`);
   const csrf = csrfToken();

@@ -1,2 +1,17 @@
-import { RoleSection } from "@/features/shell/presentation/role-section";
-export default function Route() { return <RoleSection title="Assessments" />; }
+import { View } from "react-native";
+
+import { CatalogScreen } from "@/features/academics/presentation/catalog-screen";
+import { Markbook } from "@/features/marking/presentation/markbook";
+import { LecturerItemWorkspace } from "@/features/submissions/presentation/submission-workspace";
+import { spacing } from "@/shared/theme/tokens";
+
+export default function Route() {
+  return <CatalogScreen title="Assessments"
+    sections={["assessment-plans", "assessment-categories", "assessment-items", "assessment-extensions"]}
+    recordDetails={(resource, row) => resource === "assessment-items"
+      ? <View key={row.id} style={{ gap: spacing.lg }}>
+        <LecturerItemWorkspace itemId={row.id} draft={row.state === "DRAFT"} />
+        <Markbook itemId={row.id} itemState={String(row.state)} />
+      </View>
+      : null} />;
+}

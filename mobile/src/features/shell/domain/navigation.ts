@@ -1,22 +1,24 @@
 import type { Role } from "@/features/auth/domain/types";
 
-export type NavItem = { label: string; href: string };
+export type NavItem = { label: string; href: string; mobileHeader?: boolean };
 
 export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
   ADMIN: [
     { label: "Overview", href: "/admin" },
     { label: "Users", href: "/admin/users" },
     { label: "Academics", href: "/admin/academics" },
+    { label: "Modules", href: "/admin/modules", mobileHeader: true },
     { label: "Teaching", href: "/admin/teaching" },
   ],
   LECTURER: [
     { label: "My modules", href: "/lecturer" },
     { label: "Assessments", href: "/lecturer/assessments" },
-    { label: "Markbook", href: "/lecturer/markbook" },
-    { label: "Inbox", href: "/lecturer/inbox" },
+    { label: "Result sheets", href: "/lecturer/markbook" },
+    { label: "Analytics", href: "/lecturer/analytics" },
   ],
   STUDENT_AFFAIRS: [
     { label: "Enrollment", href: "/student-affairs" },
+    { label: "Modules", href: "/student-affairs/modules", mobileHeader: true },
     { label: "Progression", href: "/student-affairs/progression" },
     { label: "Verification", href: "/student-affairs/verification" },
     { label: "Reports", href: "/student-affairs/reports" },

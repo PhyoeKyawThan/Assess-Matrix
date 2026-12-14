@@ -1,2 +1,5 @@
-import { RoleSection } from "@/features/shell/presentation/role-section";
-export default function Route() { return <RoleSection title="Progression" />; }
+import { CatalogScreen } from "@/features/academics/presentation/catalog-screen";
+
+export default function ProgressionRoute() {
+  return <CatalogScreen title="External progression" sections={["progression-decisions"]} />;
+}

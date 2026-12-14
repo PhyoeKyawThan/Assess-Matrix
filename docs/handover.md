@@ -1,2 +1,71 @@
 # Codex handover
-Phase 0 documentation baseline prepared for review. OpenAPI 0.5.0 and 127-request Postman inventory passed configured CI at commit a1b33db (run 48166835550). Owner reports formal milestones created; remote milestone listing unavailable to this integration. Read AGENTS.md, all docs and phase-0-audit.md. After PR approval and merge, start S02 foundation in a separate PR. Verify latest supported dependency versions, lock them, scaffold backend/ and mobile/, use MySQL and role-specific Expo layouts. Reference legacy configuration only. Use UCSH sky blue per design-system.md. Approve each feature contract before implementation, including known defects recorded in audit. No runtime or university UAT evidence yet.
+S02 merged into main. The local continuation implements the academic catalog,
+enrollment, assessment planning, private submissions, markbook, result evidence
+review, progress, inbox, and account recovery. OpenAPI 0.19.0 identifies
+implemented operations. Development uses synthetic fixtures and the production
+configuration stages the preserved Django and Expo architecture.
+
+University decisions still gate official rounding, treatment of non-graded
+statuses, general late windows, shared offerings, published announcements,
+official Excel templates, post-lock corrections, and AI data processing and
+retention. Verify the production host, Android Firebase registration,
+Resend delivery, university UAT, and backup recovery before release.
+See [API contracts](api.md), [deployment](deployment.md), and the
+[policy register](traceability.md).
+
+Local verification passed 18 backend tests on both MySQL 8.4 and SQLite,
+OpenAPI validation and the matching Postman operation inventory, mobile unit
+tests and type checking, the web export, and an Android JavaScript bundle.
+The browser smoke test covered active navigation, the student progress empty
+state, cross-role route protection, and the inbox at 320 CSS pixels. An isolated
+Nginx smoke test confirmed direct private-media denial, upstream authorization,
+internal redirects, and private caching headers. Compose configuration and Django
+deployment checks passed. Push-enabled APK testing and live delivery require the
+school's Firebase and Resend setup.
+
+A local recovery drill restored a MySQL 8.4 dump and its private media into
+isolated destinations. Verification checked backup checksums, migrations,
+enrollment history, exact locked result evidence, and file integrity and access.
+The production image build retry timed out while downloading base layers.
+The staging drill and live service checks are still pending.
+
+Scheduled assessment reminders now honor individual extensions, skip students
+with an existing submission, and deduplicate each student's deadline. The
+18-test suite verified these behaviors on MySQL 8.4 and SQLite.
+
+The native local acceptance run used MySQL, Redis, Celery, Django, Nginx, and
+the Expo web export. It verified web routes and cookie authentication for all
+four roles, admin directory access, anonymous denial, a student's released
+mark, and a Celery worker response through Redis. The native MySQL suite passed
+all 18 tests. See [local setup](../backend/README.md#native-local-testing).
+
+## Current academic setup
+
+Admin and Student Affairs can add standalone modules from **Modules** with a
+code, name, semester, and program. The form and API require CST in Semesters
+1–2 and CS or CT in Semesters 3–10. Earlier entries retain their data, including
+unassigned programs. Teaching can use a standalone module in a section with the
+same semester number. See [API contracts](api.md) for the request and role rules.
+Run `uv run --python 3.12 --env-file .env python manage.py migrate` from
+`backend/` to apply all pending migrations on an existing local database.
+Run `npm ci` from `mobile/` before restarting Expo.
+
+The local verification passed 26 backend tests on SQLite and MySQL 8.4, 11
+frontend tests, type checking, lint, and the web export. The browser test verified
+that crossing the Semester 2–3 boundary clears an incompatible program and that
+a valid Semester 3 module saves.
+
+## Next phases
+
+1. **S11 local acceptance and hardening.** Use synthetic data to walk each role
+   through module setup, placement, teaching, assessment and submission, feedback,
+   and result review. Record role, expected result, observed result, and any
+   blocking issue. Verify native Android navigation and pickers with the EAS build
+   when it is available.
+2. **Institutional policy review.** Confirm rounding, non-graded statuses, late
+   windows, shared offerings, publication, Excel templates, and the post-lock
+   correction workflow with UCSH. Finish policy-dependent work against the
+   approved rules. AI data use and retention require separate approval.
+3. **S12 release readiness.** After local acceptance and approval to stage, verify
+   Firebase and Resend using university test accounts, repeat the backup and restore
+   drill on staging, and record deployment and rollback evidence.

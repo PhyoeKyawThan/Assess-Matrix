@@ -34,6 +34,16 @@ INSTALLED_APPS = [
     "rest_framework",
     "rest_framework_simplejwt.token_blacklist",
     "accounts",
+    "academics",
+    "curriculum",
+    "enrollments",
+    "teaching",
+    "assessments",
+    "submissions",
+    "marking",
+    "results",
+    "analytics",
+    "notifications",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -43,6 +53,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 ROOT_URLCONF = "config.urls"
 TEMPLATES: list[dict[str, object]] = []
@@ -73,15 +84,34 @@ USE_I18N = True
 USE_TZ = True
 STATIC_URL = "/static/"
 MEDIA_URL = "/media/"
-MEDIA_ROOT = BASE_DIR / "media"
+MEDIA_ROOT = Path(env("DJANGO_MEDIA_ROOT", str(BASE_DIR / "media")))
+MEDIA_SCANNER_SOCKET = os.getenv("MEDIA_SCANNER_SOCKET", "/run/clamav/clamd.ctl")
+MEDIA_ACCEL_REDIRECT = False
+RESEND_API_KEY = env("RESEND_API_KEY", "")
+RESEND_FROM = env("RESEND_FROM", "")
+PASSWORD_RESET_URL = env("PASSWORD_RESET_URL", "")
+FCM_PROJECT_ID = env("FCM_PROJECT_ID", "")
+NOTIFICATION_DELIVERY_ENABLED = env("NOTIFICATION_DELIVERY_ENABLED", "false").lower() == "true"
+ASSESSMENT_REMINDER_LEAD_MINUTES = int(env("ASSESSMENT_REMINDER_LEAD_MINUTES", "0"))
+if not 0 <= ASSESSMENT_REMINDER_LEAD_MINUTES <= 10080:
+    raise RuntimeError("ASSESSMENT_REMINDER_LEAD_MINUTES must be between 0 and 10080.")
+CELERY_BROKER_URL = env("CELERY_BROKER_URL", "redis://127.0.0.1:6379/0")
+CELERY_TASK_IGNORE_RESULT = True
+CELERY_TASK_SERIALIZER = "json"
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_BEAT_SCHEDULE = {
+    "dispatch-notifications": {"task": "notifications.dispatch", "schedule": 30.0},
+    "remind-assessments-due": {"task": "notifications.remind_due", "schedule": 60.0},
+}
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": [
-        "accounts.authentication.CookieOrBearerJWTAuthentication"
-    ],
+    "DEFAULT_AUTHENTICATION_CLASSES": ["accounts.authentication.CookieOrBearerJWTAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.ScopedRateThrottle"],
-    "DEFAULT_THROTTLE_RATES": {"login": "10/min", "refresh": "30/min"},
+    "DEFAULT_THROTTLE_RATES": {
+        "login": "10/min", "refresh": "30/min", "register-device": "15/min",
+        "password-reset": "5/min", "password-reset-confirm": "10/min",
+    },
     "EXCEPTION_HANDLER": "common.exceptions.exception_handler",
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 20,
