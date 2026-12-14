@@ -4,7 +4,8 @@ import { Platform } from "react-native";
 import { authenticatedFetch } from "@/features/auth/data/authenticated-fetch";
 import { readJson } from "@/shared/api/client";
 import type {
-  FileRecord, FileRecordPage, StudentItemPage, SubmissionRecord, SubmissionRecordPage, Version, VersionPage,
+  AssessmentCategoriesRecord, AssessmentPlansRecord, FileRecord, FileRecordPage, StudentItemPage,
+  SubmissionRecord, SubmissionRecordPage, Version, VersionPage,
 } from "@/shared/api/generated";
 
 async function get<T>(path: string): Promise<T> {
@@ -19,6 +20,12 @@ export const studentItems = (page: number) => get<StudentItemPage>(`/me/assessme
 export const attachments = (id: string, page = 1) => get<FileRecordPage>(`${itemPath(id)}/attachments/?page=${page}`);
 export const submissions = (id: string, page = 1) => get<SubmissionRecordPage>(`${itemPath(id)}/submissions/?page=${page}`);
 export const versions = (id: string, page = 1) => get<VersionPage>(`/submissions/${id}/versions/?page=${page}`);
+
+export async function isDraftAssessmentPlan(categoryId: string): Promise<boolean> {
+  const category = await get<AssessmentCategoriesRecord>(`/assessment-categories/${categoryId}/`);
+  const plan = await get<AssessmentPlansRecord>(`/assessment-plans/${category.assessment_plan_id}/`);
+  return plan.state === "DRAFT";
+}
 
 function appendFile(body: FormData, key: string, asset: DocumentPickerAsset) {
   if (Platform.OS === "web") {

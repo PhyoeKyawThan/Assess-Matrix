@@ -10,7 +10,10 @@ export default function Route() {
     sections={["assessment-plans", "assessment-categories", "assessment-items", "assessment-extensions"]}
     recordDetails={(resource, row) => resource === "assessment-items"
       ? <View key={row.id} style={{ gap: spacing.lg }}>
-        <LecturerItemWorkspace itemId={row.id} draft={row.state === "DRAFT"} />
+        <LecturerItemWorkspace
+          itemId={row.id}
+          draftCategoryId={row.state === "DRAFT" && typeof row.category_id === "string" ? row.category_id : undefined}
+        />
         <Markbook itemId={row.id} itemState={String(row.state)} />
       </View>
       : null} />;

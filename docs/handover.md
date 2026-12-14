@@ -90,9 +90,8 @@ downloads against local Django, SQLite, and ClamAV 1.4.7 with signature database
 
 - The lecturer uploaded a clean PDF while the plan was a draft. The student
   could download it only after the assessment was published. The attachment
-  control can still appear on an unpublished item after its plan is published.
-  The server rejects uploads in that state, so attach materials before
-  publishing the plan.
+  control appears only after the app confirms that the plan is a draft.
+  Existing attachments stay visible after plan publication.
 - The daemon detected the harmless EICAR signature embedded in a test PDF.
   The lecturer's attachment and the student's mixed batch were both rejected.
   The rejected student batch created neither a submission nor a stored file.
