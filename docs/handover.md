@@ -64,13 +64,29 @@ Verification, and Progress pages were tested at 320, 768, and 1280 CSS pixels.
 The navigation fits at each width, and axe reported no WCAG A or AA violations
 on those pages after navigation. This pass covered sign-in and navigation.
 
+### Four-role coursework walkthrough
+
+On December 14, 2026, the browser workflow passed on `main` at `c5b29f1`.
+The Expo web export used real browser sessions against a local Django server
+and a fresh SQLite database with synthetic accounts.
+
+| Role | Observed result |
+|---|---|
+| Administrator | Created a Semester 1 CST module, filled and froze an eight-semester curriculum, and created the academic period and section. Offered the standalone module and assigned the lecturer. |
+| Student Affairs | Enrolled the student and assigned a roll number. Returned the submitted result sheet with a reason, verified the lecturer's resubmission, and locked the evidence. A fresh read still showed the locked state and the exact total of 15/2. |
+| Lecturer | Saw the enrolled student on the roster. Published a plan and online assessment, reviewed both submission versions, closed the assessment, and saved 15/20 with feedback. Completed the assessment, released marks and feedback, and submitted the result sheet for verification. Saw the return reason and resubmitted the sheet. |
+| Student | Submitted text and saved a revision. Both versions remained visible. The saved mark was hidden until release, then the student saw 15/20, the lecturer's feedback, and 75% progress. Access to the staff result sheet was denied. |
+
+Each role was redirected away from another role's home page and signed out
+successfully. This walkthrough covered text submissions and internal result
+review. Native Android acceptance, browser uploads with live scanning, and
+official publication and reporting remain open.
+
 ## Next phases
 
-1. **S11 local acceptance and hardening.** Use synthetic data to walk each role
-   through module setup, placement, teaching, assessment and submission, feedback,
-   and result review. Record role, expected result, observed result, and any
-   blocking issue. Verify native Android navigation and pickers with the EAS build
-   when it is available.
+1. **S11 local acceptance and hardening.** Verify native Android navigation and
+   pickers with the EAS build when it is available. Check browser file uploads
+   with scanning enabled.
 2. **Institutional policy review.** Confirm rounding, non-graded statuses, late
    windows, shared offerings, publication, Excel templates, and the post-lock
    correction workflow with UCSH. Finish policy-dependent work against the
