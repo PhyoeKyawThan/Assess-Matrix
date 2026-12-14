@@ -1,2 +1,1 @@
-import { RoleSection } from "@/features/shell/presentation/role-section";
-export default function Route() { return <RoleSection title="Inbox" />; }
+export { Inbox as default } from "@/features/notifications/presentation/inbox";

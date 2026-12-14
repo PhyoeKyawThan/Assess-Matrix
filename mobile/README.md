@@ -20,3 +20,6 @@ Run the Django development server on port 8000 and use `npm run web` on
 For Android, start an emulator and use `npm run android`. The default API
 address uses the emulator's host bridge. A physical device needs its own
 `EXPO_PUBLIC_API_URL`. Production web must serve the API on the app's origin.
+
+Academic calendars and assessment schedules use browser date and time controls
+on web and system pickers on Android. Datetimes are selected in Myanmar time.

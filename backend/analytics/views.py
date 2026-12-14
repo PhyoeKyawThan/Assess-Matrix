@@ -1,0 +1,154 @@
+import re
+from decimal import Decimal
+from typing import Any
+from uuid import UUID
+
+from django.db.models import QuerySet
+from django.shortcuts import get_object_or_404
+from rest_framework import generics, serializers
+from rest_framework.request import Request
+from rest_framework.response import Response
+
+from academics.models import Section
+from accounts.models import User
+from common.api import StrictCatalogSerializer, save_catalog
+from enrollments.models import SemesterEnrollment
+from enrollments.serializers import SemesterEnrollmentSerializer
+from submissions.views import SubmissionScope
+from teaching.models import ModuleEnrollment, ModuleOffering
+
+from .models import PerformanceTarget
+from .services import module_analytics, module_progress
+
+
+def own_modules(actor: User) -> QuerySet[ModuleEnrollment]:
+    return ModuleEnrollment.objects.filter(semester_enrollment__student=actor).select_related(
+        "module_offering__module",
+        "module_offering__section",
+        "module_offering__academic_period__academic_year",
+        "semester_enrollment",
+    )
+
+
+class OwnEnrollments(SubmissionScope[SemesterEnrollment], generics.ListAPIView[SemesterEnrollment]):
+    read_roles = (User.Role.STUDENT,)
+    serializer_class = SemesterEnrollmentSerializer
+
+    def get_queryset(self) -> QuerySet[SemesterEnrollment]:
+        return SemesterEnrollment.objects.filter(student=self.actor).order_by(
+            "-academic_period__starts_at", "pk"
+        )
+
+
+class OwnProgress(SubmissionScope[ModuleEnrollment]):
+    read_roles = (User.Role.STUDENT,)
+
+    def get(self, request: Request) -> Response:
+        id = serializers.UUIDField().run_validation(request.query_params.get("module_offering_id"))
+        enrollment = get_object_or_404(own_modules(self.actor), module_offering_id=id)
+        return Response(module_progress(enrollment))
+
+
+class AcademicHistory(SubmissionScope[ModuleEnrollment]):
+    read_roles = (User.Role.STUDENT,)
+
+    def get(self, request: Request) -> Response:
+        page = self.paginate_queryset(
+            own_modules(self.actor).order_by(
+                "-module_offering__academic_period__starts_at",
+                "module_offering__module__code",
+                "pk",
+            )
+        )
+        if page is None:
+            raise RuntimeError("Academic history requires pagination.")
+        return self.get_paginated_response(
+            [
+                {
+                    "academic_period_id": str(entry.module_offering.academic_period_id),
+                    "module_offering_id": str(entry.module_offering_id),
+                    "offering_label": str(entry.module_offering),
+                    "period_label": str(entry.module_offering.academic_period),
+                    "progress": module_progress(entry),
+                }
+                for entry in page
+            ]
+        )
+
+
+class ClassAnalytics(SubmissionScope[ModuleOffering]):
+    read_roles = (User.Role.LECTURER,)
+
+    def get(self, request: Request, id: UUID) -> Response:
+        offering = get_object_or_404(
+            ModuleOffering.objects.select_related("module", "section"),
+            pk=id,
+            teaching_assignment__lecturer=self.actor,
+        )
+        return Response(module_analytics(offering))
+
+
+class SectionAnalytics(SubmissionScope[Section]):
+    read_roles = (User.Role.STUDENT_AFFAIRS,)
+
+    def get(self, request: Request, id: UUID) -> Response:
+        section = get_object_or_404(Section, pk=id)
+        offerings = section.moduleoffering_set.select_related("module", "section").order_by(
+            "module__code", "pk"
+        )
+        return Response(
+            {
+                "scope_id": str(section.pk),
+                "offerings": [module_analytics(offering) for offering in offerings],
+            }
+        )
+
+
+class PercentageField(serializers.DecimalField):
+    def __init__(self) -> None:
+        super().__init__(
+            max_digits=5, decimal_places=2, min_value=Decimal(0), max_value=Decimal(100)
+        )
+
+    def to_internal_value(self, value: Any) -> Decimal:
+        if not isinstance(value, str) or not re.fullmatch(r"\d{1,3}(\.\d{1,2})?", value):
+            raise serializers.ValidationError("Enter a percentage decimal string from 0 to 100.")
+        return super().to_internal_value(value)
+
+
+class TargetSerializer(StrictCatalogSerializer[PerformanceTarget]):
+    immutable = ("module_offering_id",)
+    module_offering_id = serializers.UUIDField()
+    target_percentage = PercentageField()
+
+    class Meta:
+        model = PerformanceTarget
+        fields = ("id", "module_offering_id", "target_percentage")
+
+    def create(self, validated_data: dict[str, Any]) -> PerformanceTarget:
+        actor = self.context["request"].user
+        get_object_or_404(
+            own_modules(actor), module_offering_id=validated_data["module_offering_id"]
+        )
+        return PerformanceTarget.objects.create(student=actor, **validated_data)
+
+
+class TargetScope(SubmissionScope[PerformanceTarget]):
+    read_roles = write_roles = (User.Role.STUDENT,)
+    serializer_class = TargetSerializer
+
+    def get_queryset(self) -> QuerySet[PerformanceTarget]:
+        return PerformanceTarget.objects.filter(student=self.actor).order_by(
+            "module_offering_id", "pk"
+        )
+
+    def perform_create(self, serializer: serializers.BaseSerializer[Any]) -> None:
+        save_catalog(serializer)
+
+
+class TargetList(TargetScope, generics.ListCreateAPIView[PerformanceTarget]):
+    pass
+
+
+class TargetDetail(TargetScope, generics.RetrieveUpdateAPIView[PerformanceTarget]):
+    http_method_names = ["get", "patch", "head", "options"]

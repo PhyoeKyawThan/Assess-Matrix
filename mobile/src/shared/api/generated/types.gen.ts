@@ -34,16 +34,25 @@ export type ItemInput = {
     title: string;
     description?: string;
     delivery_mode: 'ONLINE' | 'IN_PERSON' | 'HYBRID';
+    /**
+     * Positive decimal with at most four fractional digits.
+     */
     raw_max_mark: string;
+    /**
+     * Positive decimal with at most four fractional digits.
+     */
     allocated_mark: string;
     starts_at: string;
     ends_at: string;
+    instructions?: string;
+    submission_types: Array<'FILE' | 'TEXT' | 'LINK'>;
 };
 
 export type MarkInput = {
     module_enrollment_id: string;
-    raw_mark?: string | null;
+    raw_mark: string | null;
     status: 'GRADED' | 'MISSING' | 'ABSENT' | 'EXCUSED';
+    reason?: string;
 };
 
 export type Reason = {
@@ -54,12 +63,21 @@ export type Item = {
     id: string;
     category_id: string;
     title: string;
-    description?: string;
+    description: string;
     delivery_mode: 'ONLINE' | 'IN_PERSON' | 'HYBRID';
+    /**
+     * Positive decimal with at most four fractional digits.
+     */
     raw_max_mark: string;
+    /**
+     * Positive decimal with at most four fractional digits.
+     */
     allocated_mark: string;
     starts_at: string;
     ends_at: string;
+    instructions: string;
+    submission_types: Array<'FILE' | 'TEXT' | 'LINK'>;
+    state: 'DRAFT' | 'SCHEDULED' | 'OPEN' | 'CLOSED' | 'COMPLETED';
 };
 
 export type AcademicYearsInput = {
@@ -96,8 +114,6 @@ export type AcademicPeriodsInput = {
 };
 
 export type AcademicPeriodsPatch = {
-    academic_year_id?: string;
-    term?: 1 | 2;
     starts_at?: string;
     ends_at?: string;
 };
@@ -120,17 +136,19 @@ export type AcademicPeriodsPage = {
 export type ProgramsInput = {
     code: string;
     name: string;
+    duration_years?: 4 | 5;
 };
 
 export type ProgramsPatch = {
-    code?: string;
     name?: string;
+    duration_years?: 4 | 5;
 };
 
 export type ProgramsRecord = {
     id: string;
     code: string;
     name: string;
+    duration_years: 4 | 5 | null;
 };
 
 export type ProgramsPage = {
@@ -146,14 +164,14 @@ export type CurriculaInput = {
 };
 
 export type CurriculaPatch = {
-    program_id?: string;
-    version?: string;
+    is_frozen?: true;
 };
 
 export type CurriculaRecord = {
     id: string;
     program_id: string;
     version: string;
+    is_frozen: boolean;
 };
 
 export type CurriculaPage = {
@@ -170,7 +188,6 @@ export type CurriculumSemestersInput = {
 };
 
 export type CurriculumSemestersPatch = {
-    curriculum_id?: string;
     study_year?: number;
     term?: 1 | 2;
 };
@@ -195,7 +212,6 @@ export type ModulesInput = {
 };
 
 export type ModulesPatch = {
-    code?: string;
     title?: string;
 };
 
@@ -219,8 +235,6 @@ export type SectionsInput = {
 };
 
 export type SectionsPatch = {
-    academic_period_id?: string;
-    curriculum_semester_id?: string;
     name?: string;
 };
 
@@ -244,7 +258,6 @@ export type TeachingAssignmentsInput = {
 };
 
 export type TeachingAssignmentsPatch = {
-    module_offering_id?: string;
     lecturer_id?: string;
 };
 
@@ -264,13 +277,15 @@ export type TeachingAssignmentsPage = {
 export type ModuleOfferingsInput = {
     academic_period_id: string;
     module_id: string;
-    section_ids: Array<string>;
+    section_ids: [
+        string
+    ];
 };
 
 export type ModuleOfferingsPatch = {
-    academic_period_id?: string;
-    module_id?: string;
-    section_ids?: Array<string>;
+    section_ids?: [
+        string
+    ];
 };
 
 export type ModuleOfferingsRecord = {
@@ -278,6 +293,8 @@ export type ModuleOfferingsRecord = {
     academic_period_id: string;
     module_id: string;
     section_ids: Array<string>;
+    label: string;
+    module_code: string;
 };
 
 export type ModuleOfferingsPage = {
@@ -359,6 +376,8 @@ export type ModuleEnrollmentsRecord = {
     id: string;
     module_offering_id: string;
     semester_enrollment_id: string;
+    student_name: string;
+    roll_number: string;
 };
 
 export type ModuleEnrollmentsPage = {
@@ -370,18 +389,28 @@ export type ModuleEnrollmentsPage = {
 
 export type AssessmentPlansInput = {
     module_offering_id: string;
+    /**
+     * Positive decimal with at most four fractional digits.
+     */
     allocated_mark: string;
 };
 
 export type AssessmentPlansPatch = {
-    module_offering_id?: string;
+    /**
+     * Positive decimal with at most four fractional digits.
+     */
     allocated_mark?: string;
 };
 
 export type AssessmentPlansRecord = {
     id: string;
     module_offering_id: string;
+    /**
+     * Positive decimal with at most four fractional digits.
+     */
     allocated_mark: string;
+    state: 'DRAFT' | 'PUBLISHED' | 'SUPERSEDED' | 'COMPLETED';
+    revision: number;
 };
 
 export type AssessmentPlansPage = {
@@ -394,12 +423,17 @@ export type AssessmentPlansPage = {
 export type AssessmentCategoriesInput = {
     assessment_plan_id: string;
     title: string;
+    /**
+     * Positive decimal with at most four fractional digits.
+     */
     allocated_mark: string;
 };
 
 export type AssessmentCategoriesPatch = {
-    assessment_plan_id?: string;
     title?: string;
+    /**
+     * Positive decimal with at most four fractional digits.
+     */
     allocated_mark?: string;
 };
 
@@ -407,6 +441,9 @@ export type AssessmentCategoriesRecord = {
     id: string;
     assessment_plan_id: string;
     title: string;
+    /**
+     * Positive decimal with at most four fractional digits.
+     */
     allocated_mark: string;
 };
 
@@ -425,8 +462,6 @@ export type AssessmentExtensionsInput = {
 };
 
 export type AssessmentExtensionsPatch = {
-    assessment_item_id?: string;
-    module_enrollment_id?: string;
     ends_at?: string;
     reason?: string;
 };
@@ -475,7 +510,6 @@ export type MePerformanceTargetsInput = {
 };
 
 export type MePerformanceTargetsPatch = {
-    module_offering_id?: string;
     target_percentage?: string;
 };
 
@@ -550,7 +584,7 @@ export type SubmissionRecord = {
     id: string;
     assessment_item_id: string;
     module_enrollment_id: string;
-    status: string;
+    status: 'SUBMITTED';
     submitted_at: string;
 };
 
@@ -574,8 +608,9 @@ export type MarkRecord = {
     id: string;
     module_enrollment_id: string;
     raw_mark: string | null;
-    status: string;
+    status: 'GRADED' | 'MISSING' | 'ABSENT' | 'EXCUSED';
     contribution: string | null;
+    awaiting_release: boolean;
 };
 
 export type ResultSheet = {
@@ -584,9 +619,21 @@ export type ResultSheet = {
     status: 'DRAFT' | 'SUBMITTED' | 'RETURNED' | 'VERIFIED' | 'LOCKED';
     records: Array<{
         module_enrollment_id: string;
+        /**
+         * 38-significant-digit review value, before official rounding.
+         */
         total: string;
         allocation: string;
+        roll_number: string;
+        student_name: string;
+        /**
+         * Exact rational total preserved alongside the decimal review display.
+         */
+        exact_total: string;
     }>;
+    revision: number;
+    offering_label: string;
+    return_reason: string;
 };
 
 export type InsightInput = {
@@ -614,6 +661,23 @@ export type Progress = {
     planned_allocation: string;
     current_achievement: string | null;
     earned_progress: string | null;
+    module_offering_id: string;
+    offering_label: string;
+    completed_items: number;
+    planned_items: number;
+    submitted_items: number;
+    online_items: number;
+    completion: string | null;
+    submission_rate: string | null;
+    target_percentage: string | null;
+    target_gap: string | null;
+    trend: Array<{
+        item_id: string;
+        title: string;
+        starts_at: string;
+        contribution: string;
+        allocated_mark: string;
+    }>;
 };
 
 export type BulkMarks = {
@@ -629,14 +693,21 @@ export type AttachmentInput = {
 };
 
 export type ItemPatch = {
-    category_id?: string;
     title?: string;
     description?: string;
     delivery_mode?: 'ONLINE' | 'IN_PERSON' | 'HYBRID';
+    /**
+     * Positive decimal with at most four fractional digits.
+     */
     raw_max_mark?: string;
+    /**
+     * Positive decimal with at most four fractional digits.
+     */
     allocated_mark?: string;
     starts_at?: string;
     ends_at?: string;
+    instructions?: string;
+    submission_types?: Array<'FILE' | 'TEXT' | 'LINK'>;
 };
 
 export type UserPage = {
@@ -706,6 +777,7 @@ export type ProgressionApply = {
     target_period_id: string;
     target_stage_id: string;
     target_section_id: string;
+    roll_number: string;
 };
 
 export type TransitionReceipt = {
@@ -718,6 +790,8 @@ export type HistoryEntry = {
     academic_period_id: string;
     module_offering_id: string;
     progress: Progress;
+    offering_label: string;
+    period_label: string;
 };
 
 export type OfficialResult = {
@@ -733,6 +807,8 @@ export type ClassAnalytics = {
     mean: string | null;
     median: string | null;
     graded_count: number;
+    offering_label: string;
+    comparable_item_count: number;
 };
 
 export type Dashboard = {
@@ -743,6 +819,171 @@ export type Dashboard = {
 
 export type WebSession = {
     user: User;
+};
+
+export type CurriculumSemesterModulesInput = unknown & {
+    curriculum_semester_id: string;
+    module_id?: string;
+    new_module?: ModulesInput;
+};
+
+export type CurriculumSemesterModulesRecord = {
+    id: string;
+    curriculum_semester_id: string;
+    module_id: string;
+};
+
+export type CurriculumSemesterModulesPage = {
+    count: number;
+    next: string | null;
+    previous: string | null;
+    results: Array<CurriculumSemesterModulesRecord>;
+};
+
+export type CurriculumSemesterModulesPatch = {
+    module_id?: string;
+};
+
+export type StudentItem = {
+    id: string;
+    category_id: string;
+    title: string;
+    description: string;
+    delivery_mode: 'ONLINE' | 'IN_PERSON' | 'HYBRID';
+    /**
+     * Positive decimal with at most four fractional digits.
+     */
+    raw_max_mark: string;
+    /**
+     * Positive decimal with at most four fractional digits.
+     */
+    allocated_mark: string;
+    starts_at: string;
+    ends_at: string;
+    instructions: string;
+    submission_types: Array<'FILE' | 'TEXT' | 'LINK'>;
+    state: 'DRAFT' | 'SCHEDULED' | 'OPEN' | 'CLOSED' | 'COMPLETED';
+    effective_ends_at: string;
+    released_mark: ReleasedMark | null;
+};
+
+export type StudentItemPage = {
+    count: number;
+    next: string | null;
+    previous: string | null;
+    results: Array<StudentItem>;
+};
+
+export type MarkPatch = {
+    raw_mark: string | null;
+    status: 'GRADED' | 'MISSING' | 'ABSENT' | 'EXCUSED';
+    reason?: string;
+};
+
+export type FeedbackInput = {
+    comment: string;
+    reason?: string;
+};
+
+export type MarkbookRow = {
+    module_enrollment_id: string;
+    student_name: string;
+    roll_number: string;
+    mark: MarkRecord | null;
+};
+
+export type MarkbookPage = {
+    count: number;
+    next: string | null;
+    previous: string | null;
+    results: Array<MarkbookRow>;
+};
+
+export type ReleasedMark = {
+    id: string;
+    raw_mark: string | null;
+    status: 'GRADED' | 'MISSING' | 'ABSENT' | 'EXCUSED';
+    contribution: string | null;
+    comment: string;
+};
+
+export type ResultSheetSummary = {
+    id: string;
+    module_offering_id: string;
+    status: 'DRAFT' | 'SUBMITTED' | 'RETURNED' | 'VERIFIED' | 'LOCKED';
+    revision: number;
+    offering_label: string;
+    return_reason: string;
+};
+
+export type ResultSheetPage = {
+    count: number;
+    next: string | null;
+    previous: string | null;
+    results: Array<ResultSheetSummary>;
+};
+
+export type HistoryPage = {
+    count: number;
+    next: string | null;
+    previous: string | null;
+    results: Array<HistoryEntry>;
+};
+
+export type SectionAnalytics = {
+    scope_id: string;
+    offerings: Array<ClassAnalytics>;
+};
+
+export type DeviceReceipt = {
+    id: string;
+    status: 'REGISTERED';
+};
+
+export type NotificationPreferencePatch = {
+    push?: boolean;
+    email?: boolean;
+};
+
+export type CurriculumEditorSemester = {
+    id: string;
+    curriculum_id: string;
+    study_year: number;
+    term: 1 | 2;
+    modules: Array<ModulesRecord>;
+};
+
+export type CurriculumEditorRecord = {
+    id: string;
+    program_id: string;
+    version: string;
+    is_frozen: boolean;
+    semesters: Array<CurriculumEditorSemester>;
+};
+
+export type SemesterModulesInput = {
+    code: string;
+    title: string;
+    semester: number;
+    program_name: 'CS' | 'CT' | 'CST';
+};
+
+export type SemesterModulesRecord = {
+    id: string;
+    code: string;
+    title: string;
+    semester: number;
+    /**
+     * Null for an older module awaiting classification.
+     */
+    program_name: 'CS' | 'CT' | 'CST' | null;
+};
+
+export type SemesterModulesPage = {
+    count: number;
+    next: string | null;
+    previous: string | null;
+    results: Array<SemesterModulesRecord>;
 };
 
 export type LoginWritable = {
@@ -946,6 +1187,10 @@ export type PostAuthPasswordResetErrors = {
     /**
      * Error
      */
+    415: Error;
+    /**
+     * Error
+     */
     429: Error;
     /**
      * Error
@@ -992,6 +1237,10 @@ export type PostAuthPasswordResetConfirmErrors = {
      * Error
      */
     409: Error;
+    /**
+     * Error
+     */
+    415: Error;
     /**
      * Error
      */
@@ -1391,9 +1640,13 @@ export type PostAcademicYearsErrors = {
      */
     404: Error;
     /**
-     * Error
+     * Duplicate identifier or operation conflicts with existing catalog history.
      */
     409: Error;
+    /**
+     * The request body must use application/json.
+     */
+    415: Error;
     /**
      * Error
      */
@@ -1493,9 +1746,13 @@ export type PatchAcademicYearsByIdErrors = {
      */
     404: Error;
     /**
-     * Error
+     * Duplicate identifier or operation conflicts with existing catalog history.
      */
     409: Error;
+    /**
+     * The request body must use application/json.
+     */
+    415: Error;
     /**
      * Error
      */
@@ -1594,9 +1851,13 @@ export type PostAcademicPeriodsErrors = {
      */
     404: Error;
     /**
-     * Error
+     * Duplicate identifier or operation conflicts with existing catalog history.
      */
     409: Error;
+    /**
+     * The request body must use application/json.
+     */
+    415: Error;
     /**
      * Error
      */
@@ -1696,9 +1957,13 @@ export type PatchAcademicPeriodsByIdErrors = {
      */
     404: Error;
     /**
-     * Error
+     * Duplicate identifier or operation conflicts with existing catalog history.
      */
     409: Error;
+    /**
+     * The request body must use application/json.
+     */
+    415: Error;
     /**
      * Error
      */
@@ -1797,9 +2062,13 @@ export type PostProgramsErrors = {
      */
     404: Error;
     /**
-     * Error
+     * Duplicate identifier or operation conflicts with existing catalog history.
      */
     409: Error;
+    /**
+     * The request body must use application/json.
+     */
+    415: Error;
     /**
      * Error
      */
@@ -1899,9 +2168,13 @@ export type PatchProgramsByIdErrors = {
      */
     404: Error;
     /**
-     * Error
+     * Duplicate identifier or operation conflicts with existing catalog history.
      */
     409: Error;
+    /**
+     * The request body must use application/json.
+     */
+    415: Error;
     /**
      * Error
      */
@@ -2000,9 +2273,13 @@ export type PostCurriculaErrors = {
      */
     404: Error;
     /**
-     * Error
+     * Duplicate identifier or operation conflicts with existing catalog history.
      */
     409: Error;
+    /**
+     * The request body must use application/json.
+     */
+    415: Error;
     /**
      * Error
      */
@@ -2102,9 +2379,13 @@ export type PatchCurriculaByIdErrors = {
      */
     404: Error;
     /**
-     * Error
+     * Duplicate identifier or operation conflicts with existing catalog history.
      */
     409: Error;
+    /**
+     * The request body must use application/json.
+     */
+    415: Error;
     /**
      * Error
      */
@@ -2203,9 +2484,13 @@ export type PostCurriculumSemestersErrors = {
      */
     404: Error;
     /**
-     * Error
+     * Duplicate identifier or operation conflicts with existing catalog history.
      */
     409: Error;
+    /**
+     * The request body must use application/json.
+     */
+    415: Error;
     /**
      * Error
      */
@@ -2305,9 +2590,13 @@ export type PatchCurriculumSemestersByIdErrors = {
      */
     404: Error;
     /**
-     * Error
+     * Duplicate identifier or operation conflicts with existing catalog history.
      */
     409: Error;
+    /**
+     * The request body must use application/json.
+     */
+    415: Error;
     /**
      * Error
      */
@@ -2406,9 +2695,13 @@ export type PostModulesErrors = {
      */
     404: Error;
     /**
-     * Error
+     * Duplicate identifier or operation conflicts with existing catalog history.
      */
     409: Error;
+    /**
+     * The request body must use application/json.
+     */
+    415: Error;
     /**
      * Error
      */
@@ -2508,9 +2801,13 @@ export type PatchModulesByIdErrors = {
      */
     404: Error;
     /**
-     * Error
+     * Duplicate identifier or operation conflicts with existing catalog history.
      */
     409: Error;
+    /**
+     * The request body must use application/json.
+     */
+    415: Error;
     /**
      * Error
      */
@@ -2609,9 +2906,13 @@ export type PostSectionsErrors = {
      */
     404: Error;
     /**
-     * Error
+     * Duplicate identifier or operation conflicts with existing catalog history.
      */
     409: Error;
+    /**
+     * The request body must use application/json.
+     */
+    415: Error;
     /**
      * Error
      */
@@ -2711,9 +3012,13 @@ export type PatchSectionsByIdErrors = {
      */
     404: Error;
     /**
-     * Error
+     * Duplicate identifier or operation conflicts with existing catalog history.
      */
     409: Error;
+    /**
+     * The request body must use application/json.
+     */
+    415: Error;
     /**
      * Error
      */
@@ -3147,6 +3452,8 @@ export type GetSemesterEnrollmentsData = {
     query?: {
         page?: number;
         page_size?: number;
+        student_id?: string;
+        section_id?: string;
     };
     url: '/semester-enrollments/';
 };
@@ -3541,6 +3848,10 @@ export type PostModuleEnrollmentsResponses = {
     /**
      * Success
      */
+    200: ModuleEnrollmentsRecord;
+    /**
+     * Success
+     */
     201: ModuleEnrollmentsRecord;
 };
 
@@ -3725,9 +4036,13 @@ export type PostAssessmentPlansErrors = {
      */
     404: Error;
     /**
-     * Error
+     * The edit, lifecycle transition or allocation conflicts with the current state.
      */
     409: Error;
+    /**
+     * The request body must use application/json.
+     */
+    415: Error;
     /**
      * Error
      */
@@ -3827,9 +4142,13 @@ export type PatchAssessmentPlansByIdErrors = {
      */
     404: Error;
     /**
-     * Error
+     * The edit, lifecycle transition or allocation conflicts with the current state.
      */
     409: Error;
+    /**
+     * The request body must use application/json.
+     */
+    415: Error;
     /**
      * Error
      */
@@ -3928,9 +4247,13 @@ export type PostAssessmentCategoriesErrors = {
      */
     404: Error;
     /**
-     * Error
+     * The edit, lifecycle transition or allocation conflicts with the current state.
      */
     409: Error;
+    /**
+     * The request body must use application/json.
+     */
+    415: Error;
     /**
      * Error
      */
@@ -4030,9 +4353,13 @@ export type PatchAssessmentCategoriesByIdErrors = {
      */
     404: Error;
     /**
-     * Error
+     * The edit, lifecycle transition or allocation conflicts with the current state.
      */
     409: Error;
+    /**
+     * The request body must use application/json.
+     */
+    415: Error;
     /**
      * Error
      */
@@ -4131,9 +4458,13 @@ export type PostAssessmentItemsErrors = {
      */
     404: Error;
     /**
-     * Error
+     * The edit, lifecycle transition or allocation conflicts with the current state.
      */
     409: Error;
+    /**
+     * The request body must use application/json.
+     */
+    415: Error;
     /**
      * Error
      */
@@ -4233,9 +4564,13 @@ export type PatchAssessmentItemsByIdErrors = {
      */
     404: Error;
     /**
-     * Error
+     * The edit, lifecycle transition or allocation conflicts with the current state.
      */
     409: Error;
+    /**
+     * The request body must use application/json.
+     */
+    415: Error;
     /**
      * Error
      */
@@ -4340,6 +4675,10 @@ export type PostAssessmentExtensionsErrors = {
     /**
      * Error
      */
+    415: Error;
+    /**
+     * Error
+     */
     429: Error;
     /**
      * Error
@@ -4439,6 +4778,10 @@ export type PatchAssessmentExtensionsByIdErrors = {
      * Error
      */
     409: Error;
+    /**
+     * Error
+     */
+    415: Error;
     /**
      * Error
      */
@@ -4695,6 +5038,10 @@ export type PostMePerformanceTargetsErrors = {
     /**
      * Error
      */
+    415: Error;
+    /**
+     * Error
+     */
     429: Error;
     /**
      * Error
@@ -4794,6 +5141,10 @@ export type PatchMePerformanceTargetsByIdErrors = {
      * Error
      */
     409: Error;
+    /**
+     * Error
+     */
+    415: Error;
     /**
      * Error
      */
@@ -4942,9 +5293,13 @@ export type PostAssessmentPlansByIdPublishErrors = {
      */
     404: Error;
     /**
-     * Error
+     * The edit, lifecycle transition or allocation conflicts with the current state.
      */
     409: Error;
+    /**
+     * The request body must use application/json.
+     */
+    415: Error;
     /**
      * Error
      */
@@ -4993,9 +5348,13 @@ export type PostAssessmentPlansByIdReviseErrors = {
      */
     404: Error;
     /**
-     * Error
+     * The edit, lifecycle transition or allocation conflicts with the current state.
      */
     409: Error;
+    /**
+     * The request body must use application/json.
+     */
+    415: Error;
     /**
      * Error
      */
@@ -5044,9 +5403,13 @@ export type PostAssessmentItemsByIdPublishErrors = {
      */
     404: Error;
     /**
-     * Error
+     * The edit, lifecycle transition or allocation conflicts with the current state.
      */
     409: Error;
+    /**
+     * The request body must use application/json.
+     */
+    415: Error;
     /**
      * Error
      */
@@ -5095,9 +5458,13 @@ export type PostAssessmentItemsByIdCloseErrors = {
      */
     404: Error;
     /**
-     * Error
+     * The edit, lifecycle transition or allocation conflicts with the current state.
      */
     409: Error;
+    /**
+     * The request body must use application/json.
+     */
+    415: Error;
     /**
      * Error
      */
@@ -5121,6 +5488,12 @@ export type PostAssessmentItemsByIdCloseResponse = PostAssessmentItemsByIdCloseR
 
 export type PostAssessmentItemsByIdCompleteData = {
     body?: never;
+    headers: {
+        /**
+         * Use the last ETag from the item markbook or a successful write.
+         */
+        'If-Match': string;
+    };
     path: {
         id: string;
     };
@@ -5146,9 +5519,13 @@ export type PostAssessmentItemsByIdCompleteErrors = {
      */
     404: Error;
     /**
-     * Error
+     * Stale revision, invalid assessment state, or conflicting roster or marks.
      */
     409: Error;
+    /**
+     * Error
+     */
+    415: Error;
     /**
      * Error
      */
@@ -5172,6 +5549,12 @@ export type PostAssessmentItemsByIdCompleteResponse = PostAssessmentItemsByIdCom
 
 export type PostAssessmentItemsByIdReleaseMarksData = {
     body?: never;
+    headers: {
+        /**
+         * Use the last ETag from the item markbook or a successful write.
+         */
+        'If-Match': string;
+    };
     path: {
         id: string;
     };
@@ -5197,9 +5580,13 @@ export type PostAssessmentItemsByIdReleaseMarksErrors = {
      */
     404: Error;
     /**
-     * Error
+     * Stale revision, invalid assessment state, or conflicting roster or marks.
      */
     409: Error;
+    /**
+     * Error
+     */
+    415: Error;
     /**
      * Error
      */
@@ -5223,6 +5610,12 @@ export type PostAssessmentItemsByIdReleaseMarksResponse = PostAssessmentItemsByI
 
 export type PostAssessmentItemsByIdMarksBulkData = {
     body: BulkMarks;
+    headers: {
+        /**
+         * Use the last ETag from the item markbook or a successful write.
+         */
+        'If-Match': string;
+    };
     path: {
         id: string;
     };
@@ -5248,9 +5641,13 @@ export type PostAssessmentItemsByIdMarksBulkErrors = {
      */
     404: Error;
     /**
-     * Error
+     * Stale revision, invalid assessment state, or conflicting roster or marks.
      */
     409: Error;
+    /**
+     * Error
+     */
+    415: Error;
     /**
      * Error
      */
@@ -5274,6 +5671,9 @@ export type PostAssessmentItemsByIdMarksBulkResponse = PostAssessmentItemsByIdMa
 
 export type PostResultSheetsByIdSubmitData = {
     body?: never;
+    headers: {
+        'If-Match': string;
+    };
     path: {
         id: string;
     };
@@ -5305,6 +5705,10 @@ export type PostResultSheetsByIdSubmitErrors = {
     /**
      * Error
      */
+    415: Error;
+    /**
+     * Error
+     */
     429: Error;
     /**
      * Error
@@ -5325,6 +5729,9 @@ export type PostResultSheetsByIdSubmitResponse = PostResultSheetsByIdSubmitRespo
 
 export type PostResultSheetsByIdReturnData = {
     body: Reason;
+    headers: {
+        'If-Match': string;
+    };
     path: {
         id: string;
     };
@@ -5356,6 +5763,10 @@ export type PostResultSheetsByIdReturnErrors = {
     /**
      * Error
      */
+    415: Error;
+    /**
+     * Error
+     */
     429: Error;
     /**
      * Error
@@ -5376,6 +5787,9 @@ export type PostResultSheetsByIdReturnResponse = PostResultSheetsByIdReturnRespo
 
 export type PostResultSheetsByIdVerifyData = {
     body?: never;
+    headers: {
+        'If-Match': string;
+    };
     path: {
         id: string;
     };
@@ -5407,6 +5821,10 @@ export type PostResultSheetsByIdVerifyErrors = {
     /**
      * Error
      */
+    415: Error;
+    /**
+     * Error
+     */
     429: Error;
     /**
      * Error
@@ -5427,6 +5845,9 @@ export type PostResultSheetsByIdVerifyResponse = PostResultSheetsByIdVerifyRespo
 
 export type PostResultSheetsByIdLockData = {
     body?: never;
+    headers: {
+        'If-Match': string;
+    };
     path: {
         id: string;
     };
@@ -5455,6 +5876,10 @@ export type PostResultSheetsByIdLockErrors = {
      * Error
      */
     409: Error;
+    /**
+     * Error
+     */
+    415: Error;
     /**
      * Error
      */
@@ -5658,6 +6083,10 @@ export type PostMeDevicesErrors = {
     /**
      * Error
      */
+    415: Error;
+    /**
+     * Error
+     */
     429: Error;
     /**
      * Error
@@ -5669,9 +6098,13 @@ export type PostMeDevicesError = PostMeDevicesErrors[keyof PostMeDevicesErrors];
 
 export type PostMeDevicesResponses = {
     /**
+     * The same device was already registered.
+     */
+    200: DeviceReceipt;
+    /**
      * Success
      */
-    201: Receipt;
+    201: DeviceReceipt;
 };
 
 export type PostMeDevicesResponse = PostMeDevicesResponses[keyof PostMeDevicesResponses];
@@ -5810,11 +6243,11 @@ export type PostAssessmentItemsByIdAttachmentsErrors = {
      */
     409: Error;
     /**
-     * Upload too large
+     * A file exceeds 10 MiB.
      */
     413: Error;
     /**
-     * Unsupported media type
+     * Unsupported request or file type.
      */
     415: Error;
     /**
@@ -5822,7 +6255,7 @@ export type PostAssessmentItemsByIdAttachmentsErrors = {
      */
     429: Error;
     /**
-     * Error
+     * The upload scanner or private storage is unavailable.
      */
     503: Error;
 };
@@ -5894,6 +6327,9 @@ export type GetAssessmentItemsByIdSubmissionsResponse = GetAssessmentItemsByIdSu
 
 export type PostAssessmentItemsByIdSubmissionsData = {
     body: SubmissionInput;
+    headers: {
+        'Idempotency-Key': string;
+    };
     path: {
         id: string;
     };
@@ -5923,11 +6359,11 @@ export type PostAssessmentItemsByIdSubmissionsErrors = {
      */
     409: Error;
     /**
-     * Upload too large
+     * A file exceeds 10 MiB.
      */
     413: Error;
     /**
-     * Unsupported media type
+     * Unsupported request or file type.
      */
     415: Error;
     /**
@@ -5935,7 +6371,7 @@ export type PostAssessmentItemsByIdSubmissionsErrors = {
      */
     429: Error;
     /**
-     * Error
+     * The upload scanner or private storage is unavailable.
      */
     503: Error;
 };
@@ -5943,6 +6379,10 @@ export type PostAssessmentItemsByIdSubmissionsErrors = {
 export type PostAssessmentItemsByIdSubmissionsError = PostAssessmentItemsByIdSubmissionsErrors[keyof PostAssessmentItemsByIdSubmissionsErrors];
 
 export type PostAssessmentItemsByIdSubmissionsResponses = {
+    /**
+     * Retry with the same idempotency key and payload.
+     */
+    200: SubmissionRecord;
     /**
      * Success
      */
@@ -6058,6 +6498,9 @@ export type GetSubmissionsByIdVersionsResponse = GetSubmissionsByIdVersionsRespo
 
 export type PostSubmissionsByIdVersionsData = {
     body: SubmissionInput;
+    headers: {
+        'Idempotency-Key': string;
+    };
     path: {
         id: string;
     };
@@ -6087,11 +6530,11 @@ export type PostSubmissionsByIdVersionsErrors = {
      */
     409: Error;
     /**
-     * Upload too large
+     * A file exceeds 10 MiB.
      */
     413: Error;
     /**
-     * Unsupported media type
+     * Unsupported request or file type.
      */
     415: Error;
     /**
@@ -6099,7 +6542,7 @@ export type PostSubmissionsByIdVersionsErrors = {
      */
     429: Error;
     /**
-     * Error
+     * The upload scanner or private storage is unavailable.
      */
     503: Error;
 };
@@ -6107,6 +6550,10 @@ export type PostSubmissionsByIdVersionsErrors = {
 export type PostSubmissionsByIdVersionsError = PostSubmissionsByIdVersionsErrors[keyof PostSubmissionsByIdVersionsErrors];
 
 export type PostSubmissionsByIdVersionsResponses = {
+    /**
+     * Retry with the same idempotency key and payload.
+     */
+    200: Version;
     /**
      * Success
      */
@@ -6215,7 +6662,7 @@ export type GetAssessmentItemsByIdMarkbookResponses = {
     /**
      * Success
      */
-    200: MarkRecordPage;
+    200: MarkbookPage;
 };
 
 export type GetAssessmentItemsByIdMarkbookResponse = GetAssessmentItemsByIdMarkbookResponses[keyof GetAssessmentItemsByIdMarkbookResponses];
@@ -6272,7 +6719,13 @@ export type GetAssessmentMarksByIdFeedbackResponses = {
 export type GetAssessmentMarksByIdFeedbackResponse = GetAssessmentMarksByIdFeedbackResponses[keyof GetAssessmentMarksByIdFeedbackResponses];
 
 export type PostAssessmentMarksByIdFeedbackData = {
-    body: Feedback;
+    body: FeedbackInput;
+    headers: {
+        /**
+         * Use the last ETag from the item markbook or a successful write.
+         */
+        'If-Match': string;
+    };
     path: {
         id: string;
     };
@@ -6298,9 +6751,13 @@ export type PostAssessmentMarksByIdFeedbackErrors = {
      */
     404: Error;
     /**
-     * Error
+     * Stale revision, invalid assessment state, or conflicting roster or marks.
      */
     409: Error;
+    /**
+     * Error
+     */
+    415: Error;
     /**
      * Error
      */
@@ -6372,6 +6829,65 @@ export type GetModuleOfferingsByIdResultSheetResponses = {
 };
 
 export type GetModuleOfferingsByIdResultSheetResponse = GetModuleOfferingsByIdResultSheetResponses[keyof GetModuleOfferingsByIdResultSheetResponses];
+
+export type PostModuleOfferingsByIdResultSheetData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/module-offerings/{id}/result-sheet/';
+};
+
+export type PostModuleOfferingsByIdResultSheetErrors = {
+    /**
+     * Error
+     */
+    400: Error;
+    /**
+     * Error
+     */
+    401: Error;
+    /**
+     * Error
+     */
+    403: Error;
+    /**
+     * Error
+     */
+    404: Error;
+    /**
+     * Error
+     */
+    409: Error;
+    /**
+     * Error
+     */
+    415: Error;
+    /**
+     * Error
+     */
+    429: Error;
+    /**
+     * Error
+     */
+    503: Error;
+};
+
+export type PostModuleOfferingsByIdResultSheetError = PostModuleOfferingsByIdResultSheetErrors[keyof PostModuleOfferingsByIdResultSheetErrors];
+
+export type PostModuleOfferingsByIdResultSheetResponses = {
+    /**
+     * Existing draft or review sheet.
+     */
+    200: ResultSheet;
+    /**
+     * Draft opened.
+     */
+    201: ResultSheet;
+};
+
+export type PostModuleOfferingsByIdResultSheetResponse = PostModuleOfferingsByIdResultSheetResponses[keyof PostModuleOfferingsByIdResultSheetResponses];
 
 export type GetAnnouncementsByIdExportData = {
     body?: never;
@@ -6523,7 +7039,7 @@ export type GetMeAssessmentsResponses = {
     /**
      * Success
      */
-    200: ItemPage;
+    200: StudentItemPage;
 };
 
 export type GetMeAssessmentsResponse = GetMeAssessmentsResponses[keyof GetMeAssessmentsResponses];
@@ -6531,7 +7047,9 @@ export type GetMeAssessmentsResponse = GetMeAssessmentsResponses[keyof GetMeAsse
 export type GetMeProgressData = {
     body?: never;
     path?: never;
-    query?: never;
+    query: {
+        module_offering_id: string;
+    };
     url: '/me/progress/';
 };
 
@@ -6580,7 +7098,10 @@ export type GetMeProgressResponse = GetMeProgressResponses[keyof GetMeProgressRe
 export type GetMeAcademicHistoryData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        page?: number;
+        page_size?: number;
+    };
     url: '/me/academic-history/';
 };
 
@@ -6621,7 +7142,7 @@ export type GetMeAcademicHistoryResponses = {
     /**
      * Success
      */
-    200: Array<HistoryEntry>;
+    200: HistoryPage;
 };
 
 export type GetMeAcademicHistoryResponse = GetMeAcademicHistoryResponses[keyof GetMeAcademicHistoryResponses];
@@ -6824,7 +7345,7 @@ export type GetAnalyticsSectionsByIdResponses = {
     /**
      * Success
      */
-    200: ClassAnalytics;
+    200: SectionAnalytics;
 };
 
 export type GetAnalyticsSectionsByIdResponse = GetAnalyticsSectionsByIdResponses[keyof GetAnalyticsSectionsByIdResponses];
@@ -6980,7 +7501,7 @@ export type GetMeNotificationPreferencesResponses = {
 export type GetMeNotificationPreferencesResponse = GetMeNotificationPreferencesResponses[keyof GetMeNotificationPreferencesResponses];
 
 export type PatchMeNotificationPreferencesData = {
-    body: Preferences;
+    body: NotificationPreferencePatch;
     path?: never;
     query?: never;
     url: '/me/notification-preferences/';
@@ -7007,6 +7528,10 @@ export type PatchMeNotificationPreferencesErrors = {
      * Error
      */
     409: Error;
+    /**
+     * Error
+     */
+    415: Error;
     /**
      * Error
      */
@@ -7080,7 +7605,13 @@ export type GetAiPerformanceInsightsByIdResponses = {
 export type GetAiPerformanceInsightsByIdResponse = GetAiPerformanceInsightsByIdResponses[keyof GetAiPerformanceInsightsByIdResponses];
 
 export type PatchAssessmentMarksByIdData = {
-    body: MarkInput;
+    body: MarkPatch;
+    headers: {
+        /**
+         * Use the last ETag from the item markbook or a successful write.
+         */
+        'If-Match': string;
+    };
     path: {
         id: string;
     };
@@ -7106,9 +7637,13 @@ export type PatchAssessmentMarksByIdErrors = {
      */
     404: Error;
     /**
-     * Error
+     * Stale revision, invalid assessment state, or conflicting roster or marks.
      */
     409: Error;
+    /**
+     * Error
+     */
+    415: Error;
     /**
      * Error
      */
@@ -7196,3 +7731,422 @@ export type GetAuthCsrfResponses = {
 };
 
 export type GetAuthCsrfResponse = GetAuthCsrfResponses[keyof GetAuthCsrfResponses];
+
+export type GetCurriculumSemesterModulesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+        page_size?: number;
+    };
+    url: '/curriculum-semester-modules/';
+};
+
+export type GetCurriculumSemesterModulesErrors = {
+    /**
+     * Error
+     */
+    400: Error;
+    /**
+     * Error
+     */
+    401: Error;
+    /**
+     * Error
+     */
+    403: Error;
+    /**
+     * Error
+     */
+    404: Error;
+    /**
+     * Error
+     */
+    409: Error;
+    /**
+     * Error
+     */
+    429: Error;
+    /**
+     * Error
+     */
+    503: Error;
+};
+
+export type GetCurriculumSemesterModulesError = GetCurriculumSemesterModulesErrors[keyof GetCurriculumSemesterModulesErrors];
+
+export type GetCurriculumSemesterModulesResponses = {
+    /**
+     * Success
+     */
+    200: CurriculumSemesterModulesPage;
+};
+
+export type GetCurriculumSemesterModulesResponse = GetCurriculumSemesterModulesResponses[keyof GetCurriculumSemesterModulesResponses];
+
+export type PostCurriculumSemesterModulesData = {
+    body: CurriculumSemesterModulesInput;
+    path?: never;
+    query?: never;
+    url: '/curriculum-semester-modules/';
+};
+
+export type PostCurriculumSemesterModulesErrors = {
+    /**
+     * Error
+     */
+    400: Error;
+    /**
+     * Error
+     */
+    401: Error;
+    /**
+     * Error
+     */
+    403: Error;
+    /**
+     * Error
+     */
+    404: Error;
+    /**
+     * Duplicate identifier or operation conflicts with existing catalog history.
+     */
+    409: Error;
+    /**
+     * The request body must use application/json.
+     */
+    415: Error;
+    /**
+     * Error
+     */
+    429: Error;
+    /**
+     * Error
+     */
+    503: Error;
+};
+
+export type PostCurriculumSemesterModulesError = PostCurriculumSemesterModulesErrors[keyof PostCurriculumSemesterModulesErrors];
+
+export type PostCurriculumSemesterModulesResponses = {
+    /**
+     * Success
+     */
+    201: CurriculumSemesterModulesRecord;
+};
+
+export type PostCurriculumSemesterModulesResponse = PostCurriculumSemesterModulesResponses[keyof PostCurriculumSemesterModulesResponses];
+
+export type GetCurriculumSemesterModulesByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/curriculum-semester-modules/{id}/';
+};
+
+export type GetCurriculumSemesterModulesByIdErrors = {
+    /**
+     * Error
+     */
+    400: Error;
+    /**
+     * Error
+     */
+    401: Error;
+    /**
+     * Error
+     */
+    403: Error;
+    /**
+     * Error
+     */
+    404: Error;
+    /**
+     * Error
+     */
+    409: Error;
+    /**
+     * Error
+     */
+    429: Error;
+    /**
+     * Error
+     */
+    503: Error;
+};
+
+export type GetCurriculumSemesterModulesByIdError = GetCurriculumSemesterModulesByIdErrors[keyof GetCurriculumSemesterModulesByIdErrors];
+
+export type GetCurriculumSemesterModulesByIdResponses = {
+    /**
+     * Success
+     */
+    200: CurriculumSemesterModulesRecord;
+};
+
+export type GetCurriculumSemesterModulesByIdResponse = GetCurriculumSemesterModulesByIdResponses[keyof GetCurriculumSemesterModulesByIdResponses];
+
+export type PatchCurriculumSemesterModulesByIdData = {
+    body: CurriculumSemesterModulesPatch;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/curriculum-semester-modules/{id}/';
+};
+
+export type PatchCurriculumSemesterModulesByIdErrors = {
+    /**
+     * Error
+     */
+    400: Error;
+    /**
+     * Error
+     */
+    401: Error;
+    /**
+     * Error
+     */
+    403: Error;
+    /**
+     * Error
+     */
+    404: Error;
+    /**
+     * Duplicate identifier or operation conflicts with existing catalog history.
+     */
+    409: Error;
+    /**
+     * The request body must use application/json.
+     */
+    415: Error;
+    /**
+     * Error
+     */
+    429: Error;
+    /**
+     * Error
+     */
+    503: Error;
+};
+
+export type PatchCurriculumSemesterModulesByIdError = PatchCurriculumSemesterModulesByIdErrors[keyof PatchCurriculumSemesterModulesByIdErrors];
+
+export type PatchCurriculumSemesterModulesByIdResponses = {
+    /**
+     * Success
+     */
+    200: CurriculumSemesterModulesRecord;
+};
+
+export type PatchCurriculumSemesterModulesByIdResponse = PatchCurriculumSemesterModulesByIdResponses[keyof PatchCurriculumSemesterModulesByIdResponses];
+
+export type GetResultSheetsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+        page_size?: number;
+    };
+    url: '/result-sheets/';
+};
+
+export type GetResultSheetsErrors = {
+    /**
+     * Error
+     */
+    400: Error;
+    /**
+     * Error
+     */
+    401: Error;
+    /**
+     * Error
+     */
+    403: Error;
+    /**
+     * Error
+     */
+    404: Error;
+    /**
+     * Error
+     */
+    409: Error;
+    /**
+     * Error
+     */
+    429: Error;
+    /**
+     * Error
+     */
+    503: Error;
+};
+
+export type GetResultSheetsError = GetResultSheetsErrors[keyof GetResultSheetsErrors];
+
+export type GetResultSheetsResponses = {
+    /**
+     * Success
+     */
+    200: ResultSheetPage;
+};
+
+export type GetResultSheetsResponse = GetResultSheetsResponses[keyof GetResultSheetsResponses];
+
+export type GetCurriculaByIdEditorData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/curricula/{id}/editor/';
+};
+
+export type GetCurriculaByIdEditorErrors = {
+    /**
+     * Error
+     */
+    400: Error;
+    /**
+     * Error
+     */
+    401: Error;
+    /**
+     * Error
+     */
+    403: Error;
+    /**
+     * Error
+     */
+    404: Error;
+    /**
+     * Error
+     */
+    409: Error;
+    /**
+     * Error
+     */
+    429: Error;
+    /**
+     * Error
+     */
+    503: Error;
+};
+
+export type GetCurriculaByIdEditorError = GetCurriculaByIdEditorErrors[keyof GetCurriculaByIdEditorErrors];
+
+export type GetCurriculaByIdEditorResponses = {
+    /**
+     * Success
+     */
+    200: CurriculumEditorRecord;
+};
+
+export type GetCurriculaByIdEditorResponse = GetCurriculaByIdEditorResponses[keyof GetCurriculaByIdEditorResponses];
+
+export type GetSemesterModulesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+        page_size?: number;
+    };
+    url: '/semester-modules/';
+};
+
+export type GetSemesterModulesErrors = {
+    /**
+     * Error
+     */
+    400: Error;
+    /**
+     * Error
+     */
+    401: Error;
+    /**
+     * Error
+     */
+    403: Error;
+    /**
+     * Error
+     */
+    404: Error;
+    /**
+     * Error
+     */
+    409: Error;
+    /**
+     * Error
+     */
+    429: Error;
+    /**
+     * Error
+     */
+    503: Error;
+};
+
+export type GetSemesterModulesError = GetSemesterModulesErrors[keyof GetSemesterModulesErrors];
+
+export type GetSemesterModulesResponses = {
+    /**
+     * Success
+     */
+    200: SemesterModulesPage;
+};
+
+export type GetSemesterModulesResponse = GetSemesterModulesResponses[keyof GetSemesterModulesResponses];
+
+export type PostSemesterModulesData = {
+    body: SemesterModulesInput;
+    path?: never;
+    query?: never;
+    url: '/semester-modules/';
+};
+
+export type PostSemesterModulesErrors = {
+    /**
+     * Error
+     */
+    400: Error;
+    /**
+     * Error
+     */
+    401: Error;
+    /**
+     * Error
+     */
+    403: Error;
+    /**
+     * Error
+     */
+    404: Error;
+    /**
+     * Duplicate identifier or operation conflicts with existing catalog history.
+     */
+    409: Error;
+    /**
+     * The request body must use application/json.
+     */
+    415: Error;
+    /**
+     * Error
+     */
+    429: Error;
+    /**
+     * Error
+     */
+    503: Error;
+};
+
+export type PostSemesterModulesError = PostSemesterModulesErrors[keyof PostSemesterModulesErrors];
+
+export type PostSemesterModulesResponses = {
+    /**
+     * Success
+     */
+    201: SemesterModulesRecord;
+};
+
+export type PostSemesterModulesResponse = PostSemesterModulesResponses[keyof PostSemesterModulesResponses];

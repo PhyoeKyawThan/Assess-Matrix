@@ -1,2 +1,5 @@
-import { RoleSection } from "@/features/shell/presentation/role-section";
-export default function Route() { return <RoleSection title="Teaching assignments" />; }
+import { CatalogScreen } from "@/features/academics/presentation/catalog-screen";
+
+export default function TeachingRoute() {
+  return <CatalogScreen title="Teaching" sections={["module-offerings", "teaching-assignments", "module-enrollments"]} />;
+}

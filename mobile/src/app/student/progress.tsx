@@ -1,2 +1,5 @@
-import { RoleSection } from "@/features/shell/presentation/role-section";
-export default function Route() { return <RoleSection title="Progress" />; }
+import { StudentProgress } from "@/features/analytics/presentation/progress-workspace";
+
+export default function Route() {
+  return <StudentProgress />;
+}

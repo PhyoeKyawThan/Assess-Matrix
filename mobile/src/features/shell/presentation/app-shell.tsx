@@ -16,6 +16,13 @@ const ROLE_LABEL: Record<Role, string> = {
   STUDENT: "Student",
 };
 
+const INBOX_ROUTE: Record<Role, "/admin/inbox" | "/lecturer/inbox" | "/student-affairs/inbox" | "/student/inbox"> = {
+  ADMIN: "/admin/inbox",
+  LECTURER: "/lecturer/inbox",
+  STUDENT_AFFAIRS: "/student-affairs/inbox",
+  STUDENT: "/student/inbox",
+};
+
 export function AppShell({
   role,
   children,
@@ -26,6 +33,7 @@ export function AppShell({
   const styles = useColorScheme() === "dark" ? darkStyles : lightStyles;
   const [logoutError, setLogoutError] = useState(false);
   const items = NAV_BY_ROLE[role];
+  const headerItem = isMobile ? items.find((item) => item.mobileHeader) : undefined;
 
   const navigation = (
     <View style={isMobile ? styles.navigation : [styles.sidebar, !isDesktop && styles.rail]}>
@@ -39,7 +47,7 @@ export function AppShell({
         </View>
       ) : null}
       <View style={isMobile ? styles.mobileNavItems : styles.desktopNavItems}>
-        {items.map((item) => {
+        {items.filter((item) => !isMobile || !item.mobileHeader).map((item) => {
           const selected =
             pathname === item.href ||
             (item.href.split("/").length > 2 && pathname.startsWith(item.href));
@@ -48,7 +56,7 @@ export function AppShell({
               <Pressable
                 accessibilityRole="link"
                 accessibilityState={{ selected }}
-                style={[styles.navItem, selected && styles.navItemSelected]}
+                style={StyleSheet.flatten([styles.navItem, selected && styles.navItemSelected])}
               >
                 <Text style={[styles.navText, selected && styles.navTextSelected]}>
                   {item.label}
@@ -67,6 +75,18 @@ export function AppShell({
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={styles.header}>
           <Text style={styles.brandTitle}>{ROLE_LABEL[role]}</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+          {headerItem && <Link href={headerItem.href as never} asChild>
+            <Pressable accessibilityRole="link" accessibilityState={{ selected: pathname === headerItem.href }}
+              style={styles.signOut}>
+              <Text style={styles.signOutText}>{headerItem.label}</Text>
+            </Pressable>
+          </Link>}
+          <Link href={INBOX_ROUTE[role] as never} asChild>
+            <Pressable accessibilityRole="link" style={styles.signOut}>
+              <Text style={styles.signOutText}>Inbox</Text>
+            </Pressable>
+          </Link>
           <Pressable
             accessibilityRole="button"
             onPress={() => { void auth.logout().catch(() => setLogoutError(true)); }}
@@ -74,6 +94,7 @@ export function AppShell({
           >
             <Text style={styles.signOutText}>Sign out</Text>
           </Pressable>
+          </View>
         </View>
         {logoutError && (
           <Text accessibilityRole="alert" style={styles.error}>Could not sign out. Try again.</Text>

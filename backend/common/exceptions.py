@@ -12,16 +12,18 @@ def exception_handler(exc: Exception, context: dict[str, Any]) -> Response | Non
     data = response.data
     fields = data if isinstance(data, dict) and "detail" not in data else {}
     detail = (
-        data.get("detail", "Request validation failed.")
-        if isinstance(data, dict)
-        else str(data)
+        data.get("detail", "Request validation failed.") if isinstance(data, dict) else str(data)
     )
     codes = {
         400: "validation_error",
         401: "unauthenticated",
         403: "permission_denied",
         404: "not_found",
+        409: "state_conflict",
+        413: "upload_too_large",
+        415: "unsupported_media_type",
         429: "rate_limited",
+        503: "service_unavailable",
     }
     response.data = {
         "code": codes.get(response.status_code, "request_error"),

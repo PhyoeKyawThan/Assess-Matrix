@@ -2,7 +2,7 @@
   "info": {
     "name": "Assess-Matrix v1 contract smoke requests",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Derived from OpenAPI 0.6.0. S02 auth/current-user/user-management operations are approved; all other requests remain draft-specific. Synthetic examples require setup; run selected requests against an isolated test environment only."
+    "description": "Derived from OpenAPI 0.19.0. Run synthetic examples against an isolated environment only."
   },
   "auth": {
     "type": "bearer",
@@ -202,7 +202,7 @@
               }
             ],
             "url": "{{base_url}}/auth/password-reset/",
-            "description": "Draft contract operation postAuthPasswordReset; roles: public",
+            "description": "Queue email recovery for an eligible account. Every valid request returns the same empty receipt, regardless of account or delivery status.",
             "auth": {
               "type": "noauth"
             },
@@ -249,13 +249,13 @@
               }
             ],
             "url": "{{base_url}}/auth/password-reset/confirm/",
-            "description": "Draft contract operation postAuthPasswordResetConfirm; roles: public",
+            "description": "Redeem a single-use recovery token within 30 minutes. Apply the configured password policy and revoke existing sessions.",
             "auth": {
               "type": "noauth"
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"token\": \"example\",\n  \"password\": \"example\"\n}",
+              "raw": "{\n  \"token\": \"synthetic-reset-token\",\n  \"password\": \"synthetic-only-example-password\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -394,7 +394,7 @@
               }
             ],
             "url": "{{base_url}}/me/performance-targets/",
-            "description": "Draft contract operation getMePerformanceTargets; roles: STUDENT"
+            "description": "List or create one personal percentage target per enrolled module. Targets do not affect marks or progression."
           },
           "event": [
             {
@@ -425,7 +425,7 @@
               }
             ],
             "url": "{{base_url}}/me/performance-targets/",
-            "description": "Draft contract operation postMePerformanceTargets; roles: STUDENT",
+            "description": "List or create one personal percentage target per enrolled module. Targets do not affect marks or progression.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"module_offering_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"target_percentage\": \"10.00\"\n}",
@@ -461,7 +461,7 @@
               }
             ],
             "url": "{{base_url}}/me/performance-targets/{{resource_id}}/",
-            "description": "Draft contract operation getMePerformanceTargetsById; roles: STUDENT"
+            "description": "Read or update the student's own target percentage. Offering identity is immutable."
           },
           "event": [
             {
@@ -492,7 +492,7 @@
               }
             ],
             "url": "{{base_url}}/me/performance-targets/{{resource_id}}/",
-            "description": "Draft contract operation patchMePerformanceTargetsById; roles: STUDENT",
+            "description": "Read or update the student's own target percentage. Offering identity is immutable.",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -532,10 +532,10 @@
               }
             ],
             "url": "{{base_url}}/me/devices/",
-            "description": "Draft contract operation postMeDevices; roles: ADMIN, LECTURER, STUDENT_AFFAIRS, STUDENT",
+            "description": "Register a native Android FCM token for the authenticated user. Same-user retries return the existing receipt. Tokens attached to another account return a conflict.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"token\": \"example\",\n  \"platform\": \"ANDROID\"\n}",
+              "raw": "{\n  \"token\": \"synthetic-fcm-token\",\n  \"platform\": \"ANDROID\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -568,7 +568,7 @@
               }
             ],
             "url": "{{base_url}}/me/enrollments/",
-            "description": "Draft contract operation getMeEnrollments; roles: STUDENT"
+            "description": "Paginate the authenticated student's own semester placements."
           },
           "event": [
             {
@@ -595,7 +595,7 @@
               }
             ],
             "url": "{{base_url}}/me/assessments/",
-            "description": "Draft contract operation getMeAssessments; roles: STUDENT"
+            "description": "List scheduled, open, and closed published items from the student's own roster. The effective deadline includes an explicit extension. State reflects server time and override closures."
           },
           "event": [
             {
@@ -622,7 +622,7 @@
               }
             ],
             "url": "{{base_url}}/me/progress/",
-            "description": "Draft contract operation getMeProgress; roles: STUDENT"
+            "description": "Show progress for one owned module offering. Compare released earned marks with graded and planned allocation separately. Completion counts released grades or accepted coursework across published items. Submission rate covers published online or hybrid items. Percentages are display values rounded to two decimals. Add the module_offering_id query parameter when running the request."
           },
           "event": [
             {
@@ -649,7 +649,7 @@
               }
             ],
             "url": "{{base_url}}/me/academic-history/",
-            "description": "Draft contract operation getMeAcademicHistory; roles: STUDENT"
+            "description": "Paginate the student's module history, newest period first, with progress based only on released grades."
           },
           "event": [
             {
@@ -730,7 +730,7 @@
               }
             ],
             "url": "{{base_url}}/me/notification-preferences/",
-            "description": "Draft contract operation getMeNotificationPreferences; roles: ADMIN, LECTURER, STUDENT_AFFAIRS, STUDENT"
+            "description": "Read or partially update the user's notification preferences. Push and email both default to off. In-app notifications are always available."
           },
           "event": [
             {
@@ -761,10 +761,10 @@
               }
             ],
             "url": "{{base_url}}/me/notification-preferences/",
-            "description": "Draft contract operation patchMeNotificationPreferences; roles: ADMIN, LECTURER, STUDENT_AFFAIRS, STUDENT",
+            "description": "Read or partially update the user's notification preferences. Push and email both default to off. In-app notifications are always available.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"push\": true,\n  \"email\": true\n}",
+              "raw": "{\n  \"push\": true,\n  \"email\": false\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -797,7 +797,7 @@
               }
             ],
             "url": "{{base_url}}/me/devices/{{resource_id}}/",
-            "description": "Draft contract operation deleteMeDevicesById; roles: ADMIN, LECTURER, STUDENT_AFFAIRS, STUDENT"
+            "description": "Remove the user's own registered device. Pending push delivery to that device stops."
           },
           "event": [
             {
@@ -968,7 +968,7 @@
               }
             ],
             "url": "{{base_url}}/academic-years/",
-            "description": "Draft contract operation getAcademicYears; roles: ADMIN, STUDENT_AFFAIRS"
+            "description": "Names are unique. End dates cannot precede start dates. Changes must preserve the containment of existing periods. Administrators and Student Affairs may read."
           },
           "event": [
             {
@@ -999,10 +999,10 @@
               }
             ],
             "url": "{{base_url}}/academic-years/",
-            "description": "Draft contract operation postAcademicYears; roles: ADMIN",
+            "description": "Names are unique. End dates cannot precede start dates. Changes must preserve the containment of existing periods. Administrators may write. Web clients require CSRF.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"example\",\n  \"starts_on\": \"2027-01-01\",\n  \"ends_on\": \"2027-01-01\"\n}",
+              "raw": "{\n  \"name\": \"2027–2028\",\n  \"starts_on\": \"2027-06-01\",\n  \"ends_on\": \"2028-05-31\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1035,7 +1035,7 @@
               }
             ],
             "url": "{{base_url}}/academic-years/{{resource_id}}/",
-            "description": "Draft contract operation getAcademicYearsById; roles: ADMIN, STUDENT_AFFAIRS"
+            "description": "Names are unique. End dates cannot precede start dates. Changes must preserve the containment of existing periods. Administrators and Student Affairs may read."
           },
           "event": [
             {
@@ -1066,10 +1066,10 @@
               }
             ],
             "url": "{{base_url}}/academic-years/{{resource_id}}/",
-            "description": "Draft contract operation patchAcademicYearsById; roles: ADMIN",
+            "description": "Names are unique. End dates cannot precede start dates. Changes must preserve the containment of existing periods. Administrators may write. Web clients require CSRF.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"name\": \"2027–2028\",\n  \"starts_on\": \"2027-06-01\",\n  \"ends_on\": \"2028-05-31\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1107,7 +1107,7 @@
               }
             ],
             "url": "{{base_url}}/academic-periods/",
-            "description": "Draft contract operation getAcademicPeriods; roles: ADMIN, STUDENT_AFFAIRS"
+            "description": "Term 1 or 2 is unique per academic year. Periods are half-open, non-overlapping within a year, and contained in the academic year in Asia/Yangon. Administrators and Student Affairs may read."
           },
           "event": [
             {
@@ -1138,10 +1138,10 @@
               }
             ],
             "url": "{{base_url}}/academic-periods/",
-            "description": "Draft contract operation postAcademicPeriods; roles: ADMIN",
+            "description": "Term 1 or 2 is unique per academic year. Periods are half-open, non-overlapping within a year, and contained in the academic year in Asia/Yangon. Administrators may write. Web clients require CSRF.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"academic_year_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"term\": 1,\n  \"starts_at\": \"2027-01-01T00:00:00Z\",\n  \"ends_at\": \"2027-01-01T00:00:00Z\"\n}",
+              "raw": "{\n  \"academic_year_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"term\": 1,\n  \"starts_at\": \"2027-06-01T00:00:00Z\",\n  \"ends_at\": \"2027-09-30T12:00:00Z\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1174,7 +1174,7 @@
               }
             ],
             "url": "{{base_url}}/academic-periods/{{resource_id}}/",
-            "description": "Draft contract operation getAcademicPeriodsById; roles: ADMIN, STUDENT_AFFAIRS"
+            "description": "Term 1 or 2 is unique per academic year. Periods are half-open, non-overlapping within a year, and contained in the academic year in Asia/Yangon. Administrators and Student Affairs may read."
           },
           "event": [
             {
@@ -1205,10 +1205,10 @@
               }
             ],
             "url": "{{base_url}}/academic-periods/{{resource_id}}/",
-            "description": "Draft contract operation patchAcademicPeriodsById; roles: ADMIN",
+            "description": "Term 1 or 2 is unique per academic year. Periods are half-open, non-overlapping within a year, and contained in the academic year in Asia/Yangon. Administrators may write. Web clients require CSRF.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"starts_at\": \"2027-06-01T00:00:00Z\",\n  \"ends_at\": \"2027-09-30T12:00:00Z\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1246,7 +1246,7 @@
               }
             ],
             "url": "{{base_url}}/programs/",
-            "description": "Draft contract operation getPrograms; roles: ADMIN, STUDENT_AFFAIRS"
+            "description": "Program codes are canonical uppercase identifiers and cannot be edited. Administrators and Student Affairs may read."
           },
           "event": [
             {
@@ -1277,10 +1277,10 @@
               }
             ],
             "url": "{{base_url}}/programs/",
-            "description": "Draft contract operation postPrograms; roles: ADMIN",
+            "description": "Choose a four- or five-year duration. The field can be omitted by existing clients.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"code\": \"example\",\n  \"name\": \"example\"\n}",
+              "raw": "{\n  \"code\": \"CS\",\n  \"name\": \"Computer Science\",\n  \"duration_years\": 4\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1313,7 +1313,7 @@
               }
             ],
             "url": "{{base_url}}/programs/{{resource_id}}/",
-            "description": "Draft contract operation getProgramsById; roles: ADMIN, STUDENT_AFFAIRS"
+            "description": "Program codes are canonical uppercase identifiers and cannot be edited. Administrators and Student Affairs may read."
           },
           "event": [
             {
@@ -1344,10 +1344,10 @@
               }
             ],
             "url": "{{base_url}}/programs/{{resource_id}}/",
-            "description": "Draft contract operation patchProgramsById; roles: ADMIN",
+            "description": "Update the name or set a previously unspecified duration. Missing draft semesters are created, existing semesters are kept, and frozen versions remain unchanged. A set duration is immutable.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"name\": \"Computer Science\",\n  \"duration_years\": 4\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1385,7 +1385,7 @@
               }
             ],
             "url": "{{base_url}}/curricula/",
-            "description": "Draft contract operation getCurricula; roles: ADMIN, STUDENT_AFFAIRS"
+            "description": "Version is unique per program. PATCH with is_frozen=true freezes the version permanently. A version must have at least one stage, with at least one module per stage. Administrators and Student Affairs may read."
           },
           "event": [
             {
@@ -1416,10 +1416,10 @@
               }
             ],
             "url": "{{base_url}}/curricula/",
-            "description": "Draft contract operation postCurricula; roles: ADMIN",
+            "description": "Create an editable curriculum. A four- or five-year program gets eight or ten empty semesters atomically.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"program_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"version\": \"example\"\n}",
+              "raw": "{\n  \"program_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"version\": \"2027\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1452,7 +1452,7 @@
               }
             ],
             "url": "{{base_url}}/curricula/{{resource_id}}/",
-            "description": "Draft contract operation getCurriculaById; roles: ADMIN, STUDENT_AFFAIRS"
+            "description": "Version is unique per program. PATCH with is_frozen=true freezes the version permanently. A version must have at least one stage, with at least one module per stage. Administrators and Student Affairs may read."
           },
           "event": [
             {
@@ -1483,16 +1483,43 @@
               }
             ],
             "url": "{{base_url}}/curricula/{{resource_id}}/",
-            "description": "Draft contract operation patchCurriculaById; roles: ADMIN",
+            "description": "Version is unique per program. PATCH with is_frozen=true freezes the version permanently. A version must have at least one stage, with at least one module per stage. Administrators may write. Web clients require CSRF.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"is_frozen\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getCurriculaByIdEditor",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/curricula/{{resource_id}}/editor/",
+            "description": "Administrators and Student Affairs can read the semesters in study order, with their own module lists."
           },
           "event": [
             {
@@ -1524,7 +1551,7 @@
               }
             ],
             "url": "{{base_url}}/curriculum-semesters/",
-            "description": "Draft contract operation getCurriculumSemesters; roles: ADMIN, STUDENT_AFFAIRS"
+            "description": "Study year and term are unique per version. Stages may be added or changed only while the version is editable. Administrators and Student Affairs may read."
           },
           "event": [
             {
@@ -1555,10 +1582,10 @@
               }
             ],
             "url": "{{base_url}}/curriculum-semesters/",
-            "description": "Draft contract operation postCurriculumSemesters; roles: ADMIN",
+            "description": "Manual semester creation is available for programs with no specified duration.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"curriculum_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"study_year\": 1,\n  \"term\": 1\n}",
+              "raw": "{\n  \"curriculum_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"study_year\": 1,\n  \"term\": 1\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1591,7 +1618,7 @@
               }
             ],
             "url": "{{base_url}}/curriculum-semesters/{{resource_id}}/",
-            "description": "Draft contract operation getCurriculumSemestersById; roles: ADMIN, STUDENT_AFFAIRS"
+            "description": "Study year and term are unique per version. Stages may be added or changed only while the version is editable. Administrators and Student Affairs may read."
           },
           "event": [
             {
@@ -1622,10 +1649,10 @@
               }
             ],
             "url": "{{base_url}}/curriculum-semesters/{{resource_id}}/",
-            "description": "Draft contract operation patchCurriculumSemestersById; roles: ADMIN",
+            "description": "Manual semester changes are available for programs with no specified duration and an editable curriculum.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"study_year\": 1,\n  \"term\": 1\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1663,7 +1690,7 @@
               }
             ],
             "url": "{{base_url}}/modules/",
-            "description": "Draft contract operation getModules; roles: ADMIN, STUDENT_AFFAIRS"
+            "description": "Module codes are canonical uppercase identifiers. A title linked to any frozen version is preserved; use a new module code for a replacement. Administrators and Student Affairs may read."
           },
           "event": [
             {
@@ -1694,10 +1721,10 @@
               }
             ],
             "url": "{{base_url}}/modules/",
-            "description": "Draft contract operation postModules; roles: ADMIN",
+            "description": "Module codes are canonical uppercase identifiers. A title linked to any frozen version is preserved; use a new module code for a replacement. Administrators may write. Web clients require CSRF.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"code\": \"example\",\n  \"title\": \"example\"\n}",
+              "raw": "{\n  \"code\": \"CS101\",\n  \"title\": \"Programming Fundamentals\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1730,7 +1757,7 @@
               }
             ],
             "url": "{{base_url}}/modules/{{resource_id}}/",
-            "description": "Draft contract operation getModulesById; roles: ADMIN, STUDENT_AFFAIRS"
+            "description": "Module codes are canonical uppercase identifiers. A title linked to any frozen version is preserved; use a new module code for a replacement. Administrators and Student Affairs may read."
           },
           "event": [
             {
@@ -1761,10 +1788,10 @@
               }
             ],
             "url": "{{base_url}}/modules/{{resource_id}}/",
-            "description": "Draft contract operation patchModulesById; roles: ADMIN",
+            "description": "Module codes are canonical uppercase identifiers. A title linked to any frozen version is preserved; use a new module code for a replacement. Administrators may write. Web clients require CSRF.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"title\": \"Programming Fundamentals\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1802,7 +1829,7 @@
               }
             ],
             "url": "{{base_url}}/sections/",
-            "description": "Draft contract operation getSections; roles: ADMIN, STUDENT_AFFAIRS"
+            "description": "Names are unique within a period and stage. Sections require a frozen curriculum version and matching academic-period and curriculum-stage terms. Administrators and Student Affairs may read."
           },
           "event": [
             {
@@ -1833,10 +1860,10 @@
               }
             ],
             "url": "{{base_url}}/sections/",
-            "description": "Draft contract operation postSections; roles: ADMIN",
+            "description": "Names are unique within a period and stage. Sections require a frozen curriculum version and matching academic-period and curriculum-stage terms. Administrators may write. Web clients require CSRF.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"academic_period_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"curriculum_semester_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"name\": \"example\"\n}",
+              "raw": "{\n  \"academic_period_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"curriculum_semester_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"name\": \"Section A\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1869,7 +1896,7 @@
               }
             ],
             "url": "{{base_url}}/sections/{{resource_id}}/",
-            "description": "Draft contract operation getSectionsById; roles: ADMIN, STUDENT_AFFAIRS"
+            "description": "Names are unique within a period and stage. Sections require a frozen curriculum version and matching academic-period and curriculum-stage terms. Administrators and Student Affairs may read."
           },
           "event": [
             {
@@ -1900,10 +1927,10 @@
               }
             ],
             "url": "{{base_url}}/sections/{{resource_id}}/",
-            "description": "Draft contract operation patchSectionsById; roles: ADMIN",
+            "description": "Names are unique within a period and stage. Sections require a frozen curriculum version and matching academic-period and curriculum-stage terms. Administrators may write. Web clients require CSRF.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"name\": \"Section A\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1972,10 +1999,10 @@
               }
             ],
             "url": "{{base_url}}/teaching-assignments/",
-            "description": "Draft contract operation postTeachingAssignments; roles: ADMIN",
+            "description": "Administrators assign one active lecturer per offering. Student Affairs reads the institution catalog. Lecturers read only their own assignments.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"module_offering_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"lecturer_id\": \"00000000-0000-4000-8000-000000000001\"\n}",
+              "raw": "{\n  \"module_offering_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"lecturer_id\": \"01234567-89ab-4cde-8fab-0123456789ab\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2039,10 +2066,10 @@
               }
             ],
             "url": "{{base_url}}/teaching-assignments/{{resource_id}}/",
-            "description": "Draft contract operation patchTeachingAssignmentsById; roles: ADMIN",
+            "description": "Administrators assign one active lecturer per offering. Student Affairs reads the institution catalog. Lecturers read only their own assignments.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"lecturer_id\": \"01234567-89ab-4cde-8fab-0123456789ab\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2080,7 +2107,7 @@
               }
             ],
             "url": "{{base_url}}/module-offerings/",
-            "description": "Draft contract operation getModuleOfferings; roles: ADMIN, LECTURER, STUDENT_AFFAIRS"
+            "description": "Administrators write. Student Affairs reads the institution catalog. Lecturers read only their assigned offerings. The selected section must match the period. A standalone module is available to sections at its stored semester, and a legacy module is available where mapped to the section's curriculum stage. Shared offerings require institutional approval. Offering reassignment is blocked once roster entries exist."
           },
           "event": [
             {
@@ -2111,10 +2138,10 @@
               }
             ],
             "url": "{{base_url}}/module-offerings/",
-            "description": "Draft contract operation postModuleOfferings; roles: ADMIN",
+            "description": "Administrators write. Student Affairs reads the institution catalog. Lecturers read only their assigned offerings. The selected section must match the period. A standalone module is available to sections at its stored semester, and a legacy module is available where mapped to the section's curriculum stage. Shared offerings require institutional approval. Offering reassignment is blocked once roster entries exist.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"academic_period_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"module_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"section_ids\": [\n    \"00000000-0000-4000-8000-000000000001\"\n  ]\n}",
+              "raw": "{\n  \"academic_period_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"module_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"section_ids\": [\n    \"01234567-89ab-4cde-8fab-0123456789ab\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2147,7 +2174,7 @@
               }
             ],
             "url": "{{base_url}}/module-offerings/{{resource_id}}/",
-            "description": "Draft contract operation getModuleOfferingsById; roles: ADMIN, LECTURER, STUDENT_AFFAIRS"
+            "description": "Administrators write. Student Affairs reads the institution catalog. Lecturers read only their assigned offerings. The selected section must match the period. A standalone module is available to sections at its stored semester, and a legacy module is available where mapped to the section's curriculum stage. Shared offerings require institutional approval. Offering reassignment is blocked once roster entries exist."
           },
           "event": [
             {
@@ -2178,10 +2205,10 @@
               }
             ],
             "url": "{{base_url}}/module-offerings/{{resource_id}}/",
-            "description": "Draft contract operation patchModuleOfferingsById; roles: ADMIN",
+            "description": "Administrators write. Student Affairs reads the institution catalog. Lecturers read only their assigned offerings. The selected section must match the period. A standalone module is available to sections at its stored semester, and a legacy module is available where mapped to the section's curriculum stage. Shared offerings require institutional approval. Offering reassignment is blocked once roster entries exist.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"section_ids\": [\n    \"01234567-89ab-4cde-8fab-0123456789ab\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2214,7 +2241,61 @@
               }
             ],
             "url": "{{base_url}}/module-offerings/{{resource_id}}/result-sheet/",
-            "description": "Draft contract operation getModuleOfferingsByIdResultSheet; roles: ADMIN, LECTURER, STUDENT_AFFAIRS"
+            "description": "An assigned lecturer can read or open a draft. Student Affairs reads submitted and later sheets. The sheet includes immutable review evidence from the current submission."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "getResultSheets",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/result-sheets/",
+            "description": "Student Affairs reviews submitted, returned, verified, and locked evidence sheets."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postModuleOfferingsByIdResultSheet",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/module-offerings/{{resource_id}}/result-sheet/",
+            "description": "An assigned lecturer can read or open a draft. Student Affairs reads submitted and later sheets. The sheet includes immutable review evidence from the current submission."
           },
           "event": [
             {
@@ -2277,10 +2358,10 @@
               }
             ],
             "url": "{{base_url}}/semester-enrollments/",
-            "description": "Draft contract operation postSemesterEnrollments; roles: STUDENT_AFFAIRS",
+            "description": "Student Affairs records verified placements. One enrollment per student per period. The section must match the period and stage. Eligible offerings generate a roster row transactionally.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"student_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"academic_period_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"curriculum_semester_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"section_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"roll_number\": \"example\"\n}",
+              "raw": "{\n  \"student_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"academic_period_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"curriculum_semester_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"section_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"roll_number\": \"SYN-01\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2344,10 +2425,10 @@
               }
             ],
             "url": "{{base_url}}/semester-enrollments/bulk/",
-            "description": "Draft contract operation postSemesterEnrollmentsBulk; roles: STUDENT_AFFAIRS",
+            "description": "Student Affairs records verified placements. One enrollment per student per period. The section must match the period and stage. Eligible offerings generate a roster row transactionally.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"enrollments\": [\n    {\n      \"student_id\": \"00000000-0000-4000-8000-000000000001\",\n      \"academic_period_id\": \"00000000-0000-4000-8000-000000000001\",\n      \"curriculum_semester_id\": \"00000000-0000-4000-8000-000000000001\",\n      \"section_id\": \"00000000-0000-4000-8000-000000000001\",\n      \"roll_number\": \"example\"\n    }\n  ]\n}",
+              "raw": "{\n  \"enrollments\": [\n    {\n      \"student_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n      \"academic_period_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n      \"curriculum_semester_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n      \"section_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n      \"roll_number\": \"SYN-01\"\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2416,10 +2497,10 @@
               }
             ],
             "url": "{{base_url}}/progression-decisions/",
-            "description": "Draft contract operation postProgressionDecisions; roles: STUDENT_AFFAIRS",
+            "description": "Student Affairs records one external decision per source enrollment with an actor and reason. Applying an eligible decision creates a distinct enrollment in a later period in the same program. Exact repeats return the existing placement.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"semester_enrollment_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"eligible\": true,\n  \"reason\": \"example\"\n}",
+              "raw": "{\n  \"semester_enrollment_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"eligible\": true,\n  \"reason\": \"Verified external decision\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2483,10 +2564,10 @@
               }
             ],
             "url": "{{base_url}}/progression-decisions/{{resource_id}}/apply/",
-            "description": "Draft contract operation postProgressionDecisionsByIdApply; roles: STUDENT_AFFAIRS",
+            "description": "Student Affairs records one external decision per source enrollment with an actor and reason. Applying an eligible decision creates a distinct enrollment in a later period in the same program. Exact repeats return the existing placement.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"target_period_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"target_stage_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"target_section_id\": \"00000000-0000-4000-8000-000000000001\"\n}",
+              "raw": "{\n  \"target_period_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"target_stage_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"target_section_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"roll_number\": \"SYN-02\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2555,10 +2636,10 @@
               }
             ],
             "url": "{{base_url}}/module-enrollments/",
-            "description": "Draft contract operation postModuleEnrollments; roles: ADMIN",
+            "description": "Administrators and Student Affairs may read rosters; lecturers can read rosters only for assigned offerings. Administrators can ensure a matching roster row exists. Roster identity is permanent.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"module_offering_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"semester_enrollment_id\": \"00000000-0000-4000-8000-000000000001\"\n}",
+              "raw": "{\n  \"module_offering_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"semester_enrollment_id\": \"01234567-89ab-4cde-8fab-0123456789ab\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2663,7 +2744,7 @@
               }
             ],
             "url": "{{base_url}}/assessment-plans/",
-            "description": "Draft contract operation getAssessmentPlans; roles: LECTURER"
+            "description": "Lecturers can manage only plans in an offering assigned to them. Direct edits require a draft."
           },
           "event": [
             {
@@ -2694,10 +2775,10 @@
               }
             ],
             "url": "{{base_url}}/assessment-plans/",
-            "description": "Draft contract operation postAssessmentPlans; roles: LECTURER",
+            "description": "Lecturers can manage only plans in an offering assigned to them. Direct edits require a draft.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"module_offering_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"allocated_mark\": \"10.00\"\n}",
+              "raw": "{\n  \"module_offering_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"allocated_mark\": \"40.0000\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2730,7 +2811,7 @@
               }
             ],
             "url": "{{base_url}}/assessment-plans/{{resource_id}}/",
-            "description": "Draft contract operation getAssessmentPlansById; roles: LECTURER"
+            "description": "Lecturers can manage only plans in an offering assigned to them. Direct edits require a draft."
           },
           "event": [
             {
@@ -2761,10 +2842,10 @@
               }
             ],
             "url": "{{base_url}}/assessment-plans/{{resource_id}}/",
-            "description": "Draft contract operation patchAssessmentPlansById; roles: LECTURER",
+            "description": "Lecturers can manage only plans in an offering assigned to them. Direct edits require a draft.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"allocated_mark\": \"40.0000\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2797,7 +2878,7 @@
               }
             ],
             "url": "{{base_url}}/assessment-plans/{{resource_id}}/publish/",
-            "description": "Draft contract operation postAssessmentPlansByIdPublish; roles: LECTURER"
+            "description": "Publish an exact allocation tree. The sum of categories must equal the plan, and the sum of items must equal each category. A previous unused revision becomes superseded."
           },
           "event": [
             {
@@ -2828,10 +2909,10 @@
               }
             ],
             "url": "{{base_url}}/assessment-plans/{{resource_id}}/revise/",
-            "description": "Draft contract operation postAssessmentPlansByIdRevise; roles: LECTURER",
+            "description": "Create an audited draft clone of the published revision. A revision is allowed only before any item has opened. The receipt ID identifies the new draft.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"reason\": \"example\"\n}",
+              "raw": "{\n  \"reason\": \"Correct a draft allocation before the first activity opens.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2869,7 +2950,7 @@
               }
             ],
             "url": "{{base_url}}/assessment-categories/",
-            "description": "Draft contract operation getAssessmentCategories; roles: LECTURER"
+            "description": "Lecturers can manage categories on their assigned offerings. Parent plan is immutable, and writes require a draft plan."
           },
           "event": [
             {
@@ -2900,10 +2981,10 @@
               }
             ],
             "url": "{{base_url}}/assessment-categories/",
-            "description": "Draft contract operation postAssessmentCategories; roles: LECTURER",
+            "description": "Lecturers can manage categories on their assigned offerings. Parent plan is immutable, and writes require a draft plan.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"assessment_plan_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"title\": \"example\",\n  \"allocated_mark\": \"10.00\"\n}",
+              "raw": "{\n  \"assessment_plan_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"title\": \"Coursework\",\n  \"allocated_mark\": \"40.0000\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2936,7 +3017,7 @@
               }
             ],
             "url": "{{base_url}}/assessment-categories/{{resource_id}}/",
-            "description": "Draft contract operation getAssessmentCategoriesById; roles: LECTURER"
+            "description": "Lecturers can manage categories on their assigned offerings. Parent plan is immutable, and writes require a draft plan."
           },
           "event": [
             {
@@ -2967,10 +3048,10 @@
               }
             ],
             "url": "{{base_url}}/assessment-categories/{{resource_id}}/",
-            "description": "Draft contract operation patchAssessmentCategoriesById; roles: LECTURER",
+            "description": "Lecturers can manage categories on their assigned offerings. Parent plan is immutable, and writes require a draft plan.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"title\": \"Coursework\",\n  \"allocated_mark\": \"40.0000\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3008,7 +3089,7 @@
               }
             ],
             "url": "{{base_url}}/assessment-items/",
-            "description": "Draft contract operation getAssessmentItems; roles: LECTURER"
+            "description": "Lecturers manage items on assigned offerings. Creation and edits require a draft plan. Item dates must be within the offering period. Online and hybrid items require at least one submission type. In-person items prohibit submissions."
           },
           "event": [
             {
@@ -3039,10 +3120,10 @@
               }
             ],
             "url": "{{base_url}}/assessment-items/",
-            "description": "Draft contract operation postAssessmentItems; roles: LECTURER",
+            "description": "Lecturers manage items on assigned offerings. Creation and edits require a draft plan. Item dates must be within the offering period. Online and hybrid items require at least one submission type. In-person items prohibit submissions.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"category_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"title\": \"example\",\n  \"delivery_mode\": \"ONLINE\",\n  \"raw_max_mark\": \"10.00\",\n  \"allocated_mark\": \"10.00\",\n  \"starts_at\": \"2027-01-01T00:00:00Z\",\n  \"ends_at\": \"2027-01-01T00:00:00Z\"\n}",
+              "raw": "{\n  \"category_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"title\": \"Assignment\",\n  \"description\": \"Synthetic coursework\",\n  \"instructions\": \"Submit a short explanation.\",\n  \"delivery_mode\": \"ONLINE\",\n  \"submission_types\": [\n    \"TEXT\"\n  ],\n  \"allocated_mark\": \"40.0000\",\n  \"raw_max_mark\": \"20.0000\",\n  \"starts_at\": \"2027-06-01T03:00:00Z\",\n  \"ends_at\": \"2027-06-08T03:00:00Z\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3075,7 +3156,7 @@
               }
             ],
             "url": "{{base_url}}/assessment-items/{{resource_id}}/",
-            "description": "Draft contract operation getAssessmentItemsById; roles: LECTURER"
+            "description": "Lecturers manage items on assigned offerings. Creation and edits require a draft plan. Item dates must be within the offering period. Online and hybrid items require at least one submission type. In-person items prohibit submissions."
           },
           "event": [
             {
@@ -3106,10 +3187,10 @@
               }
             ],
             "url": "{{base_url}}/assessment-items/{{resource_id}}/",
-            "description": "Draft contract operation patchAssessmentItemsById; roles: LECTURER",
+            "description": "Lecturers manage items on assigned offerings. Creation and edits require a draft plan. Item dates must be within the offering period. Online and hybrid items require at least one submission type. In-person items prohibit submissions.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"title\": \"Assignment\",\n  \"description\": \"Synthetic coursework\",\n  \"instructions\": \"Submit a short explanation.\",\n  \"delivery_mode\": \"ONLINE\",\n  \"submission_types\": [\n    \"TEXT\"\n  ],\n  \"allocated_mark\": \"40.0000\",\n  \"raw_max_mark\": \"20.0000\",\n  \"starts_at\": \"2027-06-01T03:00:00Z\",\n  \"ends_at\": \"2027-06-08T03:00:00Z\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3142,7 +3223,7 @@
               }
             ],
             "url": "{{base_url}}/assessment-items/{{resource_id}}/publish/",
-            "description": "Draft contract operation postAssessmentItemsByIdPublish; roles: LECTURER"
+            "description": "Publish an item on the active published plan. Its current time determines whether it is scheduled, open or already closed. Expired items cannot publish."
           },
           "event": [
             {
@@ -3169,7 +3250,7 @@
               }
             ],
             "url": "{{base_url}}/assessment-items/{{resource_id}}/close/",
-            "description": "Draft contract operation postAssessmentItemsByIdClose; roles: LECTURER"
+            "description": "Close an open item early. Closing an already closed item is idempotent. A scheduled or draft item cannot be closed."
           },
           "event": [
             {
@@ -3193,10 +3274,14 @@
               {
                 "key": "Accept",
                 "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "\"1\""
               }
             ],
             "url": "{{base_url}}/assessment-items/{{resource_id}}/complete/",
-            "description": "Draft contract operation postAssessmentItemsByIdComplete; roles: LECTURER"
+            "description": "Complete a closed active item after recording a mark status for every roster entry and after all individual deadlines. Completion freezes the submission window."
           },
           "event": [
             {
@@ -3220,10 +3305,14 @@
               {
                 "key": "Accept",
                 "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "\"1\""
               }
             ],
             "url": "{{base_url}}/assessment-items/{{resource_id}}/release-marks/",
-            "description": "Draft contract operation postAssessmentItemsByIdReleaseMarks; roles: LECTURER"
+            "description": "Release a snapshot of current marks and feedback for every roster entry of a completed item. Corrections become visible only on re-release."
           },
           "event": [
             {
@@ -3251,13 +3340,17 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "\"1\""
               }
             ],
             "url": "{{base_url}}/assessment-items/{{resource_id}}/marks/bulk/",
-            "description": "Draft contract operation postAssessmentItemsByIdMarksBulk; roles: LECTURER",
+            "description": "Atomically enter or update current marks for 1 to 100 distinct roster entries of an active published item after its start. Graded marks require nonnegative raw marks within the item maximum. Non-graded statuses require null. Corrections to released values require a reason.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"marks\": [\n    {\n      \"module_enrollment_id\": \"00000000-0000-4000-8000-000000000001\",\n      \"status\": \"GRADED\"\n    }\n  ]\n}",
+              "raw": "{\n  \"marks\": [\n    {\n      \"module_enrollment_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n      \"raw_mark\": \"16.0000\",\n      \"status\": \"GRADED\"\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3290,7 +3383,7 @@
               }
             ],
             "url": "{{base_url}}/assessment-items/{{resource_id}}/attachments/",
-            "description": "Draft contract operation getAssessmentItemsByIdAttachments; roles: LECTURER, STUDENT"
+            "description": "Assigned lecturers attach materials to draft items. An enrolled student sees materials only on active published items. Accepts PDF, JPG and PNG of up to 10 MiB after scanning."
           },
           "event": [
             {
@@ -3317,7 +3410,7 @@
               }
             ],
             "url": "{{base_url}}/assessment-items/{{resource_id}}/attachments/",
-            "description": "Draft contract operation postAssessmentItemsByIdAttachments; roles: LECTURER",
+            "description": "Assigned lecturers attach materials to draft items. An enrolled student sees materials only on active published items. Accepts PDF, JPG and PNG of up to 10 MiB after scanning.",
             "body": {
               "mode": "formdata",
               "formdata": [
@@ -3354,7 +3447,7 @@
               }
             ],
             "url": "{{base_url}}/assessment-items/{{resource_id}}/submissions/",
-            "description": "Draft contract operation getAssessmentItemsByIdSubmissions; roles: LECTURER, STUDENT"
+            "description": "The enrolled student creates the first version for an open online or hybrid item. The assigned lecturer reads submissions, and the student reads their own. Submit between start inclusive and effective deadline exclusive. Multipart repeats links and files by field name. The idempotency UUID is scoped to this submission."
           },
           "event": [
             {
@@ -3378,17 +3471,21 @@
               {
                 "key": "Accept",
                 "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "01234567-89ab-4cde-8fab-0123456789ab"
               }
             ],
             "url": "{{base_url}}/assessment-items/{{resource_id}}/submissions/",
-            "description": "Draft contract operation postAssessmentItemsByIdSubmissions; roles: STUDENT",
+            "description": "The enrolled student creates the first version for an open online or hybrid item. The assigned lecturer reads submissions, and the student reads their own. Submit between start inclusive and effective deadline exclusive. Multipart repeats links and files by field name. The idempotency UUID is scoped to this submission.",
             "body": {
               "mode": "formdata",
               "formdata": [
                 {
-                  "key": "files",
-                  "type": "file",
-                  "src": []
+                  "key": "text",
+                  "value": "Synthetic submission",
+                  "type": "text"
                 }
               ]
             }
@@ -3418,7 +3515,7 @@
               }
             ],
             "url": "{{base_url}}/assessment-items/{{resource_id}}/markbook/",
-            "description": "Draft contract operation getAssessmentItemsByIdMarkbook; roles: LECTURER"
+            "description": "List the assigned offering roster, including unrecorded rows, with current mark drafts and server-calculated contributions. Null contribution means no graded mark."
           },
           "event": [
             {
@@ -3450,7 +3547,7 @@
               }
             ],
             "url": "{{base_url}}/assessment-extensions/",
-            "description": "Draft contract operation getAssessmentExtensions; roles: LECTURER"
+            "description": "Assigned lecturers list or grant extensions to individual offering roster entries for published online or hybrid items. Deadlines must be later than the original deadline, future-dated, and within the academic period."
           },
           "event": [
             {
@@ -3481,10 +3578,10 @@
               }
             ],
             "url": "{{base_url}}/assessment-extensions/",
-            "description": "Draft contract operation postAssessmentExtensions; roles: LECTURER",
+            "description": "Assigned lecturers list or grant extensions to individual offering roster entries for published online or hybrid items. Deadlines must be later than the original deadline, future-dated, and within the academic period.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"assessment_item_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"module_enrollment_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"ends_at\": \"2027-01-01T00:00:00Z\",\n  \"reason\": \"example\"\n}",
+              "raw": "{\n  \"assessment_item_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"module_enrollment_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"ends_at\": \"2027-06-10T03:00:00Z\",\n  \"reason\": \"Approved individual extension\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3517,7 +3614,7 @@
               }
             ],
             "url": "{{base_url}}/assessment-extensions/{{resource_id}}/",
-            "description": "Draft contract operation getAssessmentExtensionsById; roles: LECTURER"
+            "description": "Read or extend the deadline of an existing accommodation. Identity is immutable, and updates cannot shorten an existing deadline or reopen an early-closed or completed item."
           },
           "event": [
             {
@@ -3548,10 +3645,10 @@
               }
             ],
             "url": "{{base_url}}/assessment-extensions/{{resource_id}}/",
-            "description": "Draft contract operation patchAssessmentExtensionsById; roles: LECTURER",
+            "description": "Read or extend the deadline of an existing accommodation. Identity is immutable, and updates cannot shorten an existing deadline or reopen an early-closed or completed item.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"ends_at\": \"2027-06-12T03:00:00Z\",\n  \"reason\": \"Revised accommodation\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3739,10 +3836,14 @@
               {
                 "key": "Accept",
                 "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "\"1\""
               }
             ],
             "url": "{{base_url}}/result-sheets/{{resource_id}}/submit/",
-            "description": "Draft contract operation postResultSheetsByIdSubmit; roles: LECTURER"
+            "description": "Submit completed items with a raw mark present for every roster entry. Store exact weighted evidence and its current display value. Pending non-graded statuses block submission."
           },
           "event": [
             {
@@ -3770,10 +3871,14 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "\"1\""
               }
             ],
             "url": "{{base_url}}/result-sheets/{{resource_id}}/return/",
-            "description": "Draft contract operation postResultSheetsByIdReturn; roles: STUDENT_AFFAIRS",
+            "description": "Return a submitted sheet to the lecturer with a reason, reopening marking for correction and resubmission.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"reason\": \"example\"\n}",
@@ -3806,10 +3911,14 @@
               {
                 "key": "Accept",
                 "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "\"1\""
               }
             ],
             "url": "{{base_url}}/result-sheets/{{resource_id}}/verify/",
-            "description": "Draft contract operation postResultSheetsByIdVerify; roles: STUDENT_AFFAIRS"
+            "description": "Verify the submitted evidence as Student Affairs."
           },
           "event": [
             {
@@ -3833,10 +3942,14 @@
               {
                 "key": "Accept",
                 "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "\"1\""
               }
             ],
             "url": "{{base_url}}/result-sheets/{{resource_id}}/lock/",
-            "description": "Draft contract operation postResultSheetsByIdLock; roles: STUDENT_AFFAIRS"
+            "description": "Lock verified evidence atomically. Official rounding and publication require university approval. Locked evidence is immutable."
           },
           "event": [
             {
@@ -3868,7 +3981,7 @@
               }
             ],
             "url": "{{base_url}}/notifications/{{resource_id}}/read/",
-            "description": "Draft contract operation postNotificationsByIdRead; roles: ADMIN, LECTURER, STUDENT_AFFAIRS, STUDENT"
+            "description": "Mark an owned notification read. Repeated requests succeed."
           },
           "event": [
             {
@@ -3895,7 +4008,7 @@
               }
             ],
             "url": "{{base_url}}/notifications/read-all/",
-            "description": "Draft contract operation postNotificationsReadAll; roles: ADMIN, LECTURER, STUDENT_AFFAIRS, STUDENT"
+            "description": "Mark all currently unread notifications for the user read."
           },
           "event": [
             {
@@ -3922,7 +4035,7 @@
               }
             ],
             "url": "{{base_url}}/notifications/",
-            "description": "Draft contract operation getNotifications; roles: ADMIN, LECTURER, STUDENT_AFFAIRS, STUDENT"
+            "description": "List the user's own in-app notifications, newest first."
           },
           "event": [
             {
@@ -4026,7 +4139,7 @@
               }
             ],
             "url": "{{base_url}}/submissions/{{resource_id}}/",
-            "description": "Draft contract operation getSubmissionsById; roles: LECTURER, STUDENT"
+            "description": "Read the submission summary as its owner or the currently assigned lecturer."
           },
           "event": [
             {
@@ -4053,7 +4166,7 @@
               }
             ],
             "url": "{{base_url}}/submissions/{{resource_id}}/versions/",
-            "description": "Draft contract operation getSubmissionsByIdVersions; roles: LECTURER, STUDENT"
+            "description": "Read immutable versions as the owner or assigned lecturer. Only the owner can append a version while the window is open. The same idempotency UUID and payload returns the original version. The key cannot be reused with different content."
           },
           "event": [
             {
@@ -4077,17 +4190,21 @@
               {
                 "key": "Accept",
                 "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "01234567-89ab-4cde-8fab-0123456789ab"
               }
             ],
             "url": "{{base_url}}/submissions/{{resource_id}}/versions/",
-            "description": "Draft contract operation postSubmissionsByIdVersions; roles: STUDENT",
+            "description": "Read immutable versions as the owner or assigned lecturer. Only the owner can append a version while the window is open. The same idempotency UUID and payload returns the original version. The key cannot be reused with different content.",
             "body": {
               "mode": "formdata",
               "formdata": [
                 {
-                  "key": "files",
-                  "type": "file",
-                  "src": []
+                  "key": "text",
+                  "value": "Synthetic submission",
+                  "type": "text"
                 }
               ]
             }
@@ -4122,7 +4239,7 @@
               }
             ],
             "url": "{{base_url}}/files/{{resource_id}}/download/",
-            "description": "Draft contract operation getFilesByIdDownload; roles: ADMIN, LECTURER, STUDENT_AFFAIRS, STUDENT"
+            "description": "Download a clean file as the assigned lecturer or authorized student. Access inherits the current parent scope, and private downloads are never public or cacheable."
           },
           "event": [
             {
@@ -4154,7 +4271,7 @@
               }
             ],
             "url": "{{base_url}}/assessment-marks/{{resource_id}}/feedback/",
-            "description": "Draft contract operation getAssessmentMarksByIdFeedback; roles: LECTURER, STUDENT"
+            "description": "The assigned lecturer reads or updates current feedback. The student reads the last released feedback on their own mark. Released feedback corrections require a reason and a new release."
           },
           "event": [
             {
@@ -4182,13 +4299,17 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "\"1\""
               }
             ],
             "url": "{{base_url}}/assessment-marks/{{resource_id}}/feedback/",
-            "description": "Draft contract operation postAssessmentMarksByIdFeedback; roles: LECTURER",
+            "description": "The assigned lecturer reads or updates current feedback. The student reads the last released feedback on their own mark. Released feedback corrections require a reason and a new release.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"comment\": \"example\"\n}",
+              "raw": "{\n  \"comment\": \"Explain the final step next time.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4222,13 +4343,17 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "\"1\""
               }
             ],
             "url": "{{base_url}}/assessment-marks/{{resource_id}}/",
-            "description": "Draft contract operation patchAssessmentMarksById; roles: LECTURER",
+            "description": "Replace the status and raw mark of an existing entry. Its roster identity is immutable. Changes to a released value require a reason.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"module_enrollment_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"status\": \"GRADED\"\n}",
+              "raw": "{\n  \"raw_mark\": \"18.0000\",\n  \"status\": \"GRADED\",\n  \"reason\": \"Rechecked the recorded rubric score.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4266,7 +4391,7 @@
               }
             ],
             "url": "{{base_url}}/analytics/module-offerings/{{resource_id}}/",
-            "description": "Draft contract operation getAnalyticsModuleOfferingsById; roles: LECTURER"
+            "description": "Show statistics for one assigned module. Mean and median compare students with released graded marks for every published item in that module."
           },
           "event": [
             {
@@ -4293,7 +4418,7 @@
               }
             ],
             "url": "{{base_url}}/analytics/sections/{{resource_id}}/",
-            "description": "Draft contract operation getAnalyticsSectionsById; roles: STUDENT_AFFAIRS"
+            "description": "Show per-module comparable cohort analytics for one section. Cross-module weighting is pending university policy."
           },
           "event": [
             {
@@ -4325,7 +4450,7 @@
               }
             ],
             "url": "{{base_url}}/dashboard/",
-            "description": "Draft contract operation getDashboard; roles: ADMIN, LECTURER, STUDENT_AFFAIRS, STUDENT"
+            "description": "Read the user's inbox count and role-specific counts of items requiring attention."
           },
           "event": [
             {
@@ -4335,6 +4460,165 @@
                 "exec": [
                   "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
                   "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "curriculum-semester-modules",
+      "item": [
+        {
+          "name": "getCurriculumSemesterModules",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/curriculum-semester-modules/",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "A module can be mapped once per stage. Mapping writes require an editable curriculum version. Administrators and Student Affairs may read."
+          }
+        },
+        {
+          "name": "postCurriculumSemesterModules",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/curriculum-semester-modules/",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Assign an existing module, or create and assign a new module atomically, in the specified draft semester only. Duplicate codes and assignments return 409. A standalone module can only be mapped to its assigned semester number.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"curriculum_semester_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"new_module\": {\n    \"code\": \"CS101\",\n    \"title\": \"Programming Fundamentals\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "getCurriculumSemesterModulesById",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/curriculum-semester-modules/{{resource_id}}/",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "A module can be mapped once per stage. Mapping writes require an editable curriculum version. Administrators and Student Affairs may read."
+          }
+        },
+        {
+          "name": "patchCurriculumSemesterModulesById",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}/curriculum-semester-modules/{{resource_id}}/",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "A module can be mapped once per stage. Mapping writes require an editable curriculum version. Administrators may write. Web clients require CSRF. A standalone module can only be mapped to its assigned semester number.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"module_id\": \"01234567-89ab-4cde-8fab-0123456789ab\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "semester-modules",
+      "item": [
+        {
+          "name": "getSemesterModules",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/semester-modules/",
+            "description": "Administrators and Student Affairs can list standalone modules, ordered by semester and code."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "postSemesterModules",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/semester-modules/",
+            "description": "Administrators and Student Affairs can add a module by code, title, semester number (1–10) and program_name. Semesters 1–2 require CST (common first year). Semesters 3–10 require CS or CT. The code is unique across the module catalog. The module can be offered in a section at that semester. Web clients require CSRF.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"SYN-101\",\n  \"title\": \"Programming Fundamentals\",\n  \"semester\": 1,\n  \"program_name\": \"CST\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
                   "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
                 ]
               }

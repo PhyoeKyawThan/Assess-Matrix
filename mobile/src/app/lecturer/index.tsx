@@ -1,2 +1,5 @@
-import { RoleHome } from "@/features/shell/presentation/role-home";
-export default function Route() { return <RoleHome role="LECTURER" />; }
+import { CatalogScreen } from "@/features/academics/presentation/catalog-screen";
+
+export default function LecturerRoute() {
+  return <CatalogScreen title="Assigned teaching" sections={["module-offerings", "module-enrollments"]} readOnly />;
+}

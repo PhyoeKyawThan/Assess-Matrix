@@ -7,7 +7,8 @@ import {
   type PropsWithChildren,
 } from "react";
 
-import type { TokenPair } from "@/shared/storage/token-storage";
+import { unregisterPush } from "@/features/notifications/data/native-device";
+import { readTokens } from "@/shared/storage/token-storage";
 
 import { restoreSession, signIn, signOut } from "../data/auth-api";
 import type { User } from "../domain/types";
@@ -23,14 +24,12 @@ const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: PropsWithChildren) {
   const [user, setUser] = useState<User | null>(null);
-  const [tokens, setTokens] = useState<TokenPair | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     restoreSession()
       .then((session) => {
         setUser(session.user);
-        setTokens(session.tokens);
       })
       .catch(() => undefined)
       .finally(() => setLoading(false));
@@ -43,15 +42,17 @@ export function AuthProvider({ children }: PropsWithChildren) {
       async login(username, password) {
         const session = await signIn(username, password);
         setUser(session.user);
-        setTokens(session.tokens);
       },
       async logout() {
-        await signOut(tokens);
-        setUser(null);
-        setTokens(null);
+        await unregisterPush().catch(() => undefined);
+        try {
+          await signOut(await readTokens());
+        } finally {
+          setUser(null);
+        }
       },
     }),
-    [loading, tokens, user],
+    [loading, user],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
