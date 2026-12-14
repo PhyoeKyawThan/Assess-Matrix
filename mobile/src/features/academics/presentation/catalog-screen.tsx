@@ -327,7 +327,7 @@ function CatalogEditor({ resource, item, palette, close, saved }: {
   );
 }
 
-function ImportEditor({ palette, close, saved }: { palette: Palette; close: () => void; saved: () => void }) {
+export function ImportEditor({ palette, close, saved }: { palette: Palette; close: () => void; saved: () => void }) {
   const [text, setText] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);

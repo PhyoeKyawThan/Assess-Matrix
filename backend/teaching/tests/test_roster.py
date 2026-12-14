@@ -223,14 +223,26 @@ def test_term_review_saves_repeat_without_enrollment_and_rolls_back_invalid_batc
         affairs.post(path, {**params, "choices": [repeat, nonexistent]}, format="json").status_code
         == 400
     )
-    before = affairs.get(path, params).json()
+    before = affairs.get(path, {**params, "search": "TERM-REVIEW", "status": "UNREVIEWED"}).json()
+    assert before["count"] == 1
+    assert affairs.get(path, {**params, "search": "wrong"}).json()["count"] == 0
+    enrollments = affairs.get(
+        "/api/v1/semester-enrollments/",
+        {
+            "search": "syn-term-01",
+            "academic_period_id": source["id"],
+        },
+    ).json()
+    validate_response("/semester-enrollments/", enrollments)
+    assert enrollments["results"][0]["username"] == student.username
     validate_response("/term-preparation/", before)
     assert before["results"][0]["saved_outcome"] is None
     response = affairs.post(path, {**params, "choices": [repeat]}, format="json")
     assert response.status_code == 200
     validate_response("/term-preparation/", response.json(), "post")
     assert response.json()["results"] == [{**repeat, "enrollment_id": None}]
-    saved = affairs.get(path, params).json()["results"][0]
+    assert affairs.get(path, {**params, "status": "UNREVIEWED"}).json()["count"] == 0
+    saved = affairs.get(path, {**params, "status": "REPEAT"}).json()["results"][0]
     assert saved["saved_outcome"] == "REPEAT"
     assert saved["target_enrollment_id"] is None
     assert saved["repeat_sections"] == []

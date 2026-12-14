@@ -15,9 +15,16 @@ from common.api import StateConflict, StrictRequestSerializer
 
 from .models import SemesterEnrollment, TermPlacementReview
 from .services import apply_progression, place_student, promotion_program_matches
-from .views import StudentAffairsScope
+from .views import EnrollmentSearch, StudentAffairsScope, search_placements
 
 Outcome = TermPlacementReview.Outcome
+
+
+class TermReviewFilters(EnrollmentSearch):
+    status = serializers.ChoiceField(
+        choices=["APPROVED", "UNREVIEWED", Outcome.PENDING, Outcome.REPEAT, "ENROLLED"],
+        required=False,
+    )
 
 
 class TermPeriods(StrictRequestSerializer):
@@ -82,6 +89,27 @@ def term_candidates(source: AcademicPeriod, target: AcademicPeriod) -> QuerySet[
         )
         .order_by("student__username", "pk")
     )
+
+
+def filter_candidates(
+    rows: QuerySet[SemesterEnrollment], target: AcademicPeriod, status: str
+) -> QuerySet[SemesterEnrollment]:
+    if not status:
+        return rows
+    enrolled = Exists(
+        SemesterEnrollment.objects.filter(academic_period=target, student_id=OuterRef("student_id"))
+    )
+    if status == "ENROLLED":
+        return rows.filter(enrolled)
+    rows = rows.filter(~enrolled)
+    reviews = TermPlacementReview.objects.filter(target_period=target, source_id=OuterRef("pk"))
+    if status == "APPROVED":
+        return rows.filter(
+            progressiondecision__eligible=True, progressiondecision__applied_enrollment__isnull=True
+        )
+    if status == "UNREVIEWED":
+        return rows.filter(~Exists(reviews))
+    return rows.filter(Exists(reviews.filter(outcome=status)))
 
 
 def term_sections(target: AcademicPeriod) -> list[Section]:
@@ -253,7 +281,14 @@ class TermPreparation(StudentAffairsScope[SemesterEnrollment]):
         )
         params.is_valid(raise_exception=True)
         source, target = (params.validated_data[key] for key in ("source_period", "target_period"))
-        page = self.paginate_queryset(term_candidates(source, target))
+        filters = TermReviewFilters(data=request.query_params)
+        filters.is_valid(raise_exception=True)
+        candidates = search_placements(
+            term_candidates(source, target), filters.validated_data.get("search", "")
+        )
+        page = self.paginate_queryset(
+            filter_candidates(candidates, target, filters.validated_data.get("status", ""))
+        )
         if page is None:
             raise RuntimeError("Term preparation requires pagination.")
         sections = term_sections(target)

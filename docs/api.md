@@ -119,3 +119,9 @@ offerings and new offerings inherit that lecturer. Changes preserve manual
 offering assignments, ended terms, and offerings with an assessment plan or
 result sheet. Changing a lecturer in Teaching creates an offering-specific
 assignment. Lecturer access continues to be scoped to assigned offerings.
+
+OpenAPI 0.25.0 adds term and text filters to the enrollment directory and
+returns student, curriculum, and section labels on the list. The term
+preparation preview supports student search and saved-review filters. Filters
+apply server-side before pagination. Enrollment and promotion still use the
+existing placement and confirmation endpoints.
