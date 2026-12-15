@@ -102,6 +102,15 @@ downloads against local Django, SQLite, and ClamAV 1.4.7 with signature database
   creating a file or version. Retrying after restoring the socket saved the
   next version.
 
+## Lecturer web workspaces
+
+**Assessments** provides searchable plan, category, item, and extension lists
+with module offering filters. Open a published item to review submissions or
+jump to its roster. **Markbook** provides separate controls for grades,
+feedback, completion, and release. Its **Result sheets** view still submits
+module evidence to Student Affairs. The web screens use the existing assessment
+and marking endpoints.
+
 ## Next phases
 
 1. **S11 local acceptance and hardening.** Verify native Android navigation and

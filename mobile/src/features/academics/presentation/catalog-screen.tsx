@@ -1,5 +1,5 @@
 import { Picker } from "@react-native-picker/picker";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Platform, Pressable, Text, TextInput, useColorScheme, View } from "react-native";
 
 import { DatePickerField } from "@/shared/components/date-picker-field";
@@ -163,8 +163,14 @@ function StudentPicker({ onChange, palette, disabled }: {
 const isStudentPicker = (resource: CatalogResource, field: string) =>
   Platform.OS === "web" && resource === "semester-enrollments" && field === "student_id";
 
-function CatalogEditor({ resource, item, palette, close, saved }: {
+export function CatalogEditor({ resource, item, palette, close, saved, web }: {
   resource: CatalogResource; item: CatalogRow | null; palette: Palette; close: () => void; saved: () => void;
+  web?: {
+    heading: string;
+    options: Partial<Record<CatalogResource, { id: string; label: string }[]>>;
+    readOnly?: boolean;
+    publishBlocked?: boolean;
+  };
 }) {
   const isApply = item !== null && resource === "progression-decisions" && item.eligible;
   const assessment = resource === "assessment-plans" || resource === "assessment-items" ? resource : undefined;
@@ -173,7 +179,7 @@ function CatalogEditor({ resource, item, palette, close, saved }: {
       assessment === "assessment-plans" && item.state === "PUBLISHED" ? "revise" :
         assessment === "assessment-items" && item.state === "OPEN" ? "close" : undefined
   ) : undefined;
-  const readOnlyItem = assessment && item && item.state !== "DRAFT";
+  const readOnlyItem = web?.readOnly || (assessment && item && item.state !== "DRAFT");
   const formFields = isApply ? [
     { key: "target_period_id", label: "Target period", related: "academic-periods" },
     { key: "target_stage_id", label: "Target stage", related: "curriculum-semesters" },
@@ -188,6 +194,8 @@ function CatalogEditor({ resource, item, palette, close, saved }: {
   const [confirmFreeze, setConfirmFreeze] = useState(false);
   const [confirmAction, setConfirmAction] = useState(false);
   const [reason, setReason] = useState("");
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
   async function runAction() {
     if (!action || !assessment || !item) return;
     setBusy(true);
@@ -230,82 +238,122 @@ function CatalogEditor({ resource, item, palette, close, saved }: {
       setBusy(false);
     }
   }
-  return (
-    <View style={{ gap: spacing.md, padding: spacing.lg, borderWidth: 1, borderColor: palette.border }}>
-      <Text accessibilityRole="header" style={{ color: palette.text, fontWeight: "700" }}>
-        {item ? label(resource, item) : resource === "semester-modules" ? "New module" : `New entry · ${catalog[resource].label}`}
-      </Text>
-      {formFields.map((field) => {
-        const value = values[field.key] ?? "";
-        const kind = "kind" in field ? field.kind : undefined;
-        const studentPicker = isStudentPicker(resource, field.key);
-        const related = "related" in field ? field.related : undefined;
-        const sectionScope = resource === "semester-enrollments" && field.key === "section_id"
-          ? { period: values.academic_period_id, stage: values.curriculum_semester_id }
-          : isApply && field.key === "target_section_id"
-            ? { period: values.target_period_id, stage: values.target_stage_id }
-            : undefined;
-        const choices = resource === "semester-modules" && field.key === "program_name"
-          ? moduleProgramsForSemester(Number(values.semester))
-          : "choices" in field ? field.choices : undefined;
-        const multiple = "multiple" in field && field.multiple;
-        const selected = multiple ? value.split(",").filter(Boolean) : [value];
-        const onChange = (next: string) => setValues((previous) => {
-          const updated = { ...previous, [field.key]: next };
-          if (resource === "semester-enrollments" &&
-            (field.key === "academic_period_id" || field.key === "curriculum_semester_id") &&
-            previous[field.key] !== next) updated.section_id = "";
-          if (isApply && (field.key === "target_period_id" || field.key === "target_stage_id") &&
-            previous[field.key] !== next) updated.target_section_id = "";
-          if (resource === "semester-modules" && field.key === "semester" &&
-            !moduleProgramsForSemester(Number(next)).some((program) => program === previous.program_name)) {
-            updated.program_name = "";
-          }
-          return updated;
-        });
-        return (
-          <View key={field.key} style={{ gap: spacing.xs }}>
-            <Text style={{ color: palette.text }}>{studentPicker ? "Student" : field.label}{kind === "datetime" ? " (Myanmar time)" : ""}</Text>
-            {studentPicker ? <StudentPicker palette={palette} onChange={onChange} disabled={busy} />
-              : related ? <RelatedField key={related} resource={related} value={value} onChange={onChange}
-                palette={palette} sectionScope={sectionScope} />
-              : kind === "select" && choices ? (
-                <Picker accessibilityLabel={field.label} prompt={field.label} mode="dropdown" enabled={!busy && choices.length > 0}
-                  selectedValue={value} onValueChange={onChange} dropdownIconColor={palette.text}
-                  style={{ minHeight: 44, width: "100%", color: palette.text, backgroundColor: palette.surface }}>
-                  <Picker.Item label={choices.length ? "Select program" : "Select a semester first"} value="" enabled={false} />
-                  {choices.map((choice) => (
-                    <Picker.Item key={choice} value={choice}
-                      label={choice === "CST" ? "CST — common first year" : choice} />
-                  ))}
-                </Picker>
-              ) : choices ? (
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-                {choices.map((choice) => <Button key={choice} palette={palette}
-                  text={field.key === "semester" ? `Semester ${choice}` : choice.replaceAll("_", " ")}
-                  selected={selected.includes(choice)} onPress={() => onChange(multiple
-                    ? (selected.includes(choice) ? selected.filter((entry) => entry !== choice) : [...selected, choice]).join(",")
-                    : choice)} />)}
-              </View>
-            ) : kind === "boolean" ? (
-              <View style={{ flexDirection: "row", gap: spacing.sm }}>
-                <Button palette={palette} text="Eligible" selected={value === "true"} onPress={() => onChange("true")} />
-                <Button palette={palette} text="Ineligible" selected={value === "false"} onPress={() => onChange("false")} />
-              </View>
-            ) : kind === "date" || kind === "datetime" ? (
-              <DatePickerField label={kind === "datetime" ? `${field.label} (Myanmar time)` : field.label}
-                value={value} onChange={onChange} kind={kind} palette={palette} disabled={busy} />
-            ) : (
-              <TextInput accessibilityLabel={field.label} value={value} onChangeText={onChange}
-                multiline={field.key === "instructions"}
-                keyboardType={kind === "integer" ? "number-pad" : "default"}
-                placeholderTextColor={palette.muted}
-                style={{ minHeight: 44, borderWidth: 1, borderColor: palette.border, padding: spacing.sm, color: palette.text }} />
-            )}
+  const fields = formFields.map((field) => {
+    const value = values[field.key] ?? "";
+    const kind = "kind" in field ? field.kind : undefined;
+    const studentPicker = isStudentPicker(resource, field.key);
+    const related = "related" in field ? field.related : undefined;
+    const sectionScope = resource === "semester-enrollments" && field.key === "section_id"
+      ? { period: values.academic_period_id, stage: values.curriculum_semester_id }
+      : isApply && field.key === "target_section_id"
+        ? { period: values.target_period_id, stage: values.target_stage_id }
+        : undefined;
+    const choices = resource === "semester-modules" && field.key === "program_name"
+      ? moduleProgramsForSemester(Number(values.semester))
+      : "choices" in field ? field.choices : undefined;
+    const webOptions = related && web?.options[related];
+    const multiple = "multiple" in field && field.multiple;
+    const selected = multiple ? value.split(",").filter(Boolean) : [value];
+    const onChange = (next: string) => setValues((previous) => {
+      const updated = { ...previous, [field.key]: next };
+      if (resource === "semester-enrollments" &&
+        (field.key === "academic_period_id" || field.key === "curriculum_semester_id") &&
+        previous[field.key] !== next) updated.section_id = "";
+      if (isApply && (field.key === "target_period_id" || field.key === "target_stage_id") &&
+        previous[field.key] !== next) updated.target_section_id = "";
+      if (resource === "semester-modules" && field.key === "semester" &&
+        !moduleProgramsForSemester(Number(next)).some((program) => program === previous.program_name)) {
+        updated.program_name = "";
+      }
+      return updated;
+    });
+    if (web && (webOptions || !related)) {
+      const id = `assessment-editor-${field.key}`;
+      if (choices && multiple) return <fieldset key={field.key} className="am-assessment-options">
+        <legend>{field.label}</legend>
+        <div className="am-actions">{choices.map((choice) => <label key={choice}>
+          <input type="checkbox" checked={selected.includes(choice)} disabled={busy}
+            onChange={(event) => onChange((event.target.checked
+              ? [...selected, choice] : selected.filter((entry) => entry !== choice)).join(","))} />
+          {choice.charAt(0) + choice.slice(1).toLowerCase()}
+        </label>)}</div>
+      </fieldset>;
+      const options = webOptions ?? choices?.map((choice) => ({ id: choice, label: choice.replaceAll("_", " ") }));
+      const caption = kind === "datetime" ? `${field.label} (Myanmar time)` : field.label;
+      return <div key={field.key} className="am-field">
+        <label htmlFor={id}>{caption}</label>
+        {options ? <select id={id} value={value} disabled={busy} onChange={(event) => onChange(event.target.value)}>
+          <option value="">{options.length ? `Select ${field.label.toLowerCase()}` : "No eligible records"}</option>
+          {options.map((row) => <option key={row.id} value={row.id}>{row.label}</option>)}
+        </select> : kind === "datetime" ? <DatePickerField id={id} label={caption} value={value}
+          onChange={onChange} kind={kind} palette={palette} disabled={busy} />
+          : ["description", "instructions"].includes(field.key)
+            ? <textarea id={id} value={value} rows={3} disabled={busy} onChange={(event) => onChange(event.target.value)} />
+            : <input id={id} value={value} disabled={busy} onChange={(event) => onChange(event.target.value)} />}
+      </div>;
+    }
+    return (
+      <View key={field.key} style={{ gap: spacing.xs }}>
+        <Text style={{ color: palette.text }}>{studentPicker ? "Student" : field.label}{kind === "datetime" ? " (Myanmar time)" : ""}</Text>
+        {studentPicker ? <StudentPicker palette={palette} onChange={onChange} disabled={busy} />
+          : related ? <RelatedField key={related} resource={related} value={value} onChange={onChange}
+            palette={palette} sectionScope={sectionScope} />
+          : kind === "select" && choices ? (
+            <Picker accessibilityLabel={field.label} prompt={field.label} mode="dropdown" enabled={!busy && choices.length > 0}
+              selectedValue={value} onValueChange={onChange} dropdownIconColor={palette.text}
+              style={{ minHeight: 44, width: "100%", color: palette.text, backgroundColor: palette.surface }}>
+              <Picker.Item label={choices.length ? "Select program" : "Select a semester first"} value="" enabled={false} />
+              {choices.map((choice) => (
+                <Picker.Item key={choice} value={choice}
+                  label={choice === "CST" ? "CST — common first year" : choice} />
+              ))}
+            </Picker>
+          ) : choices ? (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+            {choices.map((choice) => <Button key={choice} palette={palette}
+              text={field.key === "semester" ? `Semester ${choice}` : choice.replaceAll("_", " ")}
+              selected={selected.includes(choice)} onPress={() => onChange(multiple
+                ? (selected.includes(choice) ? selected.filter((entry) => entry !== choice) : [...selected, choice]).join(",")
+                : choice)} />)}
           </View>
-        );
-      })}
+        ) : kind === "boolean" ? (
+          <View style={{ flexDirection: "row", gap: spacing.sm }}>
+            <Button palette={palette} text="Eligible" selected={value === "true"} onPress={() => onChange("true")} />
+            <Button palette={palette} text="Ineligible" selected={value === "false"} onPress={() => onChange("false")} />
+          </View>
+        ) : kind === "date" || kind === "datetime" ? (
+          <DatePickerField label={kind === "datetime" ? `${field.label} (Myanmar time)` : field.label}
+            value={value} onChange={onChange} kind={kind} palette={palette} disabled={busy} />
+        ) : (
+          <TextInput accessibilityLabel={field.label} value={value} onChangeText={onChange}
+            multiline={field.key === "instructions"}
+            keyboardType={kind === "integer" ? "number-pad" : "default"}
+            placeholderTextColor={palette.muted}
+            style={{ minHeight: 44, borderWidth: 1, borderColor: palette.border, padding: spacing.sm, color: palette.text }} />
+        )}
+      </View>
+    );
+  });
+  function editorAction(text: string, run: () => void, disabled: boolean, primary = false) {
+    return web ? <button type="button" className={primary ? "am-button am-primary" : "am-button"}
+      disabled={disabled} onClick={run}>{text}</button>
+      : <Button palette={palette} text={text} disabled={disabled} onPress={run} />;
+  }
+
+  return (
+    <View style={{ gap: spacing.md, padding: web ? 0 : spacing.lg, borderWidth: web ? 0 : 1, borderColor: palette.border }}>
+      {web ? <h2 ref={heading} tabIndex={-1}>{web.heading}</h2> : (
+        <Text accessibilityRole="header" style={{ color: palette.text, fontWeight: "700" }}>
+          {item ? label(resource, item) : resource === "semester-modules" ? "New module" : `New entry · ${catalog[resource].label}`}
+        </Text>
+      )}
+      {web && fields.length > 0 ? <div className="am-form-grid am-assessment-fields">{fields}</div> : fields}
       {error.length > 0 && <Text accessibilityRole="alert" style={{ color: palette.error }}>{error}</Text>}
+      {web?.publishBlocked && <p className="am-meta">Publish the assessment plan before publishing this item.</p>}
+      {web && confirmAction && action === "publish" && <p className="am-message">
+        {resource === "assessment-plans" ? "Publishing freezes the allocation and plan structure." : "Students can see the assessment after publication."}
+      </p>}
+      {web && confirmAction && action === "close" && <p className="am-message">Closing early ends student submissions for this item.</p>}
       {confirmAction && action === "revise" && (
         <TextInput accessibilityLabel="Reason for revision" value={reason} onChangeText={setReason} maxLength={500}
           placeholder="Reason for revision" placeholderTextColor={palette.muted}
@@ -313,15 +361,16 @@ function CatalogEditor({ resource, item, palette, close, saved }: {
       )}
       {confirmFreeze && <Text style={{ color: palette.text }}>Freezing preserves all stages and module mappings. Future changes require a new version.</Text>}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-        {formFields.length > 0 && <Button palette={palette} text={isApply ? "Apply external decision" : "Save"} disabled={busy} onPress={() => void submit(false)} />}
-        {action && <Button palette={palette} text={confirmAction ? `Confirm ${action}` : { publish: "Publish", revise: "Create revision", close: "Close item early" }[action]}
-          disabled={busy || (confirmAction && action === "revise" && !reason.trim())}
-          onPress={() => confirmAction ? void runAction() : setConfirmAction(true)} />}
+        {formFields.length > 0 && editorAction(isApply ? "Apply external decision" : "Save", () => void submit(false), busy, true)}
+        {action && editorAction(confirmAction ? `Confirm ${action}` : { publish: "Publish", revise: "Create revision", close: "Close item early" }[action],
+          () => confirmAction ? void runAction() : setConfirmAction(true),
+          busy || !!web?.publishBlocked || (confirmAction && action === "revise" && !reason.trim()), confirmAction)}
+        {web && confirmAction && editorAction("Cancel action", () => setConfirmAction(false), busy)}
         {item && resource === "curricula" && !item.is_frozen && (
           <Button palette={palette} text={confirmFreeze ? "Confirm freeze" : "Freeze version"} disabled={busy}
             onPress={() => confirmFreeze ? void submit(true) : setConfirmFreeze(true)} />
         )}
-        <Button palette={palette} text="Close" disabled={busy} onPress={close} />
+        {editorAction("Close", close, busy)}
       </View>
     </View>
   );
