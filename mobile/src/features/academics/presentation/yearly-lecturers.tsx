@@ -1,27 +1,33 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { authenticatedFetch } from "@/features/auth/data/authenticated-fetch";
 import { listUsers } from "@/features/users/data/users-api";
 import { readJson } from "@/shared/api/client";
-import type { AcademicYearsRecord, AdminUser, YearLecturerModule, YearLecturerPage,
-  YearLecturerReceipt } from "@/shared/api/generated";
+import type {
+  AcademicYearsRecord, AdminUser, CurriculumSemestersRecord, YearLecturerModule, YearLecturerPage, YearLecturerReceipt,
+} from "@/shared/api/generated";
 
 import { listChoices, saveCatalog } from "../data/catalog-api";
+import { Pager, Steps, problem } from "./web-placement";
 
-const message = (error: unknown) => error instanceof Error ? error.message : "The request failed.";
-const count = (amount: number) => `${amount} offering${amount === 1 ? "" : "s"}`;
+const count = (amount: number, word: string) => `${amount} ${word}${amount === 1 ? "" : "s"}`;
+const steps = ["Choose lecturer", "Review and save"] as const;
+const emptyFilters = { search: "", semester: "" };
 
 function NewYear({ onCreated, onCancel }: {
   onCreated: (year: AcademicYearsRecord) => void; onCancel: () => void;
 }) {
+  const heading = useRef<HTMLHeadingElement>(null);
   const [name, setName] = useState("");
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  useEffect(() => heading.current?.focus(), []);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (busy || !name.trim()) return;
     setBusy(true);
     setError("");
     try {
@@ -29,132 +35,164 @@ function NewYear({ onCreated, onCancel }: {
         name: name.trim(), starts_on: start, ends_on: end,
       }));
     } catch (caught) {
-      setError(message(caught));
+      setError(problem(caught));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <form onSubmit={(event) => void submit(event)} className="year-lecturer-card">
-      <h3>New academic year</h3>
-      <div className="year-lecturer-controls">
-        <div><label htmlFor="yearly-name">Academic year name</label>
+    <form onSubmit={(event) => void submit(event)} className="am-panel" aria-labelledby="yearly-new">
+      <h2 id="yearly-new" ref={heading} tabIndex={-1}>New academic year</h2>
+      {error && <p role="alert" className="am-message am-error">{error}</p>}
+      <div className="am-form-grid">
+        <div className="am-field"><label htmlFor="yearly-name">Academic year name</label>
           <input id="yearly-name" maxLength={150} required value={name} onChange={(e) => setName(e.target.value)} /></div>
-        <div><label htmlFor="yearly-start">Start date</label>
+        <div className="am-field"><label htmlFor="yearly-start">Start date</label>
           <input id="yearly-start" type="date" required value={start} onChange={(e) => setStart(e.target.value)} /></div>
-        <div><label htmlFor="yearly-end">End date</label>
+        <div className="am-field"><label htmlFor="yearly-end">End date</label>
           <input id="yearly-end" type="date" required min={start} value={end} onChange={(e) => setEnd(e.target.value)} /></div>
-        <button type="submit" disabled={busy || !name.trim()}>Create academic year</button>
-        <button type="button" onClick={onCancel} disabled={busy}>Cancel</button>
       </div>
-      {error && <p role="alert">{error}</p>}
+      <div className="am-actions">
+        <button className="am-button am-primary" type="submit" disabled={busy || !name.trim()}>Create academic year</button>
+        <button className="am-button" type="button" onClick={onCancel} disabled={busy}>Cancel</button>
+      </div>
     </form>
   );
 }
 
 function LecturerEditor({ year, module, onSaved, onCancel }: {
-  year: string; module: YearLecturerModule; onSaved: (receipt: YearLecturerReceipt) => void; onCancel: () => void;
+  year: AcademicYearsRecord; module: YearLecturerModule;
+  onSaved: (receipt: YearLecturerReceipt) => void; onCancel: () => void;
 }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [step, setStep] = useState(1);
   const [input, setInput] = useState("");
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState({ search: "" });
   const [lecturers, setLecturers] = useState<AdminUser[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [selection, setSelection] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const lecturer = lecturers.find(({ id }) => id === selection);
 
+  useEffect(() => heading.current?.focus(), [step]);
   useEffect(() => {
     let active = true;
-    void listUsers({ search: query, role: "LECTURER", status: "true" }, 1).then((result) => {
+    void listUsers({ search: query.search, role: "LECTURER", status: "true" }, 1).then((result) => {
       if (active) {
         setLecturers(result.results);
         setHasMore(!!result.next);
       }
-    }).catch((caught: unknown) => { if (active) setError(message(caught)); })
+    }).catch((caught: unknown) => { if (active) setError(problem(caught)); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [query]);
 
   async function save() {
-    if (!selection || saving) return;
+    if (!lecturer || saving) return;
     setSaving(true);
     setError("");
     try {
-      const response = await authenticatedFetch(`/academic-years/${year}/module-lecturers/`, {
-        method: "POST", body: JSON.stringify({ module_id: module.module_id, lecturer_id: selection }),
+      const response = await authenticatedFetch(`/academic-years/${year.id}/module-lecturers/`, {
+        method: "POST", body: JSON.stringify({ module_id: module.module_id, lecturer_id: lecturer.id }),
       });
       onSaved(await readJson<YearLecturerReceipt>(response, "lecturer_id"));
     } catch (caught) {
-      setError(message(caught));
+      setError(problem(caught));
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <section className="year-lecturer-card" aria-label="Lecturer assignment editor">
-      <h3>{module.code} · {module.title}</h3>
-      <form className="year-lecturer-controls" onSubmit={(event) => {
-        event.preventDefault();
-        if (input.trim() === query) return;
-        setLoading(true);
-        setSelection("");
-        setError("");
-        setQuery(input.trim());
-      }}>
-        <div><label htmlFor="yearly-lecturer-search">Lecturer username or email</label>
-          <input id="yearly-lecturer-search" value={input} maxLength={254} onChange={(e) => setInput(e.target.value)} /></div>
-        <button type="submit" disabled={loading || saving}>Find lecturers</button>
-      </form>
-      {loading ? <p role="status">Loading lecturers…</p> : lecturers.length > 0 ? (
-        <div className="year-lecturer-controls">
-          <div><label htmlFor="yearly-lecturer">Active lecturer</label>
-            <select id="yearly-lecturer" value={selection} disabled={saving} onChange={(e) => setSelection(e.target.value)}>
+    <section className="am-panel" aria-labelledby="yearly-editor-heading">
+      <h2 id="yearly-editor-heading" ref={heading} tabIndex={-1}>{steps[step - 1]}</h2>
+      <p className="am-meta">{module.code} · {module.title} · {year.name}</p>
+      <Steps labels={steps} current={step} />
+      {error && <p role="alert" className="am-message am-error">{error}</p>}
+      {step === 1 ? <>
+        <form className="am-form-grid" onSubmit={(event) => {
+          event.preventDefault();
+          setLoading(true);
+          setLecturers([]);
+          setSelection("");
+          setError("");
+          setQuery({ search: input.trim() });
+        }}>
+          <div className="am-field"><label htmlFor="yearly-lecturer-search">Lecturer username or email</label>
+            <input id="yearly-lecturer-search" type="search" value={input} maxLength={254} onChange={(e) => setInput(e.target.value)} /></div>
+          <div><button className="am-button" type="submit" disabled={loading}>Find lecturers</button></div>
+        </form>
+        {loading ? <p role="status">Loading lecturers…</p> : lecturers.length > 0 ? (
+          <div className="am-field"><label htmlFor="yearly-lecturer">Active lecturer</label>
+            <select id="yearly-lecturer" value={selection} onChange={(e) => setSelection(e.target.value)}>
               <option value="">Select lecturer</option>
-              {lecturers.map((lecturer) => <option key={lecturer.id} value={lecturer.id}>{lecturer.username}</option>)}
+              {lecturers.map((row) => <option key={row.id} value={row.id}>{row.username}</option>)}
             </select></div>
-          <button type="button" disabled={!selection || saving} onClick={() => void save()}>Save assignment</button>
+        ) : !error && <p>No active lecturers match.</p>}
+        {hasMore && !loading && !error && <p className="am-meta">Search by username or email to narrow the list.</p>}
+        <div className="am-actions">
+          <button className="am-button am-primary" type="button" disabled={!lecturer} onClick={() => setStep(2)}>Review assignment</button>
+          <button className="am-button" type="button" onClick={onCancel}>Cancel</button>
         </div>
-      ) : <p>No active lecturers match.</p>}
-      {hasMore && !loading && <p>Search by username or email to narrow the list.</p>}
-      {error && <p role="alert">{error}</p>}
-      <button type="button" onClick={onCancel} disabled={saving}>Close assignment editor</button>
+      </> : <>
+        <dl className="am-review-list">
+          <div><dt>Academic year</dt><dd>{year.name}</dd></div>
+          <div><dt>Module</dt><dd>{module.code} · {module.title}</dd></div>
+          <div><dt>Current default</dt><dd>{module.lecturer_label ?? "Unassigned"}</dd></div>
+          <div><dt>New default</dt><dd>{lecturer?.username}</dd></div>
+        </dl>
+        <p>Eligible offerings for this module inherit the new default. Manual assignments, ended terms, and offerings with assessment plans or result sheets retain their staffing.</p>
+        <div className="am-actions">
+          <button className="am-button" type="button" disabled={saving} onClick={() => { setError(""); setStep(1); }}>Back to lecturer</button>
+          <button className="am-button am-primary" type="button" disabled={saving} onClick={() => void save()}>
+            {saving ? "Saving…" : "Save assignment"}
+          </button>
+        </div>
+      </>}
     </section>
   );
 }
 
 export function YearlyLecturers() {
   const [years, setYears] = useState<AcademicYearsRecord[]>();
+  const [semesters, setSemesters] = useState<CurriculumSemestersRecord[]>();
   const [year, setYear] = useState("");
   const [creating, setCreating] = useState(false);
-  const [input, setInput] = useState("");
-  const [query, setQuery] = useState("");
+  const [filters, setFilters] = useState(emptyFilters);
+  const [applied, setApplied] = useState(emptyFilters);
   const [page, setPage] = useState(1);
   const [modules, setModules] = useState<YearLecturerPage>();
   const [editing, setEditing] = useState<YearLecturerModule>();
+  const [optionsError, setOptionsError] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const returnFocus = useRef("");
+  const selectedYear = years?.find(({ id }) => id === year);
 
   useEffect(() => {
     let active = true;
+    const fail = (caught: unknown) => { if (active) setOptionsError(problem(caught)); };
     void listChoices<AcademicYearsRecord>("academic-years")
-      .then((rows) => { if (active) setYears(rows); })
-      .catch((caught: unknown) => { if (active) setError(message(caught)); });
+      .then((rows) => { if (active) setYears(rows); }).catch(fail);
+    void listChoices<CurriculumSemestersRecord>("curriculum-semesters")
+      .then((rows) => { if (active) setSemesters(rows); }).catch(fail);
     return () => { active = false; };
   }, []);
 
   useEffect(() => {
     if (!year) return;
     let active = true;
-    const params = new URLSearchParams({ search: query, page: String(page) });
+    const params = new URLSearchParams({ search: applied.search.trim(), page: String(page) });
+    if (applied.semester) params.set("curriculum_semester_id", applied.semester);
     void authenticatedFetch(`/academic-years/${year}/module-lecturers/?${params}`)
       .then(readJson<YearLecturerPage>)
       .then((rows) => { if (active) setModules(rows); })
-      .catch((caught: unknown) => { if (active) setError(message(caught)); });
+      .catch((caught: unknown) => { if (active) setError(problem(caught)); });
     return () => { active = false; };
-  }, [year, query, page]);
+  }, [year, applied, page]);
 
   function selectYear(id: string) {
     setYear(id);
@@ -164,90 +202,107 @@ export function YearlyLecturers() {
     setError("");
   }
 
+  function apply(next: typeof emptyFilters) {
+    setPage(1);
+    setModules(undefined);
+    setError("");
+    setNotice("");
+    setApplied({ ...next });
+  }
+
+  function restoreFocus() {
+    requestAnimationFrame(() => document.getElementById(returnFocus.current)?.focus());
+  }
+
+  if (creating) return <NewYear onCancel={() => { setCreating(false); restoreFocus(); }} onCreated={(item) => {
+    setYears((rows) => [item, ...(rows ?? [])]);
+    setCreating(false);
+    selectYear(item.id);
+    setNotice(`Created ${item.name}.`);
+    restoreFocus();
+  }} />;
+
+  function closeEditor() {
+    setEditing(undefined);
+    restoreFocus();
+  }
+
+  if (editing && selectedYear) return <LecturerEditor year={selectedYear} module={editing} onCancel={closeEditor}
+    onSaved={(receipt) => {
+      setModules((current) => current && ({
+        ...current, results: current.results.map((row) => row.module_id === receipt.module_id
+          ? { ...row, lecturer_id: receipt.lecturer_id, lecturer_label: receipt.lecturer_label } : row),
+      }));
+      closeEditor();
+      setNotice(`${editing.code} assigned to ${receipt.lecturer_label}. ${count(receipt.updated_offerings, "offering")} updated. ${count(receipt.preserved_offerings, "offering")} kept their existing staffing.`);
+    }} />;
+
   return (
-    <div className="year-lecturer">
-      <style>{styles}</style>
-      <h2>Yearly lecturer assignments</h2>
-      <div className="year-lecturer-controls">
-        <div><label htmlFor="yearly-select">Academic year</label>
-          <select id="yearly-select" value={year} disabled={!years || !!editing || creating}
-            onChange={(e) => selectYear(e.target.value)}>
-            <option value="">Select academic year</option>
-            {years?.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select></div>
-        <button type="button" onClick={() => setCreating(true)} disabled={!!editing || creating}>New academic year</button>
+    <section className="am-panel" aria-labelledby="yearly-heading">
+      <div className="am-page-head"><div>
+        <h2 id="yearly-heading">Yearly lecturer assignments</h2>
+        <p>Set the default lecturer for each module in an academic year.</p>
       </div>
-      {creating && <NewYear onCancel={() => setCreating(false)} onCreated={(item) => {
-        setYears((rows) => [item, ...(rows ?? []).filter((row) => row.id !== item.id)]);
-        setCreating(false);
-        selectYear(item.id);
-        setNotice(`Created ${item.name}.`);
-      }} />}
-      {year && <>
-        <p>Set one default lecturer for each module in this academic year. Teaching still supports offering-specific assignments.</p>
-        <form className="year-lecturer-controls" onSubmit={(event) => {
-          event.preventDefault();
-          if (input.trim() === query && page === 1) return;
-          setPage(1);
-          setModules(undefined);
-          setError("");
-          setQuery(input.trim());
-        }}>
-          <div><label htmlFor="yearly-module-search">Module code or title</label>
-            <input id="yearly-module-search" value={input} maxLength={150} onChange={(e) => setInput(e.target.value)} /></div>
-          <button type="submit" disabled={!!editing}>Search modules</button>
+      <button id="yearly-new-button" type="button" className="am-button" onClick={(event) => {
+          returnFocus.current = event.currentTarget.id;
+          setCreating(true);
+        }}>New academic year</button></div>
+      {optionsError && <p role="alert" className="am-message am-error">{optionsError}</p>}
+      {notice && <p role="status" className="am-message am-good">{notice}</p>}
+      <div className="am-field"><label htmlFor="yearly-select">Academic year</label>
+        <select id="yearly-select" value={year} disabled={!years} onChange={(e) => selectYear(e.target.value)}>
+          <option value="">{years ? "Select academic year" : "Loading academic years…"}</option>
+          {years?.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select></div>
+      {selectedYear && <>
+        <form className="am-form-grid" onSubmit={(event) => { event.preventDefault(); apply(filters); }}>
+          <div className="am-field"><label htmlFor="yearly-module-search">Module code or title</label>
+            <input id="yearly-module-search" type="search" value={filters.search} maxLength={150}
+              onChange={(e) => setFilters({ ...filters, search: e.target.value })} /></div>
+          <div className="am-field"><label htmlFor="yearly-semester">Curriculum semester</label>
+            <select id="yearly-semester" value={filters.semester} disabled={!semesters}
+              onChange={(e) => setFilters({ ...filters, semester: e.target.value })}>
+              <option value="">{semesters ? "All curriculum semesters" : "Loading curriculum semesters…"}</option>
+              {semesters?.map((row) => <option key={row.id} value={row.id}>
+                {`${row.program_code} · ${row.curriculum_version} · Semester ${(row.study_year - 1) * 2 + row.term}`}
+              </option>)}
+            </select></div>
+          <div className="am-actions">
+            <button className="am-button am-primary" type="submit">Apply filters</button>
+            <button className="am-button" type="button" onClick={() => { setFilters(emptyFilters); apply(emptyFilters); }}>Clear</button>
+          </div>
         </form>
-        {notice && <p role="status">{notice}</p>}
-        {editing && <LecturerEditor year={year} module={editing} onCancel={() => setEditing(undefined)}
-          onSaved={(receipt) => {
-            setModules((current) => current && ({
-              ...current, results: current.results.map((row) => row.module_id === receipt.module_id
-                ? { ...row, lecturer_id: receipt.lecturer_id, lecturer_label: receipt.lecturer_label } : row),
-            }));
-            setEditing(undefined);
-            setNotice(`Assigned ${receipt.lecturer_label}. ${count(receipt.updated_offerings)} updated. ${count(receipt.preserved_offerings)} kept their existing staffing.`);
-          }} />}
+        {error && <p role="alert" className="am-message am-error">{error}</p>}
         {!modules && !error && <p role="status">Loading modules…</p>}
-        {modules && !modules.results.length && <p>No modules match.</p>}
-        {!!modules?.results.length && <div className="year-lecturer-table"><table aria-label="Yearly module lecturers">
-          <thead><tr><th scope="col">Module</th><th scope="col">Default lecturer</th><th scope="col">Assignment</th></tr></thead>
-          <tbody>{modules.results.map((module) => <tr key={module.module_id}>
-            <th scope="row">{module.code} · {module.title}</th>
-            <td>{module.lecturer_label ?? "Unassigned"}</td>
-            <td><button type="button" disabled={!!editing || creating} onClick={() => { setNotice(""); setEditing(module); }}
-              aria-label={`Assign lecturer for ${module.code}`}>{module.lecturer_id ? "Change" : "Assign"}</button></td>
-          </tr>)}</tbody>
-        </table></div>}
-        {(modules?.previous || modules?.next) && <nav className="year-lecturer-controls" aria-label="Module pages">
-          <button type="button" disabled={!modules.previous || !!editing} onClick={() => {
-            setModules(undefined); setPage(page - 1);
-          }}>Previous</button>
-          <span>Page {page}</span>
-          <button type="button" disabled={!modules.next || !!editing} onClick={() => {
-            setModules(undefined); setPage(page + 1);
-          }}>Next</button>
-        </nav>}
+        {modules && <>
+          <p role="status" className="am-meta">{count(modules.count, "module")}</p>
+          {modules.results.length ? <div className="am-table-wrap">
+            <table role="table" aria-label="Yearly module lecturers" className="am-table">
+              <thead role="rowgroup"><tr role="row">
+                <th scope="col" role="columnheader">Module</th><th scope="col" role="columnheader">Default lecturer</th>
+                <th scope="col" role="columnheader">Assignment</th>
+              </tr></thead>
+              <tbody role="rowgroup">{modules.results.map((module) => <tr role="row" key={module.module_id}>
+                <th scope="row" role="rowheader">{module.code}<div className="am-meta">{module.title}</div></th>
+                <td role="cell" data-label="Default lecturer"><span className={`am-badge ${module.lecturer_id ? "am-good" : "am-warn"}`}>
+                  {module.lecturer_label ?? "Unassigned"}</span></td>
+                <td role="cell" data-label="Assignment">
+                  <button id={`yearly-module-${module.module_id}`} className="am-button" type="button"
+                    aria-label={`${module.lecturer_id ? "Change" : "Assign"} lecturer for ${module.code}`}
+                    onClick={(event) => {
+                      returnFocus.current = event.currentTarget.id;
+                      setNotice("");
+                      setEditing(module);
+                    }}>{module.lecturer_id ? "Change" : "Assign"}</button>
+                </td>
+              </tr>)}</tbody>
+            </table>
+          </div> : <p>No modules match these filters.</p>}
+          <Pager page={page} previous={modules.previous} next={modules.next} onChange={(next) => {
+            setModules(undefined); setError(""); setPage(next);
+          }} />
+        </>}
       </>}
-      {error && <p role="alert">{error}</p>}
-    </div>
+    </section>
   );
 }
-
-const styles = `
-.year-lecturer { color: #102d40; }
-.year-lecturer h2 { margin-top: 0; font-size: 26px; }
-.year-lecturer h3 { margin-block: 0 8px; font-size: 18px; }
-.year-lecturer-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-block: 12px; }
-.year-lecturer-controls > div { max-width: 100%; }
-.year-lecturer label { display: block; margin-bottom: 4px; }
-.year-lecturer input, .year-lecturer select, .year-lecturer button { box-sizing: border-box; min-height: 44px; max-width: 100%; border: 1px solid #8196a3; border-radius: 6px; background: #fff; color: inherit; font: inherit; padding-inline: 10px; }
-.year-lecturer button:disabled { opacity: .6; }
-.year-lecturer-table { overflow: auto; }
-.year-lecturer table { width: 100%; border-collapse: collapse; min-width: 410px; }
-.year-lecturer :is(th, td) { padding: 10px 8px; border-top: 1px solid #8196a3; text-align: left; }
-.year-lecturer-card { border: 1px solid #8196a3; border-radius: 8px; padding: 12px; margin-block: 12px; }
-@media (prefers-color-scheme: dark) {
-  .year-lecturer { color: #f2f8fa; }
-  .year-lecturer input, .year-lecturer select, .year-lecturer button { background: #132733; }
-}
-`;

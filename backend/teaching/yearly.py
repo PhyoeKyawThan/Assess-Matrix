@@ -14,7 +14,7 @@ from academics.models import AcademicPeriod, AcademicYear
 from accounts.models import User
 from assessments.models import AssessmentPlan
 from common.api import CatalogPagination, RoleScope, StrictRequestSerializer
-from curriculum.models import Module
+from curriculum.models import CurriculumSemester, Module
 from results.models import ResultSheet
 
 from .models import AcademicYearLecturer, ModuleOffering, TeachingAssignment
@@ -27,6 +27,9 @@ def lecturer_label(lecturer: User) -> str:
 
 class YearLecturerSearch(serializers.Serializer[Any]):
     search = serializers.CharField(max_length=150, allow_blank=True, required=False)
+    curriculum_semester_id = serializers.PrimaryKeyRelatedField(
+        queryset=CurriculumSemester.objects.all(), required=False
+    )
 
 
 class YearLecturerInput(StrictRequestSerializer):
@@ -112,6 +115,9 @@ class AcademicYearModuleLecturers(generics.GenericAPIView[Module]):
         modules = Module.objects.filter(
             Q(code__icontains=search) | Q(title__icontains=search)
         ).order_by("code", "pk")
+        semester = query.validated_data.get("curriculum_semester_id")
+        if semester is not None:
+            modules = modules.filter(curriculum_mappings__curriculum_semester=semester)
         page = self.paginate_queryset(modules)
         if page is None:
             raise RuntimeError("Academic year module lecturers require pagination.")

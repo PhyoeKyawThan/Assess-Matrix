@@ -1102,7 +1102,7 @@
               }
             ],
             "url": "{{base_url}}/academic-years/{{resource_id}}/module-lecturers/",
-            "description": "List catalog modules and their year-level lecturers. Search matches module code or title."
+            "description": "List catalog modules and their year-level lecturers. Search by module code or title and optionally filter by curriculum semester."
           },
           "event": [
             {

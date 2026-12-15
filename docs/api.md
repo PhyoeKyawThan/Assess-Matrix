@@ -125,3 +125,8 @@ returns student, curriculum, and section labels on the list. The term
 preparation preview supports student search and saved-review filters. Filters
 apply server-side before pagination. Enrollment and promotion still use the
 existing placement and confirmation endpoints.
+
+OpenAPI 0.26.0 adds the optional `curriculum_semester_id` filter to the yearly
+module lecturer directory. It uses curriculum mappings and combines with module
+search before pagination. A filter does not change the scope of the assignment,
+which remains one default lecturer per module and academic year.

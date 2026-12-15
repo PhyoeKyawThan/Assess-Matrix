@@ -361,8 +361,8 @@ export function ImportEditor({ palette, close, saved }: { palette: Palette; clos
   );
 }
 
-export function CatalogScreen({ sections = resources, title = "Academic management", readOnly = false, recordDetails }: {
-  sections?: readonly CatalogResource[]; title?: string; readOnly?: boolean;
+export function CatalogScreen({ sections = resources, title = "Academic management", readOnly = false, embedded = false, recordDetails }: {
+  sections?: readonly CatalogResource[]; title?: string; readOnly?: boolean; embedded?: boolean;
   recordDetails?: (resource: CatalogResource, row: CatalogRow) => ReactNode;
 } = {}) {
   const palette = useColorScheme() === "dark" ? darkColor : color;
@@ -389,7 +389,7 @@ export function CatalogScreen({ sections = resources, title = "Academic manageme
   }
   return (
     <View style={{ gap: spacing.lg }}>
-      <Text accessibilityRole="header" style={{ color: palette.text, fontSize: 26, fontWeight: "700" }}>{title}</Text>
+      {!embedded && <Text accessibilityRole="header" style={{ color: palette.text, fontSize: 26, fontWeight: "700" }}>{title}</Text>}
       {sections.length > 1 && <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
         {sections.map((key) => (
           <Button key={key} palette={palette} text={catalog[key].label} selected={key === resource} onPress={() => {

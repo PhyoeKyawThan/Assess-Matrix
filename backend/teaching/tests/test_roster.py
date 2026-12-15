@@ -304,3 +304,11 @@ def test_year_lecturer_fills_offerings_and_preserves_explicit_and_assessed_assig
     listed = admin.get(url, {"search": "SYN"}).json()
     validate_response("/academic-years/{id}/module-lecturers/", listed)
     assert listed["results"][0]["lecturer_id"] == str(replacement.pk)
+    submit(admin, "modules", code="A-SYN-OTHER", title="Unmapped module")
+    stage_filter = {"curriculum_semester_id": section["curriculum_semester_id"]}
+    filtered = admin.get(url, {**stage_filter, "search": "SYN", "page_size": 1})
+    assert filtered.status_code == 200
+    assert filtered.json()["count"] == 1
+    assert filtered.json()["results"][0]["module_id"] == module_id
+    assert admin.get(url, {**stage_filter, "search": "UNMATCHED"}).json()["count"] == 0
+    assert admin.get(url, {"curriculum_semester_id": "invalid"}).status_code == 400

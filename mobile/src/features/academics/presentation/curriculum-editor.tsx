@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, Text, TextInput, useColorScheme, View } from "react-native";
 
 import type {
@@ -120,7 +120,7 @@ function ModuleEditor({ semester, palette, locked, onSaved, report }: {
   </View>;
 }
 
-function CurriculumEditor({ palette }: { palette: Palette }) {
+export function CurriculumEditor({ palette, embedded = false }: { palette: Palette; embedded?: boolean }) {
   const [programs, setPrograms] = useState<ProgramsRecord[]>([]);
   const [versions, setVersions] = useState<CurriculaRecord[]>([]);
   const [programId, setProgramId] = useState<string>();
@@ -139,7 +139,7 @@ function CurriculumEditor({ palette }: { palette: Palette }) {
   const [error, setError] = useState("");
   const program = programs.find((entry) => entry.id === programId);
   const programVersions = versions.filter((entry) => entry.program_id === programId);
-  const curriculum = editor?.id === versionId ? editor : undefined;
+  const curriculum = versionId && editor?.id === versionId ? editor : undefined;
   const semester = curriculum?.semesters.find((entry) => entry.id === semesterId) ?? curriculum?.semesters[0];
   const draftCode = code.trim().toUpperCase();
 
@@ -195,6 +195,25 @@ function CurriculumEditor({ palette }: { palette: Palette }) {
     setError("");
   }
 
+  function openProgramForm() {
+    setNewProgram(true);
+    setDuration(undefined);
+    setError("");
+  }
+
+  function selectVersion(id: string) {
+    setVersionId(id || undefined);
+    setSemesterId(undefined);
+    setNewVersion(false);
+    setConfirmFreeze(false);
+    setError("");
+  }
+
+  function selectSemester(id: string) {
+    setSemesterId(id);
+    setError("");
+  }
+
   async function createProgram() {
     if (!duration && draftCode !== "CST") return;
     const saved = await saveCatalog<ProgramsRecord>("programs", {
@@ -219,14 +238,24 @@ function CurriculumEditor({ palette }: { palette: Palette }) {
   }
 
   return <View style={{ gap: spacing.lg }}>
-    <Text accessibilityRole="header" style={{ fontSize: 26, fontWeight: "700", color: palette.text }}>Curriculum editor</Text>
+    {!embedded && <Text accessibilityRole="header" style={{ fontSize: 26, fontWeight: "700", color: palette.text }}>Curriculum editor</Text>}
     {loading && <Text style={{ color: palette.muted }}>Loading programs…</Text>}
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+    {embedded ? (
+      <div className="am-form-grid">
+        <div className="am-field"><label htmlFor="academic-program">Program</label>
+          <select id="academic-program" value={newProgram ? "" : programId ?? ""} disabled={busy || loading}
+            onChange={(event) => selectProgram(event.target.value)}>
+            <option value="">Select program</option>
+            {programs.map((entry) => <option key={entry.id} value={entry.id}>{entry.code} · {entry.name}</option>)}
+          </select></div>
+        <div><button type="button" className="am-button" disabled={busy} onClick={openProgramForm}>New program</button></div>
+      </div>
+    ) : <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
       {programs.map((entry) => <Action key={entry.id} label={`${entry.code} · ${entry.name}`} palette={palette}
         selected={programId === entry.id && !newProgram} disabled={busy} press={() => selectProgram(entry.id)} />)}
       <Action label="New program" palette={palette} selected={newProgram} disabled={busy}
-        press={() => { setNewProgram(true); setDuration(undefined); setError(""); }} />
-    </View>
+        press={openProgramForm} />
+    </View>}
     {newProgram && <View style={{ gap: spacing.sm }}>
       <Field label="Program code" value={code} change={setCode} palette={palette} uppercase />
       <Field label="Program name" value={name} change={setName} palette={palette} />
@@ -253,19 +282,26 @@ function CurriculumEditor({ palette }: { palette: Palette }) {
           if (versionId) setEditor(await getCurriculumEditor(versionId));
         })} />
       </View>}
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+      {embedded ? (
+        <div className="am-form-grid">
+          <div className="am-field"><label htmlFor="academic-curriculum">Curriculum version</label>
+            <select id="academic-curriculum" value={newVersion ? "" : versionId ?? ""} disabled={busy}
+              onChange={(event) => selectVersion(event.target.value)}>
+              <option value="">Select version</option>
+              {programVersions.map((entry) => <option key={entry.id} value={entry.id}>
+                {entry.version} · {entry.is_frozen ? "Frozen" : "Draft"}
+              </option>)}
+            </select></div>
+          <div><button className="am-button" type="button" disabled={busy || (program.code !== "CST" && !program.duration_years)}
+            onClick={() => { setNewVersion(true); setConfirmFreeze(false); }}>New curriculum version</button></div>
+        </div>
+      ) : <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
         {programVersions.map((entry) => <Action key={entry.id} label={`${entry.version} · ${entry.is_frozen ? "Frozen" : "Draft"}`}
-          palette={palette} selected={versionId === entry.id} disabled={busy} press={() => {
-            setVersionId(entry.id);
-            setSemesterId(undefined);
-            setNewVersion(false);
-            setConfirmFreeze(false);
-            setError("");
-          }} />)}
+          palette={palette} selected={versionId === entry.id} disabled={busy} press={() => selectVersion(entry.id)} />)}
         <Action label="New curriculum version" palette={palette}
           disabled={busy || (program.code !== "CST" && !program.duration_years)}
           selected={newVersion} press={() => { setNewVersion(true); setConfirmFreeze(false); }} />
-      </View>
+      </View>}
       {newVersion && <View style={{ gap: spacing.sm }}>
         <Field label="Version name" value={version} change={setVersion} palette={palette} />
         <Action label="Create version and semesters" palette={palette} disabled={busy || !version.trim()}
@@ -273,10 +309,16 @@ function CurriculumEditor({ palette }: { palette: Palette }) {
       </View>}
       {!!versionId && !curriculum && !error && <Text style={{ color: palette.muted }}>Loading semesters…</Text>}
       {curriculum && !newVersion && <>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+        {embedded ? <div className="am-field"><label htmlFor="academic-semester">Curriculum semester</label>
+          <select id="academic-semester" value={semester?.id ?? ""} onChange={(event) => selectSemester(event.target.value)}>
+            {curriculum.semesters.length === 0 && <option value="">No semesters</option>}
+            {curriculum.semesters.map((entry) => <option key={entry.id} value={entry.id}>
+              Semester {(entry.study_year - 1) * 2 + entry.term}
+            </option>)}
+          </select></div> : <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
           {curriculum.semesters.map((entry) => <Action key={entry.id} label={`Semester ${(entry.study_year - 1) * 2 + entry.term}`}
-            palette={palette} selected={semester?.id === entry.id} press={() => { setSemesterId(entry.id); setError(""); }} />)}
-        </View>
+            palette={palette} selected={semester?.id === entry.id} press={() => selectSemester(entry.id)} />)}
+        </View>}
         {semester && <ModuleEditor key={semester.id} semester={semester} palette={palette} locked={curriculum.is_frozen}
           report={setError} onSaved={async () => {
             const updated = await getCurriculumEditor(curriculum.id);
@@ -314,19 +356,16 @@ function CurriculumEditor({ palette }: { palette: Palette }) {
   </View>;
 }
 
-export function AcademicSetup({ yearlyLecturers }: { yearlyLecturers?: ReactNode }) {
+export function AcademicSetup() {
   const palette = useColorScheme() === "dark" ? darkColor : color;
-  const [tab, setTab] = useState<"curriculum" | "calendar" | "lecturers">("curriculum");
+  const [tab, setTab] = useState<"curriculum" | "calendar">("curriculum");
   return <View style={{ gap: spacing.lg }}>
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
       <Action label="Curriculum" palette={palette} selected={tab === "curriculum"} press={() => setTab("curriculum")} />
       <Action label="Academic calendar and sections" palette={palette} selected={tab === "calendar"} press={() => setTab("calendar")} />
-      {yearlyLecturers && <Action label="Yearly lecturer assignments" palette={palette} selected={tab === "lecturers"}
-        press={() => setTab("lecturers")} />}
     </View>
     {tab === "calendar" && <CatalogScreen title="Academic calendar and sections"
       sections={["academic-years", "academic-periods", "sections"]} />}
     {tab === "curriculum" && <CurriculumEditor palette={palette} />}
-    {tab === "lecturers" && yearlyLecturers}
   </View>;
 }
