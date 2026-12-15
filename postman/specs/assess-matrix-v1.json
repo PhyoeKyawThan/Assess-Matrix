@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Assess-Matrix draft contract",
-    "version": "0.25.0",
+    "version": "0.26.0",
     "description": "Operations through S11 are approved where indicated. Release and policy-dependent operations remain feature gates."
   },
   "servers": [
@@ -17499,6 +17499,15 @@
               "maxLength": 150
             },
             "example": "SYN-101"
+          },
+          {
+            "name": "curriculum_semester_id",
+            "in": "query",
+            "description": "Restrict the list to modules mapped to this curriculum semester before pagination. Assignments still apply to the module for the full academic year.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "description": "List catalog modules and their year-level lecturers. Search matches module code or title."

@@ -8625,6 +8625,10 @@ export type GetAcademicYearModuleLecturersData = {
         page?: number;
         page_size?: number;
         search?: string;
+        /**
+         * Restrict the list to modules mapped to this curriculum semester before pagination. Assignments still apply to the module for the full academic year.
+         */
+        curriculum_semester_id?: string;
     };
     url: '/academic-years/{id}/module-lecturers/';
 };
