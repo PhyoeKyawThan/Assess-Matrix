@@ -19,7 +19,9 @@ export function AppShell({ role, children }: PropsWithChildren<{ role: Role }>) 
   const auth = useAuth();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState(false);
-  const active = NAV_BY_ROLE[role].find((item) => item.href === pathname);
+  const nav = NAV_BY_ROLE[role].map((item) => item.href === "/lecturer/markbook"
+    ? { ...item, label: "Markbook" } : item);
+  const active = nav.find((item) => item.href === pathname);
   const name = auth.user?.username;
   return (
     <div className="am-shell">
@@ -31,7 +33,7 @@ export function AppShell({ role, children }: PropsWithChildren<{ role: Role }>) 
           <span><strong>Assess-Matrix</strong><small>{roles[role]}</small></span>
         </Link>
         <nav id="workspace-nav" aria-label="Workspace">
-          {NAV_BY_ROLE[role].map((item) => (
+          {nav.map((item) => (
             <Link key={item.href} href={item.href as never} className="am-nav-link"
               aria-current={item.href === pathname ? "page" : undefined} onPress={() => setOpen(false)}>
               {item.label}

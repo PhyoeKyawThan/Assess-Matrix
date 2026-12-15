@@ -5,6 +5,7 @@ const CAMPUS_OFFSET = "+06:30";
 
 export type DatePickerFieldProps = {
   label: string;
+  id?: string;
   kind: "date" | "datetime";
   value: string;
   onChange: (value: string) => void;

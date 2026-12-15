@@ -47,6 +47,11 @@ export const workspaceStyles = `
 .am-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .am-form-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 172px), 1fr));
   gap: 12px; align-items: end; }
+.am-assessment-fields { grid-template-columns: repeat(auto-fit,minmax(min(100%, 275px), 1fr)); align-items: start; }
+.am-assessment-options { min-width: 0; margin: 0; padding: 0 8px; border: 1px solid var(--am-border); border-radius: 8px; }
+.am-assessment-options legend { font-size: .86rem; font-weight: 700; }
+.am-assessment-options label { display: flex; gap: 5px; align-items: center; min-height: 44px; }
+.am-assessment-options input { accent-color: var(--am-accent); }
 .am-field { display: grid; gap: 5px; min-width: 0; }
 .am-field label { font-size: .86rem; font-weight: 700; }
 .am-field :is(input,select,textarea), .am-flow :is(td input:not([type=checkbox]),td select) { width: 100%; min-height: 44px;

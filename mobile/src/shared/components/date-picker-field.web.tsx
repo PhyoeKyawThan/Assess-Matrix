@@ -3,11 +3,12 @@ import { useColorScheme } from "react-native";
 import { spacing, touchTarget } from "../theme/tokens";
 import { fromPickerValue, toPickerValue, type DatePickerFieldProps } from "./date-picker-value";
 
-export function DatePickerField({ label, kind, value, onChange, palette, disabled }: DatePickerFieldProps) {
+export function DatePickerField({ id, label, kind, value, onChange, palette, disabled }: DatePickerFieldProps) {
   const colorScheme = useColorScheme() === "dark" ? "dark" : "light";
   return (
     <input
       type={kind === "date" ? "date" : "datetime-local"}
+      id={id}
       aria-label={label}
       value={toPickerValue(kind, value)}
       disabled={disabled}
