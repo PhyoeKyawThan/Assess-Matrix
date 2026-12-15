@@ -4,8 +4,8 @@ import type { ResultSheet, ResultSheetPage } from "@/shared/api/generated";
 
 export type ReviewAction = "submit" | "return" | "verify" | "lock";
 
-export async function reviewQueue(page: number): Promise<ResultSheetPage> {
-  return readJson(await authenticatedFetch(`/result-sheets/?page=${page}`));
+export async function reviewQueue(page: number, pageSize = 20): Promise<ResultSheetPage> {
+  return readJson(await authenticatedFetch(`/result-sheets/?page=${page}&page_size=${pageSize}`));
 }
 
 export async function offeringSheet(offeringId: string, ensureDraft: boolean): Promise<ResultSheet> {

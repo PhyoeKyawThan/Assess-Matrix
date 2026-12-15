@@ -111,6 +111,16 @@ feedback, completion, and release. Its **Result sheets** view still submits
 module evidence to Student Affairs. The web screens use the existing assessment
 and marking endpoints.
 
+## Student Affairs web workspaces
+
+**Verification** provides a searchable result-sheet queue, status filters,
+and a student totals table with exact values. Return, verify, and lock each
+require confirmation against the reviewed revision. Locked sheets remain
+available for read-only review.
+
+**Reports** lists sections by academic term and displays module coverage,
+mean, and median based on comparable released marks.
+
 ## Next phases
 
 1. **S11 local acceptance and hardening.** Verify native Android navigation and
