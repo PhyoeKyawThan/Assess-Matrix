@@ -1,4 +1,6 @@
-import { StyleSheet, Text, useColorScheme, View } from "react-native";
+import { Text } from "@/shared/i18n/localized-text";
+import { useAppTheme } from "@/shared/theme/theme-provider";
+import { StyleSheet, View } from "react-native";
 
 import type { Role } from "@/features/auth/domain/types";
 import { OverviewCounts } from "@/features/notifications/presentation/inbox";
@@ -12,7 +14,8 @@ const titles: Record<Role, string> = {
 };
 
 export function RoleHome({ role }: { role: Role }) {
-  const styles = useColorScheme() === "dark" ? darkStyles : lightStyles;
+  const { colorScheme } = useAppTheme();
+  const styles = colorScheme === "dark" ? darkStyles : lightStyles;
   return (
     <View>
       <Text accessibilityRole="header" style={styles.title}>{titles[role]}</Text>

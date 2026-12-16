@@ -1,3 +1,4 @@
+import { LocaleText, LocalizedInput } from "@/shared/i18n/localized-text";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { authenticatedFetch } from "@/features/auth/data/authenticated-fetch";
@@ -39,7 +40,7 @@ function ReviewRow({ row, choice, change }: {
       <th scope="row" role="rowheader">{name}
         <div className="am-meta">{row.program} · Semester {row.semester} · {row.section} · {row.roll_number}</div>
       </th>
-      <td role="cell" data-label="Eligibility">{row.target_enrollment_id ? <span className="am-badge am-good">Enrolled</span> : <>
+      <td role="cell" data-label="Eligibility">{row.target_enrollment_id ? <span className="am-badge am-good"><LocaleText>Enrolled</LocaleText></span> : <>
         <span className={`am-badge ${row.approved ? "am-good" : "am-warn"}`}>
           {row.approved ? "Approved" : row.decision_reason ? "Not approved" : "Awaiting decision"}
         </span>
@@ -47,16 +48,14 @@ function ReviewRow({ row, choice, change }: {
       </>}</td>
       <td role="cell" data-label="Decision">{choice ? <>
         <label >
-          <input type="checkbox" checked={promote}
+          <LocalizedInput type="checkbox" checked={promote}
             disabled={!row.approved || !row.promotion_sections.length}
             aria-label={`Promote ${row.username}`}
-            onChange={(event) => setOutcome(event.target.checked ? "PROMOTE" : "PENDING")} />
-          Promote
-        </label>
+            onChange={(event) => setOutcome(event.target.checked ? "PROMOTE" : "PENDING")} /><LocaleText>Promote</LocaleText></label>
         {!promote && <select aria-label={`If not promoted: ${row.username}`} value={choice.outcome}
           onChange={(event) => setOutcome(event.target.value === "REPEAT" ? "REPEAT" : "PENDING")}>
-          <option value="PENDING">Pending</option>
-          <option value="REPEAT">Repeat</option>
+          <option value="PENDING"><LocaleText>Pending</LocaleText></option>
+          <option value="REPEAT"><LocaleText>Repeat</LocaleText></option>
         </select>}
         {row.saved_outcome && <div className="am-meta">Last saved: {row.saved_outcome.toLowerCase()}</div>}
       </> : row.saved_outcome === "REPEAT" ? "Repeat enrolled" : "Placement confirmed"}</td>
@@ -65,8 +64,8 @@ function ReviewRow({ row, choice, change }: {
           onChange={(event) => change({ ...choice, section_id: event.target.value || undefined })}>
           <option value="">{promote ? "Select a section" : "Defer repeat"}</option>
           {sections.map((section) => <option key={section.id} value={section.id}>{section.label}</option>)}
-        </select> : <span>Repeat deferred until a compatible term</span>}
-        {choice.section_id && <input aria-label={`New roll number for ${row.username}`}
+        </select> : <span><LocaleText>Repeat deferred until a compatible term</LocaleText></span>}
+        {choice.section_id && <LocalizedInput aria-label={`New roll number for ${row.username}`}
           value={choice.roll_number ?? ""} maxLength={32}
           onChange={(event) => change({ ...choice, roll_number: event.target.value })} />}
       </> : "—"}</td>
@@ -172,55 +171,55 @@ export function PrepareNextTerm() {
 
   return (
     <div className="am-flow">
-      <header className="am-page-head"><div><h1>Prepare Next Term</h1>
-        <p>Review promotions, repeat placements, and pending decisions.</p></div></header>
+      <header className="am-page-head"><div><h1><LocaleText>Prepare Next Term</LocaleText></h1>
+        <p><LocaleText>Review promotions, repeat placements, and pending decisions.</LocaleText></p></div></header>
       <Steps labels={steps} current={step} />
       {(error || termsError) && <p role="alert" className="am-message am-error">{error || termsError}</p>}
       {receipt && <p role="status" className="am-message am-good">{receipt}</p>}
       {step === 1 && <section className="am-panel">
-        <h2>Choose terms</h2>
+        <h2><LocaleText>Choose terms</LocaleText></h2>
         <form className="am-form-grid" onSubmit={load}>
-          <div className="am-field"><label htmlFor="term-source">Source term</label>
+          <div className="am-field"><label htmlFor="term-source"><LocaleText>Source term</LocaleText></label>
             <select id="term-source" value={source} onChange={(event) => {
               setSource(event.target.value); setTarget(""); setError("");
             }} required>
-              <option value="">Select source term</option>
+              <option value=""><LocaleText>Select source term</LocaleText></option>
               {periods?.map((period) => <option key={period.id} value={period.id}>{period.label}</option>)}
             </select></div>
-          <div className="am-field"><label htmlFor="term-target">Target term</label>
+          <div className="am-field"><label htmlFor="term-target"><LocaleText>Target term</LocaleText></label>
             <select id="term-target" value={target} disabled={!source} onChange={(event) => setTarget(event.target.value)} required>
-              <option value="">Select later term</option>
+              <option value=""><LocaleText>Select later term</LocaleText></option>
               {targetPeriods?.map((period) => <option key={period.id} value={period.id}>{period.label}</option>)}
             </select></div>
-          <div><button type="submit" className="am-button am-primary" disabled={!source || !target}>Review students</button></div>
+          <div><button type="submit" className="am-button am-primary" disabled={!source || !target}><LocaleText>Review students</LocaleText></button></div>
         </form>
       </section>}
       {step === 2 && <section className="am-panel">
-        <div className="am-page-head"><div><h2>Review students</h2>
+        <div className="am-page-head"><div><h2><LocaleText>Review students</LocaleText></h2>
           <p>{sourcePeriod?.label} → {targetPeriod?.label}</p></div>
           <button className="am-button" type="button" onClick={() => {
             setStep(1); setTerms(undefined); setError(""); setReceipt("");
-          }}>Change terms</button></div>
+          }}><LocaleText>Change terms</LocaleText></button></div>
         <form className="am-form-grid" onSubmit={(event) => { event.preventDefault(); apply(filters); }}>
-          <div className="am-field"><label htmlFor="term-search">Student or roll number</label>
-            <input id="term-search" type="search" maxLength={301} value={filters.search}
+          <div className="am-field"><label htmlFor="term-search"><LocaleText>Student or roll number</LocaleText></label>
+            <LocalizedInput id="term-search" type="search" maxLength={301} value={filters.search}
               onChange={(event) => setFilters({ ...filters, search: event.target.value })} />
           </div>
-          <div className="am-field"><label htmlFor="term-status">Review status</label>
+          <div className="am-field"><label htmlFor="term-status"><LocaleText>Review status</LocaleText></label>
             <select id="term-status" value={filters.status} onChange={(event) => setFilters({ ...filters, status: event.target.value })}>
-              <option value="">All statuses</option><option value="APPROVED">Approved for promotion</option>
-              <option value="UNREVIEWED">Not reviewed</option><option value="PENDING">Pending</option>
-              <option value="REPEAT">Repeat</option><option value="ENROLLED">Enrolled</option>
+              <option value=""><LocaleText>All statuses</LocaleText></option><option value="APPROVED"><LocaleText>Approved for promotion</LocaleText></option>
+              <option value="UNREVIEWED"><LocaleText>Not reviewed</LocaleText></option><option value="PENDING"><LocaleText>Pending</LocaleText></option>
+              <option value="REPEAT"><LocaleText>Repeat</LocaleText></option><option value="ENROLLED"><LocaleText>Enrolled</LocaleText></option>
             </select>
           </div>
           <div className="am-actions">
-            <button className="am-button am-primary" type="submit">Apply filters</button>
+            <button className="am-button am-primary" type="submit"><LocaleText>Apply filters</LocaleText></button>
             <button className="am-button" type="button" onClick={() => {
               setFilters(blankFilters); apply(blankFilters);
-            }}>Clear</button>
+            }}><LocaleText>Clear</LocaleText></button>
           </div>
         </form>
-        {!data && !error && <p role="status">Loading students…</p>}
+        {!data && !error && <p role="status"><LocaleText>Loading students…</LocaleText></p>}
         {data && <>
           <p role="status" className="am-meta">{counted(data.count, "student")}</p>
           {data.results.length ? <>
@@ -233,22 +232,22 @@ export function PrepareNextTerm() {
             {reviewed.length > 0 && <div className="am-actions">
               <button className="am-button am-primary" type="button" disabled={missing} onClick={() => {
                 setError(""); setStep(3);
-              }}>Review this page</button>
+              }}><LocaleText>Review this page</LocaleText></button>
               <span className="am-meta">{missing ? "Select a destination and roll number for each proposed enrollment." :
                 `${counted(reviewed.length, "decision")} on this page`}</span>
             </div>}
             <Pager page={page} previous={data.previous} next={data.next}
               onChange={(next) => { setError(""); setData(undefined); setPage(next); }} />
-          </> : <p>No students match these filters for the selected terms.</p>}
+          </> : <p><LocaleText>No students match these filters for the selected terms.</LocaleText></p>}
         </>}
       </section>}
       {step === 3 && <section className="am-panel">
-        <h2>Confirm enrollments</h2>
+        <h2><LocaleText>Confirm enrollments</LocaleText></h2>
         <p>{targetPeriod?.label} · {counted(placements, "enrollment")} · {pending} pending · {counted(reviewed.length - placements - pending, "deferred repeat")}</p>
         <div className="am-table-wrap"><table role="table" className="am-table" aria-label="Selections to confirm">
           <thead role="rowgroup"><tr role="row">
-            <th scope="col" role="columnheader">Student</th><th scope="col" role="columnheader">Decision</th>
-            <th scope="col" role="columnheader">Destination</th>
+            <th scope="col" role="columnheader"><LocaleText>Student</LocaleText></th><th scope="col" role="columnheader"><LocaleText>Decision</LocaleText></th>
+            <th scope="col" role="columnheader"><LocaleText>Destination</LocaleText></th>
           </tr></thead>
           <tbody role="rowgroup">{data?.results.map((row) => {
             const choice = choices[row.source_enrollment_id];
@@ -265,7 +264,7 @@ export function PrepareNextTerm() {
           })}</tbody>
         </table></div>
         <div className="am-actions">
-          <button type="button" className="am-button" disabled={busy} onClick={() => { setError(""); setStep(2); }}>Back to review</button>
+          <button type="button" className="am-button" disabled={busy} onClick={() => { setError(""); setStep(2); }}><LocaleText>Back to review</LocaleText></button>
           <button type="button" className="am-button am-primary" disabled={busy} onClick={() => void save()}>
             {busy ? "Confirming…" : "Confirm enrollments"}</button>
         </div>

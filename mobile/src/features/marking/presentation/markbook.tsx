@@ -1,8 +1,10 @@
+import { LocaleText, Text, TextInput } from "@/shared/i18n/localized-text";
 import { useEffect, useState } from "react";
-import { Pressable, Text, TextInput, useColorScheme, View } from "react-native";
+import { useAppTheme } from "@/shared/theme/theme-provider";
+import { Pressable, View } from "react-native";
 
 import type { MarkInput, MarkbookRow } from "@/shared/api/generated";
-import { color, darkColor, spacing, type Palette } from "@/shared/theme/tokens";
+import { spacing, type Palette } from "@/shared/theme/tokens";
 
 import { loadFeedback, markbook, saveFeedback, saveMarks, transition } from "../data/marking-api";
 
@@ -79,7 +81,7 @@ function MarkEditor({ row, itemId, etag, palette, saved, cancel }: {
 }
 
 export function Markbook({ itemId, itemState }: { itemId: string; itemState: string }) {
-  const palette = useColorScheme() === "dark" ? darkColor : color;
+  const palette = useAppTheme().palette;
   const [page, setPage] = useState(1);
   const [refresh, setRefresh] = useState(0);
   const [data, setData] = useState<Awaited<ReturnType<typeof markbook>>>();
@@ -119,7 +121,7 @@ export function Markbook({ itemId, itemState }: { itemId: string; itemState: str
   }
   const actionLabel = state === "CLOSED" ? "Complete assessment" : "Release marks and feedback";
   return <View style={{ gap: spacing.sm }}>
-    <Text accessibilityRole="header" style={{ color: palette.text, fontSize: 20, fontWeight: "700" }}>Markbook</Text>
+    <Text accessibilityRole="header" style={{ color: palette.text, fontSize: 20, fontWeight: "700" }}><LocaleText>Markbook</LocaleText></Text>
     {data && (state === "CLOSED" || state === "COMPLETED") && <>
       {confirm && <Text style={{ color: palette.text }}>{state === "CLOSED"
         ? "Completion closes student submissions for this assessment."
@@ -132,13 +134,13 @@ export function Markbook({ itemId, itemState }: { itemId: string; itemState: str
     <Button label="Reload markbook" palette={palette} onPress={reload} disabled={busy} />
     {selected && data && <MarkEditor key={selected.module_enrollment_id} row={selected} itemId={itemId}
       etag={data.etag} palette={palette} saved={reload} cancel={() => setSelected(undefined)} />}
-    {!data && !error && <Text style={{ color: palette.muted }}>Loading roster…</Text>}
+    {!data && !error && <Text style={{ color: palette.muted }}><LocaleText>Loading roster…</LocaleText></Text>}
     {data?.data.results.map((row) => <Button key={row.module_enrollment_id} palette={palette}
       disabled={busy || !["OPEN", "CLOSED", "COMPLETED"].includes(state)}
       selected={selected?.module_enrollment_id === row.module_enrollment_id}
       label={`${row.roll_number} · ${row.student_name} · ${row.mark?.raw_mark ?? row.mark?.status ?? "Unrecorded"}${row.mark?.awaiting_release ? " · Draft" : ""}`}
       onPress={() => setSelected(row)} />)}
-    {data?.data.results.length === 0 && <Text style={{ color: palette.muted }}>This offering has no roster entries.</Text>}
+    {data?.data.results.length === 0 && <Text style={{ color: palette.muted }}><LocaleText>This offering has no roster entries.</LocaleText></Text>}
     {data && (data.data.next || data.data.previous) && <View style={{ flexDirection: "row", gap: spacing.sm }}>
       <Button label="Previous" palette={palette} disabled={!data.data.previous} onPress={() => { reload(); setPage(page - 1); }} />
       <Button label="Next" palette={palette} disabled={!data.data.next} onPress={() => { reload(); setPage(page + 1); }} />

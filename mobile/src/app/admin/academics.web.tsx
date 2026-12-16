@@ -1,1 +1,5 @@
-export { AcademicsWeb as default } from "@/features/academics/presentation/academics-web";
+import { Redirect } from "expo-router";
+
+export default function LegacyAcademicsWebRoute() {
+  return <Redirect href="/admin/curriculum" />;
+}

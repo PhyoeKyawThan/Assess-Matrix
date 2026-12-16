@@ -7,7 +7,7 @@ Desktop >=1024: 240px sidebar, flexible main workspace, header with period selec
 ## Screen inventory
 | Role | Primary screens | Mobile adaptation |
 |---|---|---|
-| Admin | Overview, users, academic years/periods, programs/curriculum, modules, sections, offerings, teaching assignments, audit | Searchable lists, dedicated create/edit pages |
+| Admin | Overview, users, curriculum, calendar and sections, yearly lecturer assignments, modules, teaching | Separate academic setup pages follow the setup order: curriculum and modules → calendar and sections → lecturer assignments |
 | Lecturer | Assigned modules, plan builder, activity editor, submissions, markbook, result review, analytics, inbox | Student-by-student grading, category accordion, sticky save |
 | Student Affairs | Enrollment, bulk import, progression, verification queue, sheet detail, publication preview, reports | Queue cards, full-screen review, explicit confirmation |
 | Student | Overview, modules, deadlines, activity detail, submission history, progress, targets, AI insights, inbox | Deadline cards, upload progress, accessible charts |
@@ -64,3 +64,8 @@ LECTURER MOBILE
 +--------------------------------+
 ```
 Illustrative synthetic values, not university data. Student achievement and earned progress must show distinct denominators and unavailable state. Lecturer contribution preview uses server calculation; never authoritative client math. Lock/publish confirmation displays exact scope and consequences, waits for server success. Upload screen shows file restrictions, progress, retry, deadline and receipt. All screens require loading, empty, error, denied and offline states; destructive or irreversible actions require confirmation. Test keyboard, screen reader, 320px width, tablet and desktop, Burmese expansion, slow network, denied access and Android back navigation. No unapproved public display of individual marks.
+Theme mode follows the device by default and can be switched between light and dark from the workspace header or sign-in/reset screens. The selected mode is saved across reloads and applies to web portals, native views, and custom directory screens.
+
+The interface supports English and Myanmar through `mobile/src/shared/i18n/en.json` and `my.json`. The language selector is available before and after sign-in; the selected language is saved on the device and applies to navigation, page text, forms, filters, tables/cards, and shared status messages. New user-facing strings should be added to both locale files.
+
+Web directories show semantic tables on desktop and convert each row into a labeled card at phone widths. Native directories use the same card hierarchy. Shared UCSH color tokens, keyboard focus treatment, 44px action targets, and a consistent inline icon set are used for forms, filters, navigation, status, and row actions.

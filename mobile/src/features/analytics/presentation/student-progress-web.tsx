@@ -1,3 +1,4 @@
+import { LocaleText, LocalizedInput } from "@/shared/i18n/localized-text";
 import { Link } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 
@@ -26,18 +27,18 @@ function ReleasedResults({ trend }: { trend: Progress["trend"] }) {
 
   const byId = new Map(items?.map((row) => [row.id, row]));
   return <section className="am-panel" aria-labelledby="released-contributions">
-    <h2 id="released-contributions">Released contributions</h2>
-    {!hasResults && <p>No graded marks have been released for this module.</p>}
+    <h2 id="released-contributions"><LocaleText>Released contributions</LocaleText></h2>
+    {!hasResults && <p><LocaleText>No graded marks have been released for this module.</LocaleText></p>}
     {hasResults && <>
       {error && <p className="am-message am-error" role="alert">Feedback could not be loaded. {error}</p>}
       {error && <div><button className="am-button" type="button" onClick={() => {
         setError(""); setRevision((value) => value + 1);
-      }}>Retry feedback</button></div>}
-      {!items && !error && <p role="status">Loading released feedback…</p>}
+      }}><LocaleText>Retry feedback</LocaleText></button></div>}
+      {!items && !error && <p role="status"><LocaleText>Loading released feedback…</LocaleText></p>}
       <div className="am-table-wrap"><table role="table" className="am-table" aria-label="Released assessment results">
         <thead role="rowgroup"><tr role="row">
-          <th scope="col" role="columnheader">Assessment</th><th scope="col" role="columnheader">Raw mark</th>
-          <th scope="col" role="columnheader">Contribution</th><th scope="col" role="columnheader">Feedback</th>
+          <th scope="col" role="columnheader"><LocaleText>Assessment</LocaleText></th><th scope="col" role="columnheader"><LocaleText>Raw mark</LocaleText></th>
+          <th scope="col" role="columnheader"><LocaleText>Contribution</LocaleText></th><th scope="col" role="columnheader"><LocaleText>Feedback</LocaleText></th>
         </tr></thead>
         <tbody role="rowgroup">{trend.map((entry) => {
           const task = byId.get(entry.item_id);
@@ -87,26 +88,26 @@ function ModuleProgress({ entry, back }: { entry: HistoryEntry; back: () => void
       <div className="am-page-head"><div>
         <h2 id="student-module-heading" ref={heading} tabIndex={-1}>{entry.offering_label}</h2>
         <p>{entry.period_label}</p>
-      </div><button type="button" className="am-button" onClick={back}>Back to modules</button></div>
+      </div><button type="button" className="am-button" onClick={back}><LocaleText>Back to modules</LocaleText></button></div>
       <dl className="am-student-metrics">
-        <div><dt>Current achievement</dt><dd>{percent(data.current_achievement)}
-          <span className="am-meta">Share of graded allocation earned</span></dd></div>
-        <div><dt>Earned progress</dt><dd>{percent(data.earned_progress)}
-          <span className="am-meta">Share of planned allocation earned</span></dd></div>
-        <div><dt>Completed assessments</dt><dd>{data.completed_items} / {data.planned_items}</dd></div>
-        <div><dt>Online submissions</dt><dd>{data.submitted_items} / {data.online_items}</dd></div>
+        <div><dt><LocaleText>Current achievement</LocaleText></dt><dd>{percent(data.current_achievement)}
+          <span className="am-meta"><LocaleText>Share of graded allocation earned</LocaleText></span></dd></div>
+        <div><dt><LocaleText>Earned progress</LocaleText></dt><dd>{percent(data.earned_progress)}
+          <span className="am-meta"><LocaleText>Share of planned allocation earned</LocaleText></span></dd></div>
+        <div><dt><LocaleText>Completed assessments</LocaleText></dt><dd>{data.completed_items} / {data.planned_items}</dd></div>
+        <div><dt><LocaleText>Online submissions</LocaleText></dt><dd>{data.submitted_items} / {data.online_items}</dd></div>
       </dl>
     </section>
     <ReleasedResults trend={data.trend} />
     <section className="am-panel" aria-labelledby="student-target-heading">
-      <h2 id="student-target-heading">Personal target</h2>
+      <h2 id="student-target-heading"><LocaleText>Personal target</LocaleText></h2>
       <p className="am-meta">Target minus current achievement {data.target_gap === null
         ? "is unavailable." : `is ${data.target_gap} percentage points.`}</p>
       <form className="am-form-grid" onSubmit={(event) => { event.preventDefault(); void saveTarget(); }}>
-        <div className="am-field"><label htmlFor="student-target-value">Target percentage</label>
-          <input id="student-target-value" type="number" min="0" max="100" step="0.01" required
+        <div className="am-field"><label htmlFor="student-target-value"><LocaleText>Target percentage</LocaleText></label>
+          <LocalizedInput id="student-target-value" type="number" min="0" max="100" step="0.01" required
             value={target} onChange={(event) => setValue(event.target.value)} disabled={busy} /></div>
-        <div><button type="submit" className="am-button am-primary" disabled={busy || !target.trim()}>Save target</button></div>
+        <div><button type="submit" className="am-button am-primary" disabled={busy || !target.trim()}><LocaleText>Save target</LocaleText></button></div>
       </form>
       {notice && <p role="status" className="am-message am-good">{notice}</p>}
       {error && <p role="alert" className="am-message am-error">{error}</p>}
@@ -138,36 +139,36 @@ export function StudentProgressWeb() {
   const current = Math.min(page, pages);
 
   return <div className="am-flow">
-    <header className="am-page-head"><div><h1>Progress</h1><p>See module results, released feedback, and personal targets.</p></div>
-      <Link className="am-button" href="/student/tasks">Go to Tasks</Link></header>
+    <header className="am-page-head"><div><h1><LocaleText>Progress</LocaleText></h1><p><LocaleText>See module results, released feedback, and personal targets.</LocaleText></p></div>
+      <Link className="am-button" href="/student/tasks"><LocaleText>Go to Tasks</LocaleText></Link></header>
     {selected ? <ModuleProgress key={selected.module_offering_id} entry={selected} back={() => {
       setSelected(undefined); setRevision((value) => value + 1); requestAnimationFrame(() => heading.current?.focus());
     }} /> : <section className="am-panel" aria-labelledby="student-history-heading">
-      <h2 ref={heading} tabIndex={-1} id="student-history-heading">Module history</h2>
+      <h2 ref={heading} tabIndex={-1} id="student-history-heading"><LocaleText>Module history</LocaleText></h2>
       <div className="am-form-grid">
-        <div className="am-field"><label htmlFor="student-history-search">Module or section</label>
-          <input id="student-history-search" type="search" value={search} onChange={(event) => {
+        <div className="am-field"><label htmlFor="student-history-search"><LocaleText>Module or section</LocaleText></label>
+          <LocalizedInput id="student-history-search" type="search" value={search} onChange={(event) => {
             setSearch(event.target.value); setPage(1);
           }} /></div>
-        <div className="am-field"><label htmlFor="student-history-term">Academic term</label>
+        <div className="am-field"><label htmlFor="student-history-term"><LocaleText>Academic term</LocaleText></label>
           <select id="student-history-term" value={term} onChange={(event) => {
             setTerm(event.target.value); setPage(1);
           }}>
-            <option value="">All terms</option>
+            <option value=""><LocaleText>All terms</LocaleText></option>
             {Array.from(terms, ([id, label]) => <option value={id} key={id}>{label}</option>)}
           </select></div>
       </div>
       {error && <p role="alert" className="am-message am-error">{error}</p>}
       {error && <div><button className="am-button" type="button" onClick={() => {
         setError(""); setHistory(undefined); setRevision((value) => value + 1);
-      }}>Retry progress</button></div>}
-      {!history && !error && <p role="status">Loading module history…</p>}
+      }}><LocaleText>Retry progress</LocaleText></button></div>}
+      {!history && !error && <p role="status"><LocaleText>Loading module history…</LocaleText></p>}
       {history && <>
         <p role="status" className="am-meta">{matches.length} {matches.length === 1 ? "module" : "modules"}</p>
         {matches.length ? <div className="am-table-wrap"><table role="table" className="am-table" aria-label="Module history">
           <thead role="rowgroup"><tr role="row">
-            <th scope="col" role="columnheader">Module offering</th><th scope="col" role="columnheader">Term</th>
-            <th scope="col" role="columnheader">Current achievement</th><th scope="col" role="columnheader">Actions</th>
+            <th scope="col" role="columnheader"><LocaleText>Module offering</LocaleText></th><th scope="col" role="columnheader"><LocaleText>Term</LocaleText></th>
+            <th scope="col" role="columnheader"><LocaleText>Current achievement</LocaleText></th><th scope="col" role="columnheader"><LocaleText>Actions</LocaleText></th>
           </tr></thead>
           <tbody role="rowgroup">{matches.slice((current - 1) * pageSize, current * pageSize).map((entry) =>
             <tr key={entry.module_offering_id} role="row">
@@ -175,7 +176,7 @@ export function StudentProgressWeb() {
               <td role="cell" data-label="Term">{entry.period_label}</td>
               <td role="cell" data-label="Current achievement">{percent(entry.progress.current_achievement)}</td>
               <td role="cell" data-label="Actions"><button className="am-button" type="button"
-                aria-label={`View progress for ${entry.offering_label}`} onClick={() => setSelected(entry)}>View progress</button></td>
+                aria-label={`View progress for ${entry.offering_label}`} onClick={() => setSelected(entry)}><LocaleText>View progress</LocaleText></button></td>
             </tr>)}</tbody>
         </table></div> : <p>{history.length ? "No modules match these filters." : "No module enrollments yet."}</p>}
         <Pager page={current} previous={current > 1 ? "previous" : null} next={current < pages ? "next" : null} onChange={setPage} />

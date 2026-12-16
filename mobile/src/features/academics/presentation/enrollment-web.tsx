@@ -1,5 +1,6 @@
+import { LocaleText, LocalizedInput } from "@/shared/i18n/localized-text";
 import { useEffect, useState, type FormEvent } from "react";
-import { useColorScheme } from "react-native";
+import { useAppTheme } from "@/shared/theme/theme-provider";
 
 import { authenticatedFetch } from "@/features/auth/data/authenticated-fetch";
 import { readJson } from "@/shared/api/client";
@@ -7,7 +8,6 @@ import type {
   CurriculumSemestersRecord, EnrollmentDirectoryPage, EnrollmentStudentOption, EnrollmentStudentOptionPage,
   SectionsRecord, SemesterEnrollmentsInput, SemesterEnrollmentsRecord,
 } from "@/shared/api/generated";
-import { color, darkColor } from "@/shared/theme/tokens";
 
 import { listChoices, saveCatalog } from "../data/catalog-api";
 import { ImportEditor } from "./catalog-screen";
@@ -91,13 +91,13 @@ function EnrollmentWizard({ sections, periods, close, onSaved }: {
       {step === 1 && <>
         <form onSubmit={search} className="am-form-grid">
           <div className="am-field">
-            <label htmlFor="enroll-student-search">Student username or full name</label>
-            <input id="enroll-student-search" type="search" maxLength={301} value={query}
+            <label htmlFor="enroll-student-search"><LocaleText>Student username or full name</LocaleText></label>
+            <LocalizedInput id="enroll-student-search" type="search" maxLength={301} value={query}
               onChange={(event) => setQuery(event.target.value)} required />
           </div>
-          <button className="am-button am-primary" type="submit" disabled={!query.trim()}>Find students</button>
+          <button className="am-button am-primary" type="submit" disabled={!query.trim()}><LocaleText>Find students</LocaleText></button>
         </form>
-        {lookup && !result && !error && <p role="status">Searching students…</p>}
+        {lookup && !result && !error && <p role="status"><LocaleText>Searching students…</LocaleText></p>}
         {result && (result.results.length ? <>
           <div className="am-actions">{result.results.map((row) => (
             <button key={row.id} className="am-button" type="button" onClick={() => {
@@ -106,68 +106,68 @@ function EnrollmentWizard({ sections, periods, close, onSaved }: {
           ))}</div>
           <Pager page={lookup?.page ?? 1} previous={result.previous} next={result.next}
             onChange={(page) => { if (lookup) { setResult(undefined); setLookup({ ...lookup, page }); } }} />
-        </> : <p>No active students match your search.</p>)}
+        </> : <p><LocaleText>No active students match your search.</LocaleText></p>)}
       </>}
       {step === 2 && <form className="am-flow" onSubmit={(event) => {
         event.preventDefault(); setError(""); setStep(3);
       }}>
         <p>{student && studentLabel(student)}</p>
         <div className="am-form-grid">
-          <div className="am-field"><label htmlFor="enroll-term">Academic term</label>
+          <div className="am-field"><label htmlFor="enroll-term"><LocaleText>Academic term</LocaleText></label>
             <select id="enroll-term" value={period} required onChange={(event) => {
               setPeriod(event.target.value); setStage(""); setSection("");
             }}>
-              <option value="">Choose a term</option>
+              <option value=""><LocaleText>Choose a term</LocaleText></option>
               {periods.map((row) => <option key={row.id} value={row.id}>{row.label}</option>)}
             </select>
           </div>
-          <div className="am-field"><label htmlFor="enroll-stage">Curriculum semester</label>
+          <div className="am-field"><label htmlFor="enroll-stage"><LocaleText>Curriculum semester</LocaleText></label>
             <select id="enroll-stage" disabled={!period} value={stage} required onChange={(event) => {
               setStage(event.target.value); setSection("");
             }}>
-              <option value="">Choose a semester</option>
+              <option value=""><LocaleText>Choose a semester</LocaleText></option>
               {stageOptions.map((row) => <option key={row.id} value={row.id}>{stageLabel(row)}</option>)}
             </select>
           </div>
-          <div className="am-field"><label htmlFor="enroll-section">Section</label>
+          <div className="am-field"><label htmlFor="enroll-section"><LocaleText>Section</LocaleText></label>
             <select id="enroll-section" disabled={!stage} value={section} required onChange={(event) => setSection(event.target.value)}>
-              <option value="">Choose a section</option>
+              <option value=""><LocaleText>Choose a section</LocaleText></option>
               {sectionOptions.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
             </select>
           </div>
-          <div className="am-field"><label htmlFor="enroll-roll">Roll number</label>
-            <input id="enroll-roll" value={roll} maxLength={32} required onChange={(event) => setRoll(event.target.value)} />
+          <div className="am-field"><label htmlFor="enroll-roll"><LocaleText>Roll number</LocaleText></label>
+            <LocalizedInput id="enroll-roll" value={roll} maxLength={32} required onChange={(event) => setRoll(event.target.value)} />
           </div>
         </div>
-        {period && !periodSections.length && <p>No sections are set up for this term.</p>}
+        {period && !periodSections.length && <p><LocaleText>No sections are set up for this term.</LocaleText></p>}
         <div className="am-actions">
-          <button className="am-button" type="button" onClick={() => setStep(1)}>Back to student</button>
-          <button className="am-button am-primary" type="submit" disabled={!period || !stage || !section || !roll.trim()}>Review enrollment</button>
+          <button className="am-button" type="button" onClick={() => setStep(1)}><LocaleText>Back to student</LocaleText></button>
+          <button className="am-button am-primary" type="submit" disabled={!period || !stage || !section || !roll.trim()}><LocaleText>Review enrollment</LocaleText></button>
         </div>
       </form>}
       {step === 3 && <>
         <dl className="am-review-list">
-          <div><dt>Student</dt><dd>{student && studentLabel(student)}</dd></div>
-          <div><dt>Term</dt><dd>{periods.find((row) => row.id === period)?.label}</dd></div>
-          <div><dt>Curriculum</dt><dd>{stageOptions.filter((row) => row.id === stage).map(stageLabel)}</dd></div>
-          <div><dt>Section</dt><dd>{sectionOptions.find((row) => row.id === section)?.name}</dd></div>
-          <div><dt>Roll number</dt><dd>{roll.trim()}</dd></div>
+          <div><dt><LocaleText>Student</LocaleText></dt><dd>{student && studentLabel(student)}</dd></div>
+          <div><dt><LocaleText>Term</LocaleText></dt><dd>{periods.find((row) => row.id === period)?.label}</dd></div>
+          <div><dt><LocaleText>Curriculum</LocaleText></dt><dd>{stageOptions.filter((row) => row.id === stage).map(stageLabel)}</dd></div>
+          <div><dt><LocaleText>Section</LocaleText></dt><dd>{sectionOptions.find((row) => row.id === section)?.name}</dd></div>
+          <div><dt><LocaleText>Roll number</LocaleText></dt><dd>{roll.trim()}</dd></div>
         </dl>
         <div className="am-actions">
-          <button className="am-button" type="button" disabled={busy} onClick={() => { setError(""); setStep(2); }}>Edit placement</button>
+          <button className="am-button" type="button" disabled={busy} onClick={() => { setError(""); setStep(2); }}><LocaleText>Edit placement</LocaleText></button>
           <button className="am-button am-primary" type="button" disabled={busy} onClick={() => void save()}>
             {busy ? "Confirming…" : "Confirm enrollment"}</button>
         </div>
       </>}
       {error && <p role="alert" className="am-message am-error">{error}</p>}
-      <div><button className="am-button" disabled={busy} type="button" onClick={close}>Cancel enrollment</button></div>
+      <div><button className="am-button" disabled={busy} type="button" onClick={close}><LocaleText>Cancel enrollment</LocaleText></button></div>
     </section>
   </>;
 }
 
 export function EnrollmentWorkspace() {
   const { periods, error: termsError } = useAcademicTerms();
-  const palette = useColorScheme() === "dark" ? darkColor : color;
+  const palette = useAppTheme().palette;
   const [sections, setSections] = useState<SectionsRecord[]>([]);
   const [filters, setFilters] = useState(blankFilters);
   const [applied, setApplied] = useState(blankFilters);
@@ -209,11 +209,11 @@ export function EnrollmentWorkspace() {
   return (
     <div className="am-flow">
       <header className="am-page-head">
-        <div><h1>Enrollment</h1><p>Find students and place them in an academic term.</p></div>
+        <div><h1><LocaleText>Enrollment</LocaleText></h1><p><LocaleText>Find students and place them in an academic term.</LocaleText></p></div>
         {mode === "directory" && <div className="am-actions">
-          <button className="am-button" type="button" onClick={() => { setNotice(""); setMode("import"); }}>Bulk import</button>
+          <button className="am-button" type="button" onClick={() => { setNotice(""); setMode("import"); }}><LocaleText>Bulk import</LocaleText></button>
           <button className="am-button am-primary" type="button" disabled={!periods || !!catalogError}
-            onClick={() => { setNotice(""); setMode("add"); }}>Enroll student</button>
+            onClick={() => { setNotice(""); setMode("add"); }}><LocaleText>Enroll student</LocaleText></button>
         </div>}
       </header>
       {(termsError || catalogError) && <p role="alert" className="am-message am-error">{termsError || catalogError}</p>}
@@ -224,46 +224,46 @@ export function EnrollmentWorkspace() {
           setFilters(next); apply(next); setNotice(`Enrolled ${studentLabel(student)}.`); close();
         }} />}
       {mode === "import" && <section className="am-panel">
-        <h2>Bulk import placements</h2>
+        <h2><LocaleText>Bulk import placements</LocaleText></h2>
         <ImportEditor palette={palette} close={close} saved={() => {
           setRevision((current) => current + 1); setNotice("Placements imported."); close();
         }} />
       </section>}
       {mode === "directory" && <section className="am-panel">
         <form className="am-form-grid" onSubmit={(event) => { event.preventDefault(); setNotice(""); apply(filters); }}>
-          <div className="am-field"><label htmlFor="enrolled-search">Student or roll number</label>
-            <input id="enrolled-search" type="search" value={filters.search} maxLength={301}
+          <div className="am-field"><label htmlFor="enrolled-search"><LocaleText>Student or roll number</LocaleText></label>
+            <LocalizedInput id="enrolled-search" type="search" value={filters.search} maxLength={301}
               onChange={(event) => setFilters({ ...filters, search: event.target.value })} />
           </div>
-          <div className="am-field"><label htmlFor="enrolled-term">Academic term</label>
+          <div className="am-field"><label htmlFor="enrolled-term"><LocaleText>Academic term</LocaleText></label>
             <select id="enrolled-term" value={filters.academic_period_id}
               onChange={(event) => setFilters({ ...filters, academic_period_id: event.target.value, section_id: "" })}>
-              <option value="">All terms</option>
+              <option value=""><LocaleText>All terms</LocaleText></option>
               {periods?.map((row) => <option key={row.id} value={row.id}>{row.label}</option>)}
             </select>
           </div>
-          <div className="am-field"><label htmlFor="enrolled-section">Section</label>
+          <div className="am-field"><label htmlFor="enrolled-section"><LocaleText>Section</LocaleText></label>
             <select id="enrolled-section" value={filters.section_id} disabled={!filters.academic_period_id}
               onChange={(event) => setFilters({ ...filters, section_id: event.target.value })}>
-              <option value="">All sections</option>
+              <option value=""><LocaleText>All sections</LocaleText></option>
               {controlSections.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
             </select>
           </div>
           <div className="am-actions">
-            <button className="am-button am-primary" type="submit">Apply filters</button>
+            <button className="am-button am-primary" type="submit"><LocaleText>Apply filters</LocaleText></button>
             <button className="am-button" type="button" onClick={() => {
               setFilters(blankFilters); setNotice(""); apply(blankFilters);
-            }}>Clear</button>
+            }}><LocaleText>Clear</LocaleText></button>
           </div>
         </form>
         {error ? <p role="alert" className="am-message am-error">{error}</p> :
-          !data ? <p role="status">Loading enrollments…</p> : <>
+          !data ? <p role="status"><LocaleText>Loading enrollments…</LocaleText></p> : <>
             <p role="status" className="am-meta">{data.count} {data.count === 1 ? "enrollment" : "enrollments"}</p>
             {data.results.length ? <div className="am-table-wrap"><table className="am-table" role="table" aria-label="Enrollments">
               <thead role="rowgroup"><tr role="row">
-                <th scope="col" role="columnheader">Student</th><th scope="col" role="columnheader">Academic term</th>
-                <th scope="col" role="columnheader">Curriculum</th><th scope="col" role="columnheader">Section</th>
-                <th scope="col" role="columnheader">Roll number</th>
+                <th scope="col" role="columnheader"><LocaleText>Student</LocaleText></th><th scope="col" role="columnheader"><LocaleText>Academic term</LocaleText></th>
+                <th scope="col" role="columnheader"><LocaleText>Curriculum</LocaleText></th><th scope="col" role="columnheader"><LocaleText>Section</LocaleText></th>
+                <th scope="col" role="columnheader"><LocaleText>Roll number</LocaleText></th>
               </tr></thead><tbody role="rowgroup">{data.results.map((row) => (
                 <tr role="row" key={row.id}>
                   <th scope="row" role="rowheader">{row.student_name || row.username}
@@ -274,7 +274,7 @@ export function EnrollmentWorkspace() {
                   <td role="cell" data-label="Roll number">{row.roll_number}</td>
                 </tr>
               ))}</tbody>
-            </table></div> : <p>No enrollments match these filters.</p>}
+            </table></div> : <p><LocaleText>No enrollments match these filters.</LocaleText></p>}
             <Pager page={page} previous={data.previous} next={data.next} onChange={(next) => {
               setData(undefined); setPage(next); setError("");
             }} />

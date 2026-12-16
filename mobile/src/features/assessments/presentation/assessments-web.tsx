@@ -1,13 +1,13 @@
+import { LocaleText, LocalizedInput } from "@/shared/i18n/localized-text";
 import { Link } from "expo-router";
 import { useState } from "react";
-import { useColorScheme } from "react-native";
+import { useAppTheme } from "@/shared/theme/theme-provider";
 
 import type { CatalogRow } from "@/features/academics/data/catalog-api";
 import { CatalogEditor } from "@/features/academics/presentation/catalog-screen";
 import { Pager } from "@/features/academics/presentation/web-placement";
 import { LecturerItemWorkspace } from "@/features/submissions/presentation/submission-workspace";
 import { CAMPUS_TIME_ZONE } from "@/shared/components/date-picker-value";
-import { color, darkColor } from "@/shared/theme/tokens";
 
 import { offeringForItem, useLecturerCatalog, type LecturerCatalog } from "../data/lecturer-catalog";
 
@@ -54,7 +54,7 @@ function directory(catalog: LecturerCatalog, resource: Resource): DirectoryRow[]
 }
 
 export function AssessmentsWeb() {
-  const palette = useColorScheme() === "dark" ? darkColor : color;
+  const palette = useAppTheme().palette;
   const { catalog, error, reload } = useLecturerCatalog(true);
   const [resource, setResource] = useState<Resource>("assessment-plans");
   const [active, setActive] = useState<DirectoryRow | null>();
@@ -96,9 +96,9 @@ export function AssessmentsWeb() {
   return (
     <div className="am-flow">
       <header className="am-page-head"><div>
-        <h1>Assessments</h1>
-        <p>Build plans, schedule coursework, and review submissions.</p>
-      </div><Link href="/lecturer/markbook" className="am-button">Go to Markbook</Link></header>
+        <h1><LocaleText>Assessments</LocaleText></h1>
+        <p><LocaleText>Build plans, schedule coursework, and review submissions.</LocaleText></p>
+      </div><Link href="/lecturer/markbook" className="am-button"><LocaleText>Go to Markbook</LocaleText></Link></header>
       <nav className="am-actions" aria-label="Assessment setup">
         {tabs.map((entry) => <button key={entry.id} type="button" aria-pressed={entry.id === resource}
           className={entry.id === resource ? "am-button am-primary" : "am-button"}
@@ -106,9 +106,9 @@ export function AssessmentsWeb() {
       </nav>
       {error && <section className="am-panel">
         <p role="alert" className="am-message am-error">{error}</p>
-        <div><button type="button" className="am-button" onClick={reload}>Retry</button></div>
+        <div><button type="button" className="am-button" onClick={reload}><LocaleText>Retry</LocaleText></button></div>
       </section>}
-      {!catalog && !error && <p role="status">Loading assessments…</p>}
+      {!catalog && !error && <p role="status"><LocaleText>Loading assessments…</LocaleText></p>}
       {catalog && active === undefined && <section className="am-panel">
         <div className="am-page-head"><h2>{tab.label}</h2>
           <button className="am-button am-primary" type="button" onClick={() => open(null)}>New {tab.singular}</button>
@@ -116,30 +116,30 @@ export function AssessmentsWeb() {
         {notice && <p className="am-message am-good" role="status">{notice}</p>}
         <div className="am-form-grid">
           <div className="am-field"><label htmlFor="assessment-search">Search {tab.label.toLowerCase()}</label>
-            <input id="assessment-search" type="search" value={search} onChange={(event) => {
+            <LocalizedInput id="assessment-search" type="search" value={search} onChange={(event) => {
               setSearch(event.target.value); setPage(1);
             }} /></div>
-          <div className="am-field"><label htmlFor="assessment-offering-filter">Module offering</label>
+          <div className="am-field"><label htmlFor="assessment-offering-filter"><LocaleText>Module offering</LocaleText></label>
             <select id="assessment-offering-filter" value={offering} onChange={(event) => {
               setOffering(event.target.value); setPage(1);
             }}>
-              <option value="">All assigned offerings</option>
+              <option value=""><LocaleText>All assigned offerings</LocaleText></option>
               {catalog.offerings.map((row) => <option key={row.id} value={row.id}>{row.label}</option>)}
             </select></div>
-          {states.length > 0 && <div className="am-field"><label htmlFor="assessment-state">Status</label>
+          {states.length > 0 && <div className="am-field"><label htmlFor="assessment-state"><LocaleText>Status</LocaleText></label>
             <select id="assessment-state" value={state} onChange={(event) => {
               setState(event.target.value); setPage(1);
             }}>
-              <option value="">All statuses</option>
+              <option value=""><LocaleText>All statuses</LocaleText></option>
               {states.map((value) => <option key={value} value={value}>{displayState(value)}</option>)}
             </select></div>}
         </div>
         <p role="status" className="am-meta">{filtered.length} {filtered.length === 1 ? "record" : "records"}</p>
         {visible.length ? <div className="am-table-wrap"><table role="table" aria-label={tab.label} className="am-table">
           <thead role="rowgroup"><tr role="row">
-            <th scope="col" role="columnheader">Name</th>
-            {states.length > 0 && <th scope="col" role="columnheader">Status</th>}
-            <th scope="col" role="columnheader">Actions</th>
+            <th scope="col" role="columnheader"><LocaleText>Name</LocaleText></th>
+            {states.length > 0 && <th scope="col" role="columnheader"><LocaleText>Status</LocaleText></th>}
+            <th scope="col" role="columnheader"><LocaleText>Actions</LocaleText></th>
           </tr></thead>
           <tbody role="rowgroup">{visible.map((row) => <tr role="row" key={row.record.id}>
             <th scope="row" role="rowheader">{row.title}<div className="am-meta">{row.detail}</div></th>
@@ -148,10 +148,10 @@ export function AssessmentsWeb() {
             </td>}
             <td role="cell" data-label="Actions"><div className="am-actions">
               <button type="button" className="am-button" aria-label={`Open ${row.title}`}
-                onClick={() => open(row)}>Open</button>
+                onClick={() => open(row)}><LocaleText>Open</LocaleText></button>
               {resource === "assessment-items" && row.state !== "DRAFT" &&
                 <Link href={{ pathname: "/lecturer/markbook", params: { item: row.record.id } }}
-                  className="am-button" aria-label={`Open markbook for ${row.title}`}>Markbook</Link>}
+                  className="am-button" aria-label={`Open markbook for ${row.title}`}><LocaleText>Markbook</LocaleText></Link>}
             </div></td>
           </tr>)}</tbody>
         </table></div> : <p>{rows.length ? "No records match these filters." : `No ${tab.label.toLowerCase()} yet.`}</p>}
@@ -164,7 +164,7 @@ export function AssessmentsWeb() {
             <p className="am-meta">{active.state ? `${displayState(active.state)} · ` : ""}{active.detail}</p>
             {resource === "assessment-items" && active.state !== "DRAFT" &&
               <Link href={{ pathname: "/lecturer/markbook", params: { item: active.record.id } }}
-                className="am-button">Open this markbook</Link>}
+                className="am-button"><LocaleText>Open this markbook</LocaleText></Link>}
           </div>}
           <CatalogEditor key={active?.record.id ?? resource} resource={resource} item={active?.record ?? null}
             palette={palette} close={() => setActive(undefined)} saved={() => {

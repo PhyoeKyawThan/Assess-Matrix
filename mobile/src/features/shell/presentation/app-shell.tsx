@@ -1,8 +1,13 @@
+import { LocaleText, Text } from "@/shared/i18n/localized-text";
 import { useState, type PropsWithChildren } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, Text, useColorScheme, View } from "react-native";
+import { useAppTheme } from "@/shared/theme/theme-provider";
+import { Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Link, usePathname } from "expo-router";
 
 import { useAuth } from "@/features/auth/application/auth-context";
+import { ThemeToggle } from "@/shared/theme/theme-toggle";
+import { Icon } from "@/shared/components/icon";
+import { LanguageToggle } from "@/shared/i18n/language-toggle";
 import type { Role } from "@/features/auth/domain/types";
 import { color, darkColor, spacing, touchTarget, type Palette } from "@/shared/theme/tokens";
 import { useResponsive } from "@/shared/theme/use-responsive";
@@ -30,10 +35,13 @@ export function AppShell({
   const { isDesktop, isMobile } = useResponsive();
   const pathname = usePathname();
   const auth = useAuth();
-  const styles = useColorScheme() === "dark" ? darkStyles : lightStyles;
+  const { colorScheme, palette } = useAppTheme();
+  const styles = colorScheme === "dark" ? darkStyles : lightStyles;
   const [logoutError, setLogoutError] = useState(false);
   const items = NAV_BY_ROLE[role].filter((item) => !item.webOnly || Platform.OS === "web");
   const headerItem = isMobile ? items.find((item) => item.mobileHeader) : undefined;
+  const activeItem = items.find((item) => pathname === item.href ||
+    (item.href.split("/").length > 2 && pathname.startsWith(item.href)));
 
   const navigation = (
     <View style={isMobile ? styles.navigation : [styles.sidebar, !isDesktop && styles.rail]}>
@@ -41,7 +49,7 @@ export function AppShell({
         <View style={styles.brand}>
           <View style={styles.brandMark} />
           <View>
-            <Text style={styles.brandTitle}>Assess-Matrix</Text>
+            <Text style={styles.brandTitle}><LocaleText>Assess-Matrix</LocaleText></Text>
             <Text style={styles.brandMeta}>{ROLE_LABEL[role]}</Text>
           </View>
         </View>
@@ -62,9 +70,10 @@ export function AppShell({
                   selected && styles.navItemSelected,
                 ])}
               >
-                <Text style={[styles.navText, selected && styles.navTextSelected]}>
-                  {item.label}
-                </Text>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+                  <Icon name={item.icon} size={18} color={selected ? palette.action : palette.muted} />
+                  <Text numberOfLines={1} style={[styles.navText, selected && styles.navTextSelected]}>{item.label}</Text>
+                </View>
               </Pressable>
             </Link>
           );
@@ -78,30 +87,37 @@ export function AppShell({
       {!isMobile ? navigation : null}
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={styles.header}>
-          <Text style={styles.brandTitle}>{ROLE_LABEL[role]}</Text>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-          {headerItem && <Link href={headerItem.href as never} asChild>
-            <Pressable accessibilityRole="link" accessibilityState={{ selected: pathname === headerItem.href }}
-              style={styles.signOut}>
-              <Text style={styles.signOutText}>{headerItem.label}</Text>
+            {activeItem && <Icon name={activeItem.icon} size={19} color={palette.action} />}
+            <Text numberOfLines={1} style={[styles.brandTitle, { flexShrink: 1 }]}>{activeItem?.label ?? ROLE_LABEL[role]}</Text>
+          </View>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+          {headerItem && pathname !== headerItem.href && <Link href={headerItem.href as never} asChild>
+            <Pressable accessibilityRole="link" accessibilityLabel={headerItem.label}
+              accessibilityState={{ selected: pathname === headerItem.href }}
+              style={[styles.signOut, { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5,
+                minWidth: isMobile ? 44 : undefined }]}>
+              <Icon name={headerItem.icon} size={17} color={palette.action} />{!isMobile && <Text numberOfLines={1} style={styles.signOutText}>{headerItem.label}</Text>}
             </Pressable>
           </Link>}
+          <ThemeToggle />
+          <LanguageToggle />
           <Link href={INBOX_ROUTE[role] as never} asChild>
-            <Pressable accessibilityRole="link" style={styles.signOut}>
-              <Text style={styles.signOutText}>Inbox</Text>
+            <Pressable accessibilityRole="link" style={[styles.signOut, { flexDirection: "row", alignItems: "center", gap: 5 }]}>
+              <Icon name="inbox" size={17} color={palette.action} />{!isMobile && <Text style={styles.signOutText}><LocaleText>Inbox</LocaleText></Text>}
             </Pressable>
           </Link>
           <Pressable
             accessibilityRole="button"
             onPress={() => { void auth.logout().catch(() => setLogoutError(true)); }}
-            style={styles.signOut}
+            style={[styles.signOut, { flexDirection: "row", alignItems: "center", gap: 5 }]}
           >
-            <Text style={styles.signOutText}>Sign out</Text>
+            <Icon name="signOut" size={17} color={palette.action} />{!isMobile && <Text style={styles.signOutText}><LocaleText>Sign out</LocaleText></Text>}
           </Pressable>
           </View>
         </View>
         {logoutError && (
-          <Text accessibilityRole="alert" style={styles.error}>Could not sign out. Try again.</Text>
+          <Text accessibilityRole="alert" style={styles.error}><LocaleText>Could not sign out. Try again.</LocaleText></Text>
         )}
         <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
       </View>

@@ -1,10 +1,12 @@
+import { LocaleText, Text, TextInput } from "@/shared/i18n/localized-text";
 import { getDocumentAsync } from "expo-document-picker";
 import { useEffect, useState } from "react";
-import { Pressable, Text, TextInput, useColorScheme, View } from "react-native";
+import { useAppTheme } from "@/shared/theme/theme-provider";
+import { Pressable, View } from "react-native";
 
 import type { FileRecord, StudentItem, SubmissionRecord } from "@/shared/api/generated";
 import { usePage } from "@/shared/api/use-page";
-import { color, darkColor, spacing, type Palette } from "@/shared/theme/tokens";
+import { spacing, type Palette } from "@/shared/theme/tokens";
 
 import { download } from "../data/download";
 import { attachments, isDraftAssessmentPlan, studentItems, submissions, uploadAttachment, versions } from "../data/submission-api";
@@ -31,7 +33,7 @@ function PageControls<T>({ state, palette }: { state: ReturnType<typeof usePage<
     <Text accessibilityRole="alert" style={{ color: palette.error }}>{state.error}</Text>
     <Action label="Retry" palette={palette} run={state.reload} />
   </View>;
-  if (!state.data) return <Text style={{ color: palette.muted }}>Loading…</Text>;
+  if (!state.data) return <Text style={{ color: palette.muted }}><LocaleText>Loading…</LocaleText></Text>;
   if (!state.data.previous && !state.data.next) return null;
   return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
     <Action label="Previous" palette={palette} disabled={!state.data.previous} run={() => state.changePage(state.page - 1)} />
@@ -70,8 +72,8 @@ function Materials({ itemId, palette, editable }: { itemId: string; palette: Pal
     }
   }
   return <View style={{ gap: spacing.sm }}>
-    <Text accessibilityRole="header" style={{ color: palette.text, fontWeight: "700" }}>Materials</Text>
-    {listing.data?.results.length === 0 && <Text style={{ color: palette.muted }}>No materials attached.</Text>}
+    <Text accessibilityRole="header" style={{ color: palette.text, fontWeight: "700" }}><LocaleText>Materials</LocaleText></Text>
+    {listing.data?.results.length === 0 && <Text style={{ color: palette.muted }}><LocaleText>No materials attached.</LocaleText></Text>}
     <FileList files={listing.data?.results ?? []} palette={palette} />
     <PageControls state={listing} palette={palette} />
     {editable && <Action label="Attach PDF, JPEG or PNG (up to 10 MiB)" palette={palette} run={() => void addFile()} disabled={busy} />}
@@ -128,7 +130,7 @@ function StudentItemDetails({ item, palette }: { item: StudentItem; palette: Pal
     {!!item.description && <Text style={{ color: palette.text }}>{item.description}</Text>}
     {!!item.instructions && <Text style={{ color: palette.text }}>{item.instructions}</Text>}
     {item.released_mark && <View style={{ gap: spacing.xs }}>
-      <Text accessibilityRole="header" style={{ color: palette.text, fontWeight: "700" }}>Released mark</Text>
+      <Text accessibilityRole="header" style={{ color: palette.text, fontWeight: "700" }}><LocaleText>Released mark</LocaleText></Text>
       <Text style={{ color: palette.text }}>{item.released_mark.raw_mark !== null
         ? `${item.released_mark.raw_mark} / ${item.raw_max_mark}` : item.released_mark.status}</Text>
       {item.released_mark.comment && <Text style={{ color: palette.text }}>{item.released_mark.comment}</Text>}
@@ -142,25 +144,25 @@ function StudentItemDetails({ item, palette }: { item: StudentItem; palette: Pal
 }
 
 export function StudentTasks() {
-  const palette = useColorScheme() === "dark" ? darkColor : color;
+  const palette = useAppTheme().palette;
   const list = usePage(studentItems);
   const [item, setItem] = useState<StudentItem>();
   return <View style={{ gap: spacing.lg }}>
-    <Text accessibilityRole="header" style={{ color: palette.text, fontSize: 26, fontWeight: "700" }}>Assessments</Text>
+    <Text accessibilityRole="header" style={{ color: palette.text, fontSize: 26, fontWeight: "700" }}><LocaleText>Assessments</LocaleText></Text>
     {item ? <>
       <Action label="Back to assessments" palette={palette} run={() => { setItem(undefined); list.reload(); }} />
       <StudentItemDetails key={item.id} item={item} palette={palette} />
     </> : <>
       {list.data?.results.map((row) => <Action key={row.id} label={`${row.title} · ${row.state} · ${formatDate(row.effective_ends_at)}`}
         palette={palette} run={() => setItem(row)} />)}
-      {list.data?.results.length === 0 && <Text style={{ color: palette.muted }}>No assessments have been published for your modules.</Text>}
+      {list.data?.results.length === 0 && <Text style={{ color: palette.muted }}><LocaleText>No assessments have been published for your modules.</LocaleText></Text>}
       <PageControls state={list} palette={palette} />
     </>}
   </View>;
 }
 
 export function LecturerItemWorkspace({ itemId, draftCategoryId }: { itemId: string; draftCategoryId?: string }) {
-  const palette = useColorScheme() === "dark" ? darkColor : color;
+  const palette = useAppTheme().palette;
   const [load] = useState(() => (page: number) => submissions(itemId, page));
   const listing = usePage(load);
   const [viewing, setViewing] = useState<SubmissionRecord>();
@@ -179,14 +181,14 @@ export function LecturerItemWorkspace({ itemId, draftCategoryId }: { itemId: str
 
   return <View style={{ gap: spacing.md }}>
     <Materials itemId={itemId} editable={!!draftCategoryId && draftCategoryId === verifiedDraftCategory} palette={palette} />
-    <Text accessibilityRole="header" style={{ color: palette.text, fontWeight: "700" }}>Submissions</Text>
+    <Text accessibilityRole="header" style={{ color: palette.text, fontWeight: "700" }}><LocaleText>Submissions</LocaleText></Text>
     {viewing ? <>
       <Action label="Back to submissions" palette={palette} run={() => setViewing(undefined)} />
       <VersionHistory key={viewing.id} record={viewing} palette={palette} />
     </> : <>
       {listing.data?.results.map((record) => <Action key={record.id} palette={palette}
         label={`Roster entry ${record.module_enrollment_id} · ${formatDate(record.submitted_at)}`} run={() => setViewing(record)} />)}
-      {listing.data?.results.length === 0 && <Text style={{ color: palette.muted }}>No work has been submitted.</Text>}
+      {listing.data?.results.length === 0 && <Text style={{ color: palette.muted }}><LocaleText>No work has been submitted.</LocaleText></Text>}
       <PageControls state={listing} palette={palette} />
     </>}
   </View>;

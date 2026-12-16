@@ -1,3 +1,4 @@
+import { LocaleText, LocalizedInput } from "@/shared/i18n/localized-text";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { authenticatedFetch } from "@/features/auth/data/authenticated-fetch";
@@ -43,19 +44,19 @@ function NewYear({ onCreated, onCancel }: {
 
   return (
     <form onSubmit={(event) => void submit(event)} className="am-panel" aria-labelledby="yearly-new">
-      <h2 id="yearly-new" ref={heading} tabIndex={-1}>New academic year</h2>
+      <h2 id="yearly-new" ref={heading} tabIndex={-1}><LocaleText>New academic year</LocaleText></h2>
       {error && <p role="alert" className="am-message am-error">{error}</p>}
       <div className="am-form-grid">
-        <div className="am-field"><label htmlFor="yearly-name">Academic year name</label>
-          <input id="yearly-name" maxLength={150} required value={name} onChange={(e) => setName(e.target.value)} /></div>
-        <div className="am-field"><label htmlFor="yearly-start">Start date</label>
-          <input id="yearly-start" type="date" required value={start} onChange={(e) => setStart(e.target.value)} /></div>
-        <div className="am-field"><label htmlFor="yearly-end">End date</label>
-          <input id="yearly-end" type="date" required min={start} value={end} onChange={(e) => setEnd(e.target.value)} /></div>
+        <div className="am-field"><label htmlFor="yearly-name"><LocaleText>Academic year name</LocaleText></label>
+          <LocalizedInput id="yearly-name" maxLength={150} required value={name} onChange={(e) => setName(e.target.value)} /></div>
+        <div className="am-field"><label htmlFor="yearly-start"><LocaleText>Start date</LocaleText></label>
+          <LocalizedInput id="yearly-start" type="date" required value={start} onChange={(e) => setStart(e.target.value)} /></div>
+        <div className="am-field"><label htmlFor="yearly-end"><LocaleText>End date</LocaleText></label>
+          <LocalizedInput id="yearly-end" type="date" required min={start} value={end} onChange={(e) => setEnd(e.target.value)} /></div>
       </div>
       <div className="am-actions">
-        <button className="am-button am-primary" type="submit" disabled={busy || !name.trim()}>Create academic year</button>
-        <button className="am-button" type="button" onClick={onCancel} disabled={busy}>Cancel</button>
+        <button className="am-button am-primary" type="submit" disabled={busy || !name.trim()}><LocaleText>Create academic year</LocaleText></button>
+        <button className="am-button" type="button" onClick={onCancel} disabled={busy}><LocaleText>Cancel</LocaleText></button>
       </div>
     </form>
   );
@@ -121,32 +122,32 @@ function LecturerEditor({ year, module, onSaved, onCancel }: {
           setError("");
           setQuery({ search: input.trim() });
         }}>
-          <div className="am-field"><label htmlFor="yearly-lecturer-search">Lecturer username or email</label>
-            <input id="yearly-lecturer-search" type="search" value={input} maxLength={254} onChange={(e) => setInput(e.target.value)} /></div>
-          <div><button className="am-button" type="submit" disabled={loading}>Find lecturers</button></div>
+          <div className="am-field"><label htmlFor="yearly-lecturer-search"><LocaleText>Lecturer username or email</LocaleText></label>
+            <LocalizedInput id="yearly-lecturer-search" type="search" value={input} maxLength={254} onChange={(e) => setInput(e.target.value)} /></div>
+          <div><button className="am-button" type="submit" disabled={loading}><LocaleText>Find lecturers</LocaleText></button></div>
         </form>
-        {loading ? <p role="status">Loading lecturers…</p> : lecturers.length > 0 ? (
-          <div className="am-field"><label htmlFor="yearly-lecturer">Active lecturer</label>
+        {loading ? <p role="status"><LocaleText>Loading lecturers…</LocaleText></p> : lecturers.length > 0 ? (
+          <div className="am-field"><label htmlFor="yearly-lecturer"><LocaleText>Active lecturer</LocaleText></label>
             <select id="yearly-lecturer" value={selection} onChange={(e) => setSelection(e.target.value)}>
-              <option value="">Select lecturer</option>
+              <option value=""><LocaleText>Select lecturer</LocaleText></option>
               {lecturers.map((row) => <option key={row.id} value={row.id}>{row.username}</option>)}
             </select></div>
-        ) : !error && <p>No active lecturers match.</p>}
-        {hasMore && !loading && !error && <p className="am-meta">Search by username or email to narrow the list.</p>}
+        ) : !error && <p><LocaleText>No active lecturers match.</LocaleText></p>}
+        {hasMore && !loading && !error && <p className="am-meta"><LocaleText>Search by username or email to narrow the list.</LocaleText></p>}
         <div className="am-actions">
-          <button className="am-button am-primary" type="button" disabled={!lecturer} onClick={() => setStep(2)}>Review assignment</button>
-          <button className="am-button" type="button" onClick={onCancel}>Cancel</button>
+          <button className="am-button am-primary" type="button" disabled={!lecturer} onClick={() => setStep(2)}><LocaleText>Review assignment</LocaleText></button>
+          <button className="am-button" type="button" onClick={onCancel}><LocaleText>Cancel</LocaleText></button>
         </div>
       </> : <>
         <dl className="am-review-list">
-          <div><dt>Academic year</dt><dd>{year.name}</dd></div>
-          <div><dt>Module</dt><dd>{module.code} · {module.title}</dd></div>
-          <div><dt>Current default</dt><dd>{module.lecturer_label ?? "Unassigned"}</dd></div>
-          <div><dt>New default</dt><dd>{lecturer?.username}</dd></div>
+          <div><dt><LocaleText>Academic year</LocaleText></dt><dd>{year.name}</dd></div>
+          <div><dt><LocaleText>Module</LocaleText></dt><dd>{module.code} · {module.title}</dd></div>
+          <div><dt><LocaleText>Current default</LocaleText></dt><dd>{module.lecturer_label ?? "Unassigned"}</dd></div>
+          <div><dt><LocaleText>New default</LocaleText></dt><dd>{lecturer?.username}</dd></div>
         </dl>
         <p>Eligible offerings for this module inherit the new default. Manual assignments, ended terms, and offerings with assessment plans or result sheets retain their staffing.</p>
         <div className="am-actions">
-          <button className="am-button" type="button" disabled={saving} onClick={() => { setError(""); setStep(1); }}>Back to lecturer</button>
+          <button className="am-button" type="button" disabled={saving} onClick={() => { setError(""); setStep(1); }}><LocaleText>Back to lecturer</LocaleText></button>
           <button className="am-button am-primary" type="button" disabled={saving} onClick={() => void save()}>
             {saving ? "Saving…" : "Save assignment"}
           </button>
@@ -240,26 +241,26 @@ export function YearlyLecturers() {
   return (
     <section className="am-panel" aria-labelledby="yearly-heading">
       <div className="am-page-head"><div>
-        <h2 id="yearly-heading">Yearly lecturer assignments</h2>
-        <p>Set the default lecturer for each module in an academic year.</p>
+        <h2 id="yearly-heading"><LocaleText>Yearly lecturer assignments</LocaleText></h2>
+        <p><LocaleText>Set the default lecturer for each module in an academic year.</LocaleText></p>
       </div>
       <button id="yearly-new-button" type="button" className="am-button" onClick={(event) => {
           returnFocus.current = event.currentTarget.id;
           setCreating(true);
-        }}>New academic year</button></div>
+        }}><LocaleText>New academic year</LocaleText></button></div>
       {optionsError && <p role="alert" className="am-message am-error">{optionsError}</p>}
       {notice && <p role="status" className="am-message am-good">{notice}</p>}
-      <div className="am-field"><label htmlFor="yearly-select">Academic year</label>
+      <div className="am-field"><label htmlFor="yearly-select"><LocaleText>Academic year</LocaleText></label>
         <select id="yearly-select" value={year} disabled={!years} onChange={(e) => selectYear(e.target.value)}>
           <option value="">{years ? "Select academic year" : "Loading academic years…"}</option>
           {years?.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select></div>
       {selectedYear && <>
         <form className="am-form-grid" onSubmit={(event) => { event.preventDefault(); apply(filters); }}>
-          <div className="am-field"><label htmlFor="yearly-module-search">Module code or title</label>
-            <input id="yearly-module-search" type="search" value={filters.search} maxLength={150}
+          <div className="am-field"><label htmlFor="yearly-module-search"><LocaleText>Module code or title</LocaleText></label>
+            <LocalizedInput id="yearly-module-search" type="search" value={filters.search} maxLength={150}
               onChange={(e) => setFilters({ ...filters, search: e.target.value })} /></div>
-          <div className="am-field"><label htmlFor="yearly-semester">Curriculum semester</label>
+          <div className="am-field"><label htmlFor="yearly-semester"><LocaleText>Curriculum semester</LocaleText></label>
             <select id="yearly-semester" value={filters.semester} disabled={!semesters}
               onChange={(e) => setFilters({ ...filters, semester: e.target.value })}>
               <option value="">{semesters ? "All curriculum semesters" : "Loading curriculum semesters…"}</option>
@@ -268,19 +269,19 @@ export function YearlyLecturers() {
               </option>)}
             </select></div>
           <div className="am-actions">
-            <button className="am-button am-primary" type="submit">Apply filters</button>
-            <button className="am-button" type="button" onClick={() => { setFilters(emptyFilters); apply(emptyFilters); }}>Clear</button>
+            <button className="am-button am-primary" type="submit"><LocaleText>Apply filters</LocaleText></button>
+            <button className="am-button" type="button" onClick={() => { setFilters(emptyFilters); apply(emptyFilters); }}><LocaleText>Clear</LocaleText></button>
           </div>
         </form>
         {error && <p role="alert" className="am-message am-error">{error}</p>}
-        {!modules && !error && <p role="status">Loading modules…</p>}
+        {!modules && !error && <p role="status"><LocaleText>Loading modules…</LocaleText></p>}
         {modules && <>
           <p role="status" className="am-meta">{count(modules.count, "module")}</p>
           {modules.results.length ? <div className="am-table-wrap">
             <table role="table" aria-label="Yearly module lecturers" className="am-table">
               <thead role="rowgroup"><tr role="row">
-                <th scope="col" role="columnheader">Module</th><th scope="col" role="columnheader">Default lecturer</th>
-                <th scope="col" role="columnheader">Assignment</th>
+                <th scope="col" role="columnheader"><LocaleText>Module</LocaleText></th><th scope="col" role="columnheader"><LocaleText>Default lecturer</LocaleText></th>
+                <th scope="col" role="columnheader"><LocaleText>Assignment</LocaleText></th>
               </tr></thead>
               <tbody role="rowgroup">{modules.results.map((module) => <tr role="row" key={module.module_id}>
                 <th scope="row" role="rowheader">{module.code}<div className="am-meta">{module.title}</div></th>
@@ -297,7 +298,7 @@ export function YearlyLecturers() {
                 </td>
               </tr>)}</tbody>
             </table>
-          </div> : <p>No modules match these filters.</p>}
+          </div> : <p><LocaleText>No modules match these filters.</LocaleText></p>}
           <Pager page={page} previous={modules.previous} next={modules.next} onChange={(next) => {
             setModules(undefined); setError(""); setPage(next);
           }} />

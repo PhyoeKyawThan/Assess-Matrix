@@ -1,23 +1,19 @@
+import { LocaleText, Text, TextInput } from "@/shared/i18n/localized-text";
 import { useState } from "react";
-import {
-  ActivityIndicator,
-  Image,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  useColorScheme,
-  View,
-} from "react-native";
+import { ActivityIndicator, Image, Pressable, StyleSheet, View } from "react-native";
 import { Link, Redirect } from "expo-router";
 
+import { useAppTheme } from "@/shared/theme/theme-provider";
+import { ThemeToggle } from "@/shared/theme/theme-toggle";
+import { LanguageToggle } from "@/shared/i18n/language-toggle";
 import { color, darkColor, spacing, touchTarget, type Palette } from "@/shared/theme/tokens";
 
 import { useAuth } from "../application/auth-context";
 import { HOME_BY_ROLE } from "../application/routes";
 
 export function SignInScreen() {
-  const dark = useColorScheme() === "dark";
+  const { colorScheme } = useAppTheme();
+  const dark = colorScheme === "dark";
   const styles = dark ? darkStyles : lightStyles;
   const palette = dark ? darkColor : color;
   const auth = useAuth();
@@ -44,6 +40,10 @@ export function SignInScreen() {
 
   return (
     <View style={styles.page}>
+      <View style={{ position: "absolute", top: spacing.lg, right: spacing.lg, flexDirection: "row", gap: spacing.sm }}>
+        <ThemeToggle />
+        <LanguageToggle />
+      </View>
       <View style={styles.card}>
         <Image
           accessible={false}
@@ -51,10 +51,10 @@ export function SignInScreen() {
           style={styles.logo}
           resizeMode="contain"
         />
-        <Text style={styles.eyebrow}>University of Computer Studies, Hinthada</Text>
-        <Text style={styles.title}>Assess-Matrix</Text>
-        <Text style={styles.subtitle}>Assessment-based performance analysis</Text>
-        <Text style={styles.label}>Username</Text>
+        <Text style={styles.eyebrow}><LocaleText>University of Computer Studies, Hinthada</LocaleText></Text>
+        <Text style={styles.title}><LocaleText>Assess-Matrix</LocaleText></Text>
+        <Text style={styles.subtitle}><LocaleText>Assessment-based performance analysis</LocaleText></Text>
+        <Text style={styles.label}><LocaleText>Username</LocaleText></Text>
         <TextInput
           accessibilityLabel="Username"
           autoCapitalize="none"
@@ -63,7 +63,7 @@ export function SignInScreen() {
           style={styles.input}
           value={username}
         />
-        <Text style={styles.label}>Password</Text>
+        <Text style={styles.label}><LocaleText>Password</LocaleText></Text>
         <TextInput
           accessibilityLabel="Password"
           autoComplete="current-password"
@@ -91,12 +91,12 @@ export function SignInScreen() {
           {submitting ? (
             <ActivityIndicator color={palette.onAction} />
           ) : (
-            <Text style={styles.buttonText}>Sign in</Text>
+            <Text style={styles.buttonText}><LocaleText>Sign in</LocaleText></Text>
           )}
         </Pressable>
         <Link href={"/reset-password" as never} asChild>
           <Pressable accessibilityRole="link" style={styles.resetLink}>
-            <Text style={styles.resetLabel}>Forgot password?</Text>
+            <Text style={styles.resetLabel}><LocaleText>Forgot password?</LocaleText></Text>
           </Pressable>
         </Link>
       </View>

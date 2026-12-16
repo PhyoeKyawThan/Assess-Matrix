@@ -1,11 +1,24 @@
-from django.db.models import Prefetch
+from typing import Any
+
+from django.db import transaction
+from django.db.models import Prefetch, QuerySet
+from django.db.models.deletion import ProtectedError
 from django.urls import path
-from rest_framework import generics
+from rest_framework import generics, mixins
 from rest_framework.parsers import JSONParser
+from rest_framework.request import Request
+from rest_framework.response import Response
 from rest_framework.serializers import BaseSerializer
 
 from accounts.models import User
-from common.api import CatalogPagination, CatalogPermission, RoleScope, catalog_views, save_catalog
+from common.api import (
+    CatalogPagination,
+    CatalogPermission,
+    RoleScope,
+    StateConflict,
+    catalog_views,
+    save_catalog,
+)
 
 from .models import Curriculum, CurriculumSemester, CurriculumSemesterModule, Module, Program
 from .serializers import (
@@ -51,9 +64,41 @@ class SemesterModuleView(generics.ListCreateAPIView[Module]):
         save_catalog(serializer)
 
 
+class SemesterModuleDetailView(mixins.DestroyModelMixin, generics.UpdateAPIView[Module]):
+    permission_classes = [RoleScope]
+    parser_classes = [JSONParser]
+    write_roles = SemesterModuleView.write_roles
+    serializer_class = SemesterModuleSerializer
+    http_method_names = ["patch", "delete", "options"]
+    queryset = Module.objects.filter(semester__isnull=False)
+
+    @transaction.atomic
+    def patch(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        return super().patch(request, *args, **kwargs)
+
+    def get_queryset(self) -> QuerySet[Module]:
+        return super().get_queryset().select_for_update()
+
+    def perform_update(self, serializer: BaseSerializer[Module]) -> None:
+        save_catalog(serializer)
+
+    def perform_destroy(self, instance: Module) -> None:
+        try:
+            instance.delete()
+        except ProtectedError as exc:
+            raise StateConflict(
+                "This module is in use by curriculum or teaching and cannot be deleted."
+            ) from exc
+
+    @transaction.atomic
+    def delete(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        return self.destroy(request, *args, **kwargs)
+
+
 urlpatterns = [
     path("curricula/<uuid:pk>/editor/", CurriculumEditorView.as_view()),
     path("semester-modules/", SemesterModuleView.as_view()),
+    path("semester-modules/<uuid:pk>/", SemesterModuleDetailView.as_view()),
 ]
 for slug, model, serializer, ordering in [
     ("programs", Program, ProgramSerializer, ("code",)),

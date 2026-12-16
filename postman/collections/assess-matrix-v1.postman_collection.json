@@ -2,7 +2,7 @@
   "info": {
     "name": "Assess-Matrix v1 contract smoke requests",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Derived from OpenAPI 0.19.0. Run synthetic examples against an isolated environment only."
+    "description": "Derived from OpenAPI 0.27.0. Run synthetic examples against an isolated environment only."
   },
   "auth": {
     "type": "bearer",
@@ -4851,6 +4851,73 @@
                 "exec": [
                   "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,429,503]).to.include(pm.response.code));",
                   "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "patchSemesterModulesById",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/semester-modules/{{resource_id}}/",
+            "description": "Administrators and Student Affairs can edit the module name, semester or program. Module codes are immutable. Changing semester or program validates the resulting pair. Semester and program changes conflict with curriculum mappings, teaching offerings or yearly lecturer assignments. Title changes conflict with frozen curriculum mappings. Web clients require CSRF.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Programming Foundations\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "deleteSemesterModulesById",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/semester-modules/{{resource_id}}/",
+            "description": "Administrators and Student Affairs can delete unused standalone modules. Referenced modules return HTTP 409. Browser sessions require CSRF."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([204,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"204\")));",
                   "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
                 ]
               }

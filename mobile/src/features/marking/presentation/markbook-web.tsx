@@ -1,3 +1,4 @@
+import { LocaleText, LocalizedInput, LocalizedTextarea } from "@/shared/i18n/localized-text";
 import { Link, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
@@ -93,37 +94,37 @@ function GradeEditor({ row, item, etag, updated, finished }: {
       <div className="am-page-head"><div>
         <h2 id="mark-editor-heading" ref={heading} tabIndex={-1}>{row.student_name}</h2>
         <p>{row.roll_number} · {item.title}</p>
-      </div><button className="am-button" type="button" disabled={busy} onClick={() => finished()}>Back to roster</button></div>
+      </div><button className="am-button" type="button" disabled={busy} onClick={() => finished()}><LocaleText>Back to roster</LocaleText></button></div>
       <div className="am-field">
-        <label htmlFor="mark-edit-reason">Correction reason</label>
-        <input id="mark-edit-reason" value={reason} maxLength={500} disabled={busy}
+        <label htmlFor="mark-edit-reason"><LocaleText>Correction reason</LocaleText></label>
+        <LocalizedInput id="mark-edit-reason" value={reason} maxLength={500} disabled={busy}
           aria-describedby="mark-reason-help" onChange={(event) => setReason(event.target.value)} />
-        <p className="am-meta" id="mark-reason-help">Required when changing a released mark or released feedback.</p>
+        <p className="am-meta" id="mark-reason-help"><LocaleText>Required when changing a released mark or released feedback.</LocaleText></p>
       </div>
       <form className="am-form-grid" onSubmit={(event) => void saveGrade(event)}>
-        <div className="am-field"><label htmlFor="mark-edit-status">Mark status</label>
+        <div className="am-field"><label htmlFor="mark-edit-status"><LocaleText>Mark status</LocaleText></label>
           <select id="mark-edit-status" value={status} disabled={busy} onChange={(event) => {
             const value = event.target.value as MarkInput["status"];
             if (Object.hasOwn(statuses, value)) setStatus(value);
           }}>
             {Object.entries(statuses).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
           </select></div>
-        {status === "GRADED" && <div className="am-field"><label htmlFor="mark-edit-raw">Raw mark</label>
-          <input id="mark-edit-raw" inputMode="decimal" disabled={busy} value={raw} required
+        {status === "GRADED" && <div className="am-field"><label htmlFor="mark-edit-raw"><LocaleText>Raw mark</LocaleText></label>
+          <LocalizedInput id="mark-edit-raw" inputMode="decimal" disabled={busy} value={raw} required
             onChange={(event) => setRaw(event.target.value)} aria-describedby="mark-edit-maximum" />
           <p className="am-meta" id="mark-edit-maximum">Maximum {item.raw_max_mark}</p>
         </div>}
-        <div><button className="am-button am-primary" type="submit" disabled={busy || !etag}>Save mark</button></div>
+        <div><button className="am-button am-primary" type="submit" disabled={busy || !etag}><LocaleText>Save mark</LocaleText></button></div>
       </form>
       {notice && <p className="am-message am-good" role="status">{notice}</p>}
       {error && <p className="am-message am-error" role="alert">{error}</p>}
-      {!markId && <p className="am-meta">Save a mark or status to add student feedback.</p>}
-      {markId && comment === undefined && !feedbackError && <p role="status">Loading feedback…</p>}
+      {!markId && <p className="am-meta"><LocaleText>Save a mark or status to add student feedback.</LocaleText></p>}
+      {markId && comment === undefined && !feedbackError && <p role="status"><LocaleText>Loading feedback…</LocaleText></p>}
       {comment !== undefined && <form className="am-flow" onSubmit={(event) => void saveComment(event)}>
-        <div className="am-field"><label htmlFor="mark-edit-feedback">Student feedback</label>
-          <textarea id="mark-edit-feedback" ref={feedbackInput} value={comment} disabled={busy} rows={4} maxLength={10000}
+        <div className="am-field"><label htmlFor="mark-edit-feedback"><LocaleText>Student feedback</LocaleText></label>
+          <LocalizedTextarea id="mark-edit-feedback" ref={feedbackInput} value={comment} disabled={busy} rows={4} maxLength={10000}
             onChange={(event) => setComment(event.target.value)} /></div>
-        <div><button className="am-button am-primary" type="submit" disabled={busy || !etag}>Save feedback</button></div>
+        <div><button className="am-button am-primary" type="submit" disabled={busy || !etag}><LocaleText>Save feedback</LocaleText></button></div>
       </form>}
       {feedbackError && <p className="am-message am-error" role="alert">{feedbackError}</p>}
     </section>
@@ -195,7 +196,7 @@ function Roster({ item, offering, back, reloadAssessment }: {
       <div className="am-page-head"><div>
         <h2 id="markbook-roster">{item.title}</h2>
         <p>{offering} · {state.charAt(0) + state.slice(1).toLowerCase()}</p>
-      </div><button type="button" className="am-button" disabled={busy} onClick={back}>Back to assessments</button></div>
+      </div><button type="button" className="am-button" disabled={busy} onClick={back}><LocaleText>Back to assessments</LocaleText></button></div>
       {notice && <p className="am-message am-good" role="status">{notice}</p>}
       {error && <p className="am-message am-error" role="alert">{error}</p>}
       {confirm && <p className="am-message">{state === "CLOSED"
@@ -206,18 +207,18 @@ function Roster({ item, offering, back, reloadAssessment }: {
           <button className="am-button am-primary" type="button" disabled={busy || !data.etag}
             onClick={() => confirm ? void advance() : setConfirm(true)}>{confirm ? `Confirm ${action.toLowerCase()}` : action}</button>
         )}
-        {confirm && <button className="am-button" type="button" disabled={busy} onClick={() => setConfirm(false)}>Cancel</button>}
-        <button className="am-button" type="button" disabled={busy} onClick={reloadAssessment}>Reload markbook</button>
+        {confirm && <button className="am-button" type="button" disabled={busy} onClick={() => setConfirm(false)}><LocaleText>Cancel</LocaleText></button>}
+        <button className="am-button" type="button" disabled={busy} onClick={reloadAssessment}><LocaleText>Reload markbook</LocaleText></button>
       </div>
-      {!editable && <p className="am-meta">Marks can be entered once the assessment opens.</p>}
-      {!data && !error && <p role="status">Loading roster…</p>}
-      {data && <div className="am-field"><label htmlFor="markbook-roster-search">Find student on this page</label>
-        <input id="markbook-roster-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
+      {!editable && <p className="am-meta"><LocaleText>Marks can be entered once the assessment opens.</LocaleText></p>}
+      {!data && !error && <p role="status"><LocaleText>Loading roster…</LocaleText></p>}
+      {data && <div className="am-field"><label htmlFor="markbook-roster-search"><LocaleText>Find student on this page</LocaleText></label>
+        <LocalizedInput id="markbook-roster-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
       </div>}
       {rows?.length ? <div className="am-table-wrap"><table role="table" className="am-table" aria-label="Student marks">
         <thead role="rowgroup"><tr role="row">
-          <th scope="col" role="columnheader">Student</th><th scope="col" role="columnheader">Mark</th>
-          <th scope="col" role="columnheader">Release</th><th scope="col" role="columnheader">Actions</th>
+          <th scope="col" role="columnheader"><LocaleText>Student</LocaleText></th><th scope="col" role="columnheader"><LocaleText>Mark</LocaleText></th>
+          <th scope="col" role="columnheader"><LocaleText>Release</LocaleText></th><th scope="col" role="columnheader"><LocaleText>Actions</LocaleText></th>
         </tr></thead>
         <tbody role="rowgroup">{rows.map((row) => <tr role="row" key={row.module_enrollment_id}>
           <th scope="row" role="rowheader">{row.student_name}<div className="am-meta">{row.roll_number}</div></th>
@@ -255,46 +256,46 @@ export function MarkbookWeb() {
 
   return (
     <div className="am-flow">
-      <header className="am-page-head"><div><h1>Markbook</h1>
-        <p>Record marks, release feedback, and submit result sheets for verification.</p></div>
-        <Link href="/lecturer/assessments" className="am-button">Go to Assessments</Link>
+      <header className="am-page-head"><div><h1><LocaleText>Markbook</LocaleText></h1>
+        <p><LocaleText>Record marks, release feedback, and submit result sheets for verification.</LocaleText></p></div>
+        <Link href="/lecturer/assessments" className="am-button"><LocaleText>Go to Assessments</LocaleText></Link>
       </header>
       <nav className="am-actions" aria-label="Markbook views">
         <button type="button" className={mode === "marks" ? "am-button am-primary" : "am-button"}
-          aria-pressed={mode === "marks"} onClick={() => setMode("marks")}>Assessment marks</button>
+          aria-pressed={mode === "marks"} onClick={() => setMode("marks")}><LocaleText>Assessment marks</LocaleText></button>
         <button type="button" className={mode === "results" ? "am-button am-primary" : "am-button"}
-          aria-pressed={mode === "results"} onClick={() => setMode("results")}>Result sheets</button>
+          aria-pressed={mode === "results"} onClick={() => setMode("results")}><LocaleText>Result sheets</LocaleText></button>
       </nav>
       {mode === "results" ? <section className="am-panel"><ReviewWorkspace lecturer /></section> : <>
         {error && <section className="am-panel"><p role="alert" className="am-message am-error">{error}</p>
-          <div><button className="am-button" type="button" onClick={reload}>Retry</button></div></section>}
-        {!catalog && !error && <p role="status">Loading assessments…</p>}
+          <div><button className="am-button" type="button" onClick={reload}><LocaleText>Retry</LocaleText></button></div></section>}
+        {!catalog && !error && <p role="status"><LocaleText>Loading assessments…</LocaleText></p>}
         {selected && <Roster key={selected.id} item={selected} offering={offeringLabel(selected)}
           back={() => router.setParams({ item: "" })} reloadAssessment={reload} />}
         {catalog && !selected && <section className="am-panel">
-          <h2>Choose an assessment</h2>
-          {item && <p role="alert" className="am-message am-error">This assessment is unavailable in Markbook.</p>}
+          <h2><LocaleText>Choose an assessment</LocaleText></h2>
+          {item && <p role="alert" className="am-message am-error"><LocaleText>This assessment is unavailable in Markbook.</LocaleText></p>}
           <div className="am-form-grid">
-            <div className="am-field"><label htmlFor="markbook-search">Assessment title</label>
-              <input id="markbook-search" type="search" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
-            <div className="am-field"><label htmlFor="markbook-offering">Module offering</label>
+            <div className="am-field"><label htmlFor="markbook-search"><LocaleText>Assessment title</LocaleText></label>
+              <LocalizedInput id="markbook-search" type="search" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
+            <div className="am-field"><label htmlFor="markbook-offering"><LocaleText>Module offering</LocaleText></label>
               <select id="markbook-offering" value={offering} onChange={(event) => setOffering(event.target.value)}>
-                <option value="">All assigned offerings</option>
+                <option value=""><LocaleText>All assigned offerings</LocaleText></option>
                 {catalog.offerings.map(({ id, label }) => <option value={id} key={id}>{label}</option>)}
               </select></div>
           </div>
           {filtered?.length ? <div className="am-table-wrap"><table role="table" className="am-table" aria-label="Gradeable assessments">
             <thead role="rowgroup"><tr role="row">
-              <th scope="col" role="columnheader">Assessment</th><th scope="col" role="columnheader">Status</th>
-              <th scope="col" role="columnheader">Actions</th>
+              <th scope="col" role="columnheader"><LocaleText>Assessment</LocaleText></th><th scope="col" role="columnheader"><LocaleText>Status</LocaleText></th>
+              <th scope="col" role="columnheader"><LocaleText>Actions</LocaleText></th>
             </tr></thead>
             <tbody role="rowgroup">{filtered.map((row) => <tr key={row.id} role="row">
               <th scope="row" role="rowheader">{row.title}<div className="am-meta">{offeringLabel(row)}</div></th>
               <td role="cell" data-label="Status"><span className="am-badge">{row.state.charAt(0) + row.state.slice(1).toLowerCase()}</span></td>
               <td role="cell" data-label="Actions"><button className="am-button" type="button"
-                aria-label={`Open roster for ${row.title}`} onClick={() => router.setParams({ item: row.id })}>Open roster</button></td>
+                aria-label={`Open roster for ${row.title}`} onClick={() => router.setParams({ item: row.id })}><LocaleText>Open roster</LocaleText></button></td>
             </tr>)}</tbody>
-          </table></div> : <p>No published assessments match these filters.</p>}
+          </table></div> : <p><LocaleText>No published assessments match these filters.</LocaleText></p>}
         </section>}
       </>}
     </div>

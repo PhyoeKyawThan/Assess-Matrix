@@ -3,14 +3,15 @@ import { Redirect } from "expo-router";
 
 import { useAuth } from "@/features/auth/application/auth-context";
 import { HOME_BY_ROLE } from "@/features/auth/application/routes";
-import { color } from "@/shared/theme/tokens";
+import { useAppTheme } from "@/shared/theme/theme-provider";
 
 export default function IndexRoute() {
   const auth = useAuth();
+  const { palette } = useAppTheme();
   if (auth.loading) {
     return (
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-        <ActivityIndicator color={color.action} />
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: palette.background }}>
+        <ActivityIndicator color={palette.action} />
       </View>
     );
   }

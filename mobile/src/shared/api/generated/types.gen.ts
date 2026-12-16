@@ -1155,6 +1155,12 @@ export type EnrollmentDirectoryPage = {
     results: Array<EnrollmentDirectoryRow>;
 };
 
+export type SemesterModulesPatch = {
+    title?: string;
+    semester?: number;
+    program_name?: 'CS' | 'CT' | 'CST';
+};
+
 export type LoginWritable = {
     username: string;
     password: string;
@@ -8725,3 +8731,105 @@ export type PostAcademicYearModuleLecturerResponses = {
 };
 
 export type PostAcademicYearModuleLecturerResponse = PostAcademicYearModuleLecturerResponses[keyof PostAcademicYearModuleLecturerResponses];
+
+export type DeleteSemesterModulesByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/semester-modules/{id}/';
+};
+
+export type DeleteSemesterModulesByIdErrors = {
+    /**
+     * Error
+     */
+    401: Error;
+    /**
+     * Error
+     */
+    403: Error;
+    /**
+     * Error
+     */
+    404: Error;
+    /**
+     * The module is referenced by curriculum or teaching records and cannot be deleted.
+     */
+    409: Error;
+    /**
+     * Error
+     */
+    429: Error;
+    /**
+     * Error
+     */
+    503: Error;
+};
+
+export type DeleteSemesterModulesByIdError = DeleteSemesterModulesByIdErrors[keyof DeleteSemesterModulesByIdErrors];
+
+export type DeleteSemesterModulesByIdResponses = {
+    /**
+     * Deleted
+     */
+    204: void;
+};
+
+export type DeleteSemesterModulesByIdResponse = DeleteSemesterModulesByIdResponses[keyof DeleteSemesterModulesByIdResponses];
+
+export type PatchSemesterModulesByIdData = {
+    body: SemesterModulesPatch;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/semester-modules/{id}/';
+};
+
+export type PatchSemesterModulesByIdErrors = {
+    /**
+     * Error
+     */
+    400: Error;
+    /**
+     * Error
+     */
+    401: Error;
+    /**
+     * Error
+     */
+    403: Error;
+    /**
+     * Error
+     */
+    404: Error;
+    /**
+     * Duplicate identifier or operation conflicts with existing catalog history.
+     */
+    409: Error;
+    /**
+     * The request body must use application/json.
+     */
+    415: Error;
+    /**
+     * Error
+     */
+    429: Error;
+    /**
+     * Error
+     */
+    503: Error;
+};
+
+export type PatchSemesterModulesByIdError = PatchSemesterModulesByIdErrors[keyof PatchSemesterModulesByIdErrors];
+
+export type PatchSemesterModulesByIdResponses = {
+    /**
+     * Success
+     */
+    200: SemesterModulesRecord;
+};
+
+export type PatchSemesterModulesByIdResponse = PatchSemesterModulesByIdResponses[keyof PatchSemesterModulesByIdResponses];

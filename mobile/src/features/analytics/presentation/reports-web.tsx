@@ -1,3 +1,4 @@
+import { LocaleText, LocalizedInput } from "@/shared/i18n/localized-text";
 import { Link } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 
@@ -34,32 +35,32 @@ function SectionReport({ section, term, back }: { section: SectionsRecord; term?
       <div className="am-page-head"><div>
         <h2 id="reports-section" ref={heading} tabIndex={-1}>{section.name}</h2>
         {term && <p>{term}</p>}
-      </div><button className="am-button" type="button" onClick={back}>Back to sections</button></div>
+      </div><button className="am-button" type="button" onClick={back}><LocaleText>Back to sections</LocaleText></button></div>
       {error && <>
         <p role="alert" className="am-message am-error">{error}</p>
         <div><button className="am-button" type="button" onClick={() => {
           setError(""); setRevision((value) => value + 1);
-        }}>Retry</button></div>
+        }}><LocaleText>Retry</LocaleText></button></div>
       </>}
-      {!report && !error && <p role="status">Loading section report…</p>}
+      {!report && !error && <p role="status"><LocaleText>Loading section report…</LocaleText></p>}
       {report && <>
         <dl className="am-review-list">
-          <div><dt>Module offerings</dt><dd>{report.offerings.length}</dd></div>
-          <div><dt>Offerings with comparable released marks</dt><dd>{withMarks}</dd></div>
+          <div><dt><LocaleText>Module offerings</LocaleText></dt><dd>{report.offerings.length}</dd></div>
+          <div><dt><LocaleText>Offerings with comparable released marks</LocaleText></dt><dd>{withMarks}</dd></div>
         </dl>
         {!!report.offerings.length && <>
-          <p className="am-meta">Mean and median use only students with comparable released marks.</p>
-          <div className="am-field"><label htmlFor="report-module-search">Find a module</label>
-            <input id="report-module-search" type="search" value={search}
+          <p className="am-meta"><LocaleText>Mean and median use only students with comparable released marks.</LocaleText></p>
+          <div className="am-field"><label htmlFor="report-module-search"><LocaleText>Find a module</LocaleText></label>
+            <LocalizedInput id="report-module-search" type="search" value={search}
               onChange={(event) => setSearch(event.target.value)} /></div>
         </>}
         {matches.length ? <div className="am-table-wrap"><table role="table" className="am-table" aria-label="Module analytics">
           <thead role="rowgroup"><tr role="row">
-            <th scope="col" role="columnheader">Module offering</th>
-            <th scope="col" role="columnheader">Students with comparable marks</th>
-            <th scope="col" role="columnheader">Comparable items</th>
-            <th scope="col" role="columnheader">Mean</th>
-            <th scope="col" role="columnheader">Median</th>
+            <th scope="col" role="columnheader"><LocaleText>Module offering</LocaleText></th>
+            <th scope="col" role="columnheader"><LocaleText>Students with comparable marks</LocaleText></th>
+            <th scope="col" role="columnheader"><LocaleText>Comparable items</LocaleText></th>
+            <th scope="col" role="columnheader"><LocaleText>Mean</LocaleText></th>
+            <th scope="col" role="columnheader"><LocaleText>Median</LocaleText></th>
           </tr></thead>
           <tbody role="rowgroup">{matches.map((row) => <tr role="row" key={row.scope_id}>
             <th role="rowheader" scope="row">{row.offering_label}</th>
@@ -101,22 +102,22 @@ export function ReportsWeb() {
   return (
     <div className="am-flow">
       <header className="am-page-head"><div>
-        <h1>Reports</h1><p>Review section analytics based on released assessment marks.</p>
-      </div><Link href="/student-affairs/verification" className="am-button">Go to Verification</Link></header>
+        <h1><LocaleText>Reports</LocaleText></h1><p><LocaleText>Review section analytics based on released assessment marks.</LocaleText></p>
+      </div><Link href="/student-affairs/verification" className="am-button"><LocaleText>Go to Verification</LocaleText></Link></header>
       {selected ? <SectionReport key={selected.id} section={selected} term={termLabels.get(selected.academic_period_id)}
         back={() => { setSelected(undefined); requestAnimationFrame(() => directoryHeading.current?.focus()); }} />
         : <section className="am-panel" aria-labelledby="reports-directory">
-          <h2 id="reports-directory" ref={directoryHeading} tabIndex={-1}>Section reports</h2>
+          <h2 id="reports-directory" ref={directoryHeading} tabIndex={-1}><LocaleText>Section reports</LocaleText></h2>
           <div className="am-form-grid">
-            <div className="am-field"><label htmlFor="report-section-search">Section or academic year</label>
-              <input id="report-section-search" type="search" value={search} onChange={(event) => {
+            <div className="am-field"><label htmlFor="report-section-search"><LocaleText>Section or academic year</LocaleText></label>
+              <LocalizedInput id="report-section-search" type="search" value={search} onChange={(event) => {
                 setSearch(event.target.value); setPage(1);
               }} /></div>
-            <div className="am-field"><label htmlFor="report-term">Academic term</label>
+            <div className="am-field"><label htmlFor="report-term"><LocaleText>Academic term</LocaleText></label>
               <select id="report-term" value={period} disabled={!periods} onChange={(event) => {
                 setPeriod(event.target.value); setPage(1);
               }}>
-                <option value="">All academic terms</option>
+                <option value=""><LocaleText>All academic terms</LocaleText></option>
                 {periods?.map((row) => <option key={row.id} value={row.id}>{row.label}</option>)}
               </select></div>
           </div>
@@ -125,21 +126,21 @@ export function ReportsWeb() {
             <p className="am-message am-error" role="alert">{error}</p>
             <div><button className="am-button" type="button" onClick={() => {
               setError(""); setRevision((value) => value + 1);
-            }}>Retry</button></div>
+            }}><LocaleText>Retry</LocaleText></button></div>
           </>}
-          {!sections && !error && <p role="status">Loading sections…</p>}
+          {!sections && !error && <p role="status"><LocaleText>Loading sections…</LocaleText></p>}
           {sections && <>
             <p className="am-meta" role="status">{rows.length} {rows.length === 1 ? "section" : "sections"}</p>
             {rows.length ? <div className="am-table-wrap"><table role="table" className="am-table" aria-label="Section report directory">
               <thead role="rowgroup"><tr role="row">
-                <th scope="col" role="columnheader">Section</th><th scope="col" role="columnheader">Academic term</th>
-                <th scope="col" role="columnheader">Actions</th>
+                <th scope="col" role="columnheader"><LocaleText>Section</LocaleText></th><th scope="col" role="columnheader"><LocaleText>Academic term</LocaleText></th>
+                <th scope="col" role="columnheader"><LocaleText>Actions</LocaleText></th>
               </tr></thead>
               <tbody role="rowgroup">{rows.slice((current - 1) * perPage, current * perPage).map((row) => <tr key={row.id} role="row">
                 <th scope="row" role="rowheader">{row.name}</th>
                 <td role="cell" data-label="Academic term">{termLabels.get(row.academic_period_id) ?? "Unavailable"}</td>
                 <td role="cell" data-label="Actions"><button className="am-button" type="button"
-                  aria-label={`View report for ${row.name}`} onClick={() => setSelected(row)}>View report</button></td>
+                  aria-label={`View report for ${row.name}`} onClick={() => setSelected(row)}><LocaleText>View report</LocaleText></button></td>
               </tr>)}</tbody>
             </table></div> : <p>{sections.length ? "No sections match these filters." : "No sections are available."}</p>}
             <Pager page={current} previous={current > 1 ? "previous" : null}

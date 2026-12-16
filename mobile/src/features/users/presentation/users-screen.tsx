@@ -1,9 +1,12 @@
+import { LocaleText, LocalizedInput } from "@/shared/i18n/localized-text";
 import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
-import { useColorScheme } from "react-native";
+import { useAppTheme } from "@/shared/theme/theme-provider";
 
 import { useAuth } from "@/features/auth/application/auth-context";
+import { Icon } from "@/shared/components/icon";
+import { IconButton } from "@/shared/components/icon-button";
+import { useI18n } from "@/shared/i18n/i18n-provider";
 import type { AdminUser, UserPage, UserPatchWritable } from "@/shared/api/generated";
-import { color, darkColor } from "@/shared/theme/tokens";
 
 import { createUser, listUsers, updateUser, type UserFilters } from "../data/users-api";
 
@@ -17,8 +20,9 @@ const emptyFilters: UserFilters = { search: "", role: "", status: "" };
 const message = (error: unknown) => error instanceof Error ? error.message : "The request could not be completed.";
 
 function RoleOptions() {
+  const { t } = useI18n();
   return Object.entries(roles).map(([id, label]) => (
-    <option key={id} value={id}>{label}</option>
+    <option key={id} value={id}>{t(label)}</option>
   ));
 }
 
@@ -69,33 +73,33 @@ function UserEditor({ account, ownId, onCancel, onSaved }: {
       <form onSubmit={(event) => void save(event)}>
         <div className="users-fields">
           <div className="users-field">
-            <label htmlFor="user-name">Username</label>
-            <input id="user-name" autoComplete="off" value={username} required maxLength={150}
+            <label htmlFor="user-name"><LocaleText>Username</LocaleText></label>
+            <LocalizedInput id="user-name" autoComplete="off" value={username} required maxLength={150}
               disabled={saving} readOnly={!!account} onChange={(event) => setUsername(event.target.value)} />
           </div>
           <div className="users-field">
-            <label htmlFor="user-email">Email</label>
-            <input id="user-email" type="email" autoComplete="off" value={email} required maxLength={254}
+            <label htmlFor="user-email"><LocaleText>Email</LocaleText></label>
+            <LocalizedInput id="user-email" type="email" autoComplete="off" value={email} required maxLength={254}
               disabled={saving} onChange={(event) => setEmail(event.target.value)} />
           </div>
           <div className="users-field">
-            <label htmlFor="user-role">Role</label>
+            <label htmlFor="user-role"><LocaleText>Role</LocaleText></label>
             <select id="user-role" value={role} disabled={saving || ownAccount}
               onChange={(event) => setRole(event.target.value as AdminUser["role"])}>
               <RoleOptions />
             </select>
           </div>
           {account && <div className="users-field">
-            <label htmlFor="user-status">Account status</label>
+            <label htmlFor="user-status"><LocaleText>Account status</LocaleText></label>
             <select id="user-status" value={String(active)} disabled={saving || ownAccount}
               onChange={(event) => setActive(event.target.value === "true")}>
-              <option value="true">Active</option>
-              <option value="false">Inactive</option>
+              <option value="true"><LocaleText>Active</LocaleText></option>
+              <option value="false"><LocaleText>Inactive</LocaleText></option>
             </select>
           </div>}
           {!ownAccount && <div className="users-field">
             <label htmlFor="user-password">{account ? "New password (optional)" : "Initial password"}</label>
-            <input id="user-password" type="password" autoComplete="new-password" value={password}
+            <LocalizedInput id="user-password" type="password" autoComplete="new-password" value={password}
               required={!account} minLength={8} maxLength={128} disabled={saving}
               aria-describedby="user-password-help" onChange={(event) => setPassword(event.target.value)} />
             <small id="user-password-help">
@@ -106,9 +110,9 @@ function UserEditor({ account, ownId, onCancel, onSaved }: {
         {error && <p className="users-error" role="alert">{error}</p>}
         <div className="users-actions">
           <button type="submit" className="users-primary" disabled={saving || !changed}>
-            {account ? "Save changes" : "Create account"}
+            <Icon name={account ? "save" : "add"} size={16} /> {account ? "Save changes" : "Create account"}
           </button>
-          <button type="button" onClick={onCancel} disabled={saving}>Cancel</button>
+          <button type="button" onClick={onCancel} disabled={saving}><Icon name="close" size={16} />{" "}<LocaleText>Cancel</LocaleText></button>
         </div>
       </form>
     </section>
@@ -116,7 +120,8 @@ function UserEditor({ account, ownId, onCancel, onSaved }: {
 }
 
 export function UsersScreen() {
-  const palette = useColorScheme() === "dark" ? darkColor : color;
+  const { t } = useI18n();
+  const palette = useAppTheme().palette;
   const { user } = useAuth();
   const [draftFilters, setDraftFilters] = useState(emptyFilters);
   const [filters, setFilters] = useState(emptyFilters);
@@ -165,66 +170,67 @@ export function UsersScreen() {
     <div className="users-screen" style={theme}>
       <style>{styles}</style>
       <div className="users-header">
-        <h1>Users</h1>
+        <h1><LocaleText>Users</LocaleText></h1>
         <button type="button" className="users-primary" disabled={editor !== undefined}
-          onClick={() => { setNotice(""); setEditor(null); }}>Add user</button>
+          onClick={() => { setNotice(""); setEditor(null); }}><Icon name="add" size={17} />{" "}<LocaleText>Add user</LocaleText></button>
       </div>
       <p className="users-notice" role="status">{notice}</p>
       {editor !== undefined && <UserEditor key={editor?.id ?? "new"} account={editor}
         ownId={user?.id} onCancel={() => setEditor(undefined)} onSaved={saved} />}
-      <form className="users-card users-filters" aria-label="Filter users"
+      <form className="users-card users-filters" aria-label={t("Filter users")}
         onSubmit={(event) => { event.preventDefault(); load(1, draftFilters); }}>
         <div className="users-field">
-          <label htmlFor="users-search">Search users</label>
-          <input id="users-search" type="search" placeholder="Username or email" maxLength={254}
+          <label htmlFor="users-search"><LocaleText>Search users</LocaleText></label>
+          <LocalizedInput id="users-search" type="search" placeholder="Username or email" maxLength={254}
             value={draftFilters.search} onChange={(event) => setDraftFilters({ ...draftFilters, search: event.target.value })} />
         </div>
         <div className="users-field">
-          <label htmlFor="users-role-filter">Filter by role</label>
+          <label htmlFor="users-role-filter"><LocaleText>Filter by role</LocaleText></label>
           <select id="users-role-filter" value={draftFilters.role}
             onChange={(event) => setDraftFilters({ ...draftFilters, role: event.target.value as UserFilters["role"] })}>
-            <option value="">All roles</option><RoleOptions />
+            <option value=""><LocaleText>All roles</LocaleText></option><RoleOptions />
           </select>
         </div>
         <div className="users-field">
-          <label htmlFor="users-status-filter">Filter by status</label>
+          <label htmlFor="users-status-filter"><LocaleText>Filter by status</LocaleText></label>
           <select id="users-status-filter" value={draftFilters.status}
             onChange={(event) => setDraftFilters({ ...draftFilters, status: event.target.value as UserFilters["status"] })}>
-            <option value="">All statuses</option>
-            <option value="true">Active</option>
-            <option value="false">Inactive</option>
+            <option value=""><LocaleText>All statuses</LocaleText></option>
+            <option value="true"><LocaleText>Active</LocaleText></option>
+            <option value="false"><LocaleText>Inactive</LocaleText></option>
           </select>
         </div>
         <div className="users-actions">
-          <button type="submit">Apply filters</button>
-          <button type="button" onClick={() => { setDraftFilters(emptyFilters); load(1, emptyFilters); }}>Clear filters</button>
+          <button type="submit"><Icon name="filter" size={16} />{" "}<LocaleText>Apply filters</LocaleText></button>
+          <button type="button" onClick={() => { setDraftFilters(emptyFilters); load(1, emptyFilters); }}><Icon name="close" size={16} />{" "}<LocaleText>Clear filters</LocaleText></button>
         </div>
       </form>
       {error ? <div className="users-card">
         <p className="users-error" role="alert">{error}</p>
-        <button type="button" onClick={() => load(page)}>Retry</button>
-      </div> : !directory ? <p role="status">Loading users…</p> : <>
+        <button type="button" onClick={() => load(page)}><LocaleText>Retry</LocaleText></button>
+      </div> : !directory ? <p role="status"><LocaleText>Loading users…</LocaleText></p> : <>
         <p className="users-count" role="status">
-          {directory.count === 0 ? "No users match these filters." : `${directory.count} ${directory.count === 1 ? "user" : "users"}`}
+          {directory.count === 0 ? t("No users match these filters.") : t(directory.count === 1 ? "{count} user" : "{count} users", { count: directory.count })}
         </p>
-        {directory.results.length > 0 && <ul className="users-list" aria-label="User accounts">
-          {directory.results.map((account) => (
-            <li key={account.id} className="users-card users-record">
-              <div><strong>{account.username}</strong><div className="users-muted">{account.email}</div></div>
-              <div>{roles[account.role]}</div>
-              <div>
-                {account.is_active ? "Active" : "Inactive"}
-                {!account.has_usable_password && <div className="users-muted">Password not set</div>}
-              </div>
-              <button type="button" aria-label={`Edit ${account.username}`} disabled={editor !== undefined}
-                onClick={() => { setNotice(""); setEditor(account); }}>Edit</button>
-            </li>
-          ))}
-        </ul>}
+        {directory.results.length > 0 && <div className="am-table-wrap">
+          <table className="am-table" role="table" aria-label={t("User accounts")}>
+            <thead><tr><th scope="col"><LocaleText>Account</LocaleText></th><th scope="col"><LocaleText>Role</LocaleText></th><th scope="col"><LocaleText>Status</LocaleText></th><th scope="col"><LocaleText>Actions</LocaleText></th></tr></thead>
+            <tbody>{directory.results.map((account) => <tr key={account.id}>
+              <th scope="row">{account.username}<div className="am-meta">{account.email || "No email"}</div></th>
+              <td data-label={t("Role")}>{t(roles[account.role])}</td>
+              <td data-label={t("Status")}><span className={`am-badge ${account.is_active ? "am-good" : "am-warn"}`}>
+                {account.is_active ? "Active" : "Inactive"}</span>
+                {!account.has_usable_password && <div className="am-meta"><LocaleText>Password not set</LocaleText></div>}
+              </td>
+              <td data-label={t("Actions")}><IconButton name="edit" label={t("Edit {name}", { name: account.username })} palette={palette}
+                disabled={editor !== undefined} onPress={() => { setNotice(""); setEditor(account); }} /></td>
+            </tr>)}</tbody>
+          </table>
+        </div>}
         {(directory.previous || directory.next) && <nav className="users-actions" aria-label="User pages">
-          <button type="button" onClick={() => load(page - 1)} disabled={!directory.previous}>Previous</button>
+          <button type="button" onClick={() => load(page - 1)} disabled={!directory.previous}><LocaleText>Previous</LocaleText></button>
           <span>Page {page}</span>
-          <button type="button" onClick={() => load(page + 1)} disabled={!directory.next}>Next</button>
+          <button type="button" onClick={() => load(page + 1)} disabled={!directory.next}><LocaleText>Next</LocaleText></button>
         </nav>}
       </>}
     </div>
@@ -248,7 +254,8 @@ const styles = `
     background: var(--users-surface); padding: 7px 10px; font: inherit;
   }
   .users-screen input, .users-screen select { width: 100%; }
-  .users-screen button { font-weight: 600; cursor: pointer; }
+  .users-screen input[type="search"] { padding-left: 38px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23526875' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: 11px center; }
+  .users-screen button { font-weight: 600; cursor: pointer; display: inline-flex; gap: 7px; align-items: center; justify-content: center; }
   .users-screen button:disabled { opacity: .55; cursor: default; }
   .users-screen :focus-visible { outline: 2px solid var(--users-action); outline-offset: 2px; }
   .users-screen .users-primary { color: var(--users-on-action); background: var(--users-action); border-color: var(--users-action); }

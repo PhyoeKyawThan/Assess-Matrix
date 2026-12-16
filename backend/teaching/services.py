@@ -94,6 +94,7 @@ def placement_offerings(
 @transaction.atomic
 def create_offering(period: AcademicPeriod, module: Module, section: Section) -> ModuleOffering:
     period = AcademicPeriod.objects.select_for_update().get(pk=period.pk)
+    module = Module.objects.select_for_update().get(pk=module.pk)
     validate_section(period, module, section)
     return create_delivery_offering(period, module.pk, section)
 

@@ -54,7 +54,9 @@ class StrictCatalogSerializer[M: Model](serializers.ModelSerializer[M]):
 
     def to_internal_value(self, data: Any) -> Any:
         if not isinstance(data, dict) or not data:
-            raise serializers.ValidationError("Provide a nonempty JSON object.")
+            raise serializers.ValidationError(
+                {"non_field_errors": "Provide a nonempty JSON object."}
+            )
         writable = {key for key, field in self.fields.items() if not field.read_only}
         if self.instance is not None:
             writable.difference_update(self.immutable)

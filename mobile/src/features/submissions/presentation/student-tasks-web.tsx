@@ -1,3 +1,4 @@
+import { LocaleText, LocalizedInput, LocalizedTextarea } from "@/shared/i18n/localized-text";
 import { Link, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -38,12 +39,12 @@ function Materials({ id }: { id: string }) {
   const load = useCallback((page: number) => attachments(id, page), [id]);
   const state = usePage(load);
   return <section className="am-panel" aria-labelledby="student-task-materials">
-    <h2 id="student-task-materials">Materials</h2>
+    <h2 id="student-task-materials"><LocaleText>Materials</LocaleText></h2>
     {state.error && <p role="alert" className="am-message am-error">{state.error}</p>}
-    {state.error && <div><button className="am-button" type="button" onClick={state.reload}>Retry materials</button></div>}
-    {!state.data && !state.error && <p role="status">Loading materials…</p>}
+    {state.error && <div><button className="am-button" type="button" onClick={state.reload}><LocaleText>Retry materials</LocaleText></button></div>}
+    {!state.data && !state.error && <p role="status"><LocaleText>Loading materials…</LocaleText></p>}
     {state.data && <>
-      {state.data.results.length ? <FileDownloads files={state.data.results} /> : <p>No materials have been attached.</p>}
+      {state.data.results.length ? <FileDownloads files={state.data.results} /> : <p><LocaleText>No materials have been attached.</LocaleText></p>}
       <Pager page={state.page} previous={state.data.previous} next={state.data.next} onChange={state.changePage} />
     </>}
   </section>;
@@ -53,10 +54,10 @@ function SubmissionHistory({ id }: { id: string }) {
   const load = useCallback((page: number) => versions(id, page), [id]);
   const state = usePage(load);
   return <section className="am-panel" aria-labelledby="student-task-history">
-    <h2 id="student-task-history">Submission history</h2>
+    <h2 id="student-task-history"><LocaleText>Submission history</LocaleText></h2>
     {state.error && <p role="alert" className="am-message am-error">{state.error}</p>}
-    {state.error && <div><button className="am-button" type="button" onClick={state.reload}>Retry history</button></div>}
-    {!state.data && !state.error && <p role="status">Loading submission history…</p>}
+    {state.error && <div><button className="am-button" type="button" onClick={state.reload}><LocaleText>Retry history</LocaleText></button></div>}
+    {!state.data && !state.error && <p role="status"><LocaleText>Loading submission history…</LocaleText></p>}
     {state.data?.results.map((version) => <article className="am-student-version" key={version.id}>
       <h3>Version {version.sequence}</h3>
       <p className="am-meta">{formatDate(version.submitted_at)} · Myanmar time</p>
@@ -80,23 +81,23 @@ function WorkForm({ item, current, onSubmitted }: {
       if (hasWork) void draft.send();
     }}>
       <h2 id="student-submit-heading">{current ? "Submit a new version" : "Submit coursework"}</h2>
-      {current && <p className="am-meta">Your earlier submission stays in version history.</p>}
+      {current && <p className="am-meta"><LocaleText>Your earlier submission stays in version history.</LocaleText></p>}
       {item.submission_types.includes("TEXT") && <div className="am-field">
-        <label htmlFor="student-submission-text">Submission text</label>
-        <textarea id="student-submission-text" rows={5} maxLength={10000} disabled={draft.busy}
+        <label htmlFor="student-submission-text"><LocaleText>Submission text</LocaleText></label>
+        <LocalizedTextarea id="student-submission-text" rows={5} maxLength={10000} disabled={draft.busy}
           value={draft.text} onChange={(event) => draft.updateText(event.target.value)} />
       </div>}
       {item.submission_types.includes("LINK") && <div className="am-field">
-        <label htmlFor="student-submission-link">Submission link</label>
-        <input id="student-submission-link" type="url" disabled={draft.busy}
+        <label htmlFor="student-submission-link"><LocaleText>Submission link</LocaleText></label>
+        <LocalizedInput id="student-submission-link" type="url" disabled={draft.busy}
           value={draft.link} onChange={(event) => draft.updateLink(event.target.value)} />
       </div>}
       {item.submission_types.includes("FILE") && <>
         <div className="am-actions">
-          <button className="am-button" type="button" disabled={draft.busy} onClick={() => void draft.pickFiles()}>Choose files</button>
+          <button className="am-button" type="button" disabled={draft.busy} onClick={() => void draft.pickFiles()}><LocaleText>Choose files</LocaleText></button>
           {!!draft.files.length && <button className="am-button" type="button"
-            disabled={draft.busy} onClick={draft.clearFiles}>Remove selected files</button>}
-          <span className="am-meta">Up to 3 PDF, JPEG, or PNG files, 10 MiB each.</span>
+            disabled={draft.busy} onClick={draft.clearFiles}><LocaleText>Remove selected files</LocaleText></button>}
+          <span className="am-meta"><LocaleText>Up to 3 PDF, JPEG, or PNG files, 10 MiB each.</LocaleText></span>
         </div>
         {!!draft.files.length && <ul className="am-student-file-list" aria-label="Selected files">
           {draft.files.map((file, index) => <li key={`${file.name}-${index}`}>{file.name}</li>)}
@@ -123,23 +124,23 @@ function TaskDetails({ item, back }: { item: StudentItem; back: () => void }) {
       <div className="am-page-head"><div>
         <h2 id="student-task-title" ref={heading} tabIndex={-1}>{item.title}</h2>
         <p>Due {formatDate(item.effective_ends_at)} · Myanmar time</p>
-      </div><button className="am-button" type="button" onClick={back}>Back to tasks</button></div>
+      </div><button className="am-button" type="button" onClick={back}><LocaleText>Back to tasks</LocaleText></button></div>
       <div><TaskStatus item={item} /></div>
       {item.state === "SCHEDULED" && <p>Opens {formatDate(item.starts_at)} · Myanmar time</p>}
       {item.description && <p className="am-student-text">{item.description}</p>}
-      {item.instructions && <div><h3>Instructions</h3><p className="am-student-text">{item.instructions}</p></div>}
-      {receipt && <p role="status" className="am-message am-good">Submission received.</p>}
+      {item.instructions && <div><h3><LocaleText>Instructions</LocaleText></h3><p className="am-student-text">{item.instructions}</p></div>}
+      {receipt && <p role="status" className="am-message am-good"><LocaleText>Submission received.</LocaleText></p>}
       {current && <p className="am-meta">Last submitted {formatDate(current.submitted_at)} · Myanmar time</p>}
       {state.error && <p className="am-message am-error" role="alert">{state.error}</p>}
-      {state.error && <div><button className="am-button" type="button" onClick={state.reload}>Retry submission status</button></div>}
-      {!state.data && !state.error && <p role="status">Loading submission status…</p>}
-      {state.data && !current && <p>No coursework has been submitted.</p>}
+      {state.error && <div><button className="am-button" type="button" onClick={state.reload}><LocaleText>Retry submission status</LocaleText></button></div>}
+      {!state.data && !state.error && <p role="status"><LocaleText>Loading submission status…</LocaleText></p>}
+      {state.data && !current && <p><LocaleText>No coursework has been submitted.</LocaleText></p>}
     </section>
     {item.released_mark && <section className="am-panel" aria-labelledby="student-released-mark">
-      <h2 id="student-released-mark">Released mark</h2>
+      <h2 id="student-released-mark"><LocaleText>Released mark</LocaleText></h2>
       <p>{item.released_mark.raw_mark === null ? item.released_mark.status.toLowerCase()
         : `${item.released_mark.raw_mark} / ${item.raw_max_mark}`}</p>
-      {item.released_mark.comment && <div><h3>Feedback</h3><p className="am-student-text">{item.released_mark.comment}</p></div>}
+      {item.released_mark.comment && <div><h3><LocaleText>Feedback</LocaleText></h3><p className="am-student-text">{item.released_mark.comment}</p></div>}
     </section>}
     <Materials id={item.id} />
     {state.data && item.state === "OPEN" && !!item.submission_types.length && <WorkForm item={item} current={current}
@@ -187,47 +188,47 @@ export function StudentTasksWeb() {
   }
 
   return <div className="am-flow">
-    <header className="am-page-head"><div><h1>Tasks</h1><p>Check deadlines, submit coursework, and read released feedback.</p></div>
-      <Link className="am-button" href="/student/progress">Go to Progress</Link></header>
+    <header className="am-page-head"><div><h1><LocaleText>Tasks</LocaleText></h1><p><LocaleText>Check deadlines, submit coursework, and read released feedback.</LocaleText></p></div>
+      <Link className="am-button" href="/student/progress"><LocaleText>Go to Progress</LocaleText></Link></header>
     {error && <section className="am-panel">
       <p role="alert" className="am-message am-error">{error}</p>
-      <div><button className="am-button" type="button" onClick={reload}>Retry tasks</button></div>
+      <div><button className="am-button" type="button" onClick={reload}><LocaleText>Retry tasks</LocaleText></button></div>
     </section>}
-    {!items && !error && <p role="status">Loading tasks…</p>}
+    {!items && !error && <p role="status"><LocaleText>Loading tasks…</LocaleText></p>}
     {selected && <TaskDetails key={selected.id} item={selected} back={() => {
       restoreFocus.current = true;
       router.setParams({ item: "" });
       reload();
     }} />}
     {items && !selected && <section className="am-panel" aria-labelledby="student-tasks-heading">
-      <h2 ref={heading} tabIndex={-1} id="student-tasks-heading">Assigned assessments</h2>
-      {item && <p role="alert" className="am-message am-error">This task is unavailable.</p>}
+      <h2 ref={heading} tabIndex={-1} id="student-tasks-heading"><LocaleText>Assigned assessments</LocaleText></h2>
+      {item && <p role="alert" className="am-message am-error"><LocaleText>This task is unavailable.</LocaleText></p>}
       <div className="am-form-grid">
-        <div className="am-field"><label htmlFor="student-task-search">Assessment title</label>
-          <input id="student-task-search" type="search" value={search} onChange={(event) => {
+        <div className="am-field"><label htmlFor="student-task-search"><LocaleText>Assessment title</LocaleText></label>
+          <LocalizedInput id="student-task-search" type="search" value={search} onChange={(event) => {
             setSearch(event.target.value); setPage(1);
           }} /></div>
-        <div className="am-field"><label htmlFor="student-task-status">Status</label>
+        <div className="am-field"><label htmlFor="student-task-status"><LocaleText>Status</LocaleText></label>
           <select id="student-task-status" value={status} onChange={(event) => {
             setStatus(event.target.value); setPage(1);
           }}>
-            <option value="">All tasks</option><option value="OPEN">Open</option><option value="SCHEDULED">Upcoming</option>
-            <option value="CLOSED">Closed</option><option value="COMPLETED">Completed</option><option value="released">Marks released</option>
+            <option value=""><LocaleText>All tasks</LocaleText></option><option value="OPEN"><LocaleText>Open</LocaleText></option><option value="SCHEDULED"><LocaleText>Upcoming</LocaleText></option>
+            <option value="CLOSED"><LocaleText>Closed</LocaleText></option><option value="COMPLETED"><LocaleText>Completed</LocaleText></option><option value="released"><LocaleText>Marks released</LocaleText></option>
           </select></div>
       </div>
       <p role="status" className="am-meta">{rows.length} {rows.length === 1 ? "task" : "tasks"} · Deadlines in Myanmar time</p>
       {rows.length ? <div className="am-table-wrap"><table role="table" className="am-table" aria-label="Assigned assessments">
         <thead role="rowgroup"><tr role="row">
-          <th scope="col" role="columnheader">Assessment</th><th scope="col" role="columnheader">Deadline</th>
-          <th scope="col" role="columnheader">Status</th><th scope="col" role="columnheader">Actions</th>
+          <th scope="col" role="columnheader"><LocaleText>Assessment</LocaleText></th><th scope="col" role="columnheader"><LocaleText>Deadline</LocaleText></th>
+          <th scope="col" role="columnheader"><LocaleText>Status</LocaleText></th><th scope="col" role="columnheader"><LocaleText>Actions</LocaleText></th>
         </tr></thead>
         <tbody role="rowgroup">{rows.slice((current - 1) * pageSize, current * pageSize).map((row) => <tr key={row.id} role="row">
           <th scope="row" role="rowheader">{row.title}</th>
           <td role="cell" data-label="Deadline">{formatDate(row.effective_ends_at)}</td>
           <td role="cell" data-label="Status"><div className="am-actions"><TaskStatus item={row} />
-            {row.released_mark && <span className="am-badge am-good">Marks released</span>}</div></td>
+            {row.released_mark && <span className="am-badge am-good"><LocaleText>Marks released</LocaleText></span>}</div></td>
           <td role="cell" data-label="Actions"><Link className="am-button" aria-label={`Open task ${row.title}`}
-            href={{ pathname: "/student/tasks", params: { item: row.id } }}>Open task</Link></td>
+            href={{ pathname: "/student/tasks", params: { item: row.id } }}><LocaleText>Open task</LocaleText></Link></td>
         </tr>)}</tbody>
       </table></div> : <p>{items.length ? "No tasks match these filters." : "No assessments have been published for your modules."}</p>}
       <Pager page={current} previous={current > 1 ? "previous" : null} next={current < pages ? "next" : null} onChange={setPage} />

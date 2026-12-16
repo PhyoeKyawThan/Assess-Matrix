@@ -1,9 +1,11 @@
+import { LocaleText, Text, TextInput } from "@/shared/i18n/localized-text";
 import { useEffect, useState } from "react";
-import { Pressable, Text, TextInput, useColorScheme, View } from "react-native";
+import { useAppTheme } from "@/shared/theme/theme-provider";
+import { Pressable, View } from "react-native";
 
 import { listCatalog } from "@/features/academics/data/catalog-api";
 import type { ResultSheet } from "@/shared/api/generated";
-import { color, darkColor, spacing, type Palette } from "@/shared/theme/tokens";
+import { spacing, type Palette } from "@/shared/theme/tokens";
 
 import { changeSheet, offeringSheet, reviewQueue, type ReviewAction } from "../data/results-api";
 
@@ -56,12 +58,12 @@ function SheetDetail({ id, lecturer, palette }: { id: string; lecturer: boolean;
     {error && <Text accessibilityRole="alert" style={{ color: palette.error }}>{error}</Text>}
     {error && <Button label="Reload result sheet" palette={palette}
       onPress={() => { setError(""); setLoad((before) => before + 1); }} />}
-    {!sheet && !error && <Text style={{ color: palette.muted }}>Loading result sheet…</Text>}
+    {!sheet && !error && <Text style={{ color: palette.muted }}><LocaleText>Loading result sheet…</LocaleText></Text>}
     {sheet && <>
       <Text accessibilityRole="header" style={{ color: palette.text, fontSize: 20, fontWeight: "700" }}>{sheet.offering_label}</Text>
       <Text accessibilityLiveRegion="polite" style={{ color: palette.text }}>{sheet.status} · Revision {sheet.revision}</Text>
       {!!sheet.return_reason && <Text style={{ color: palette.text }}>Return reason: {sheet.return_reason}</Text>}
-      {!!sheet.records.length && <Text style={{ color: palette.muted }}>Review totals before official rounding</Text>}
+      {!!sheet.records.length && <Text style={{ color: palette.muted }}><LocaleText>Review totals before official rounding</LocaleText></Text>}
       {sheet.records.map((record) => <View key={record.module_enrollment_id} style={{ gap: spacing.xs, paddingVertical: spacing.sm,
         borderBottomWidth: 1, borderColor: palette.border }}>
         <Text style={{ color: palette.text, fontWeight: "700" }}>{record.roll_number} · {record.student_name}</Text>
@@ -70,8 +72,8 @@ function SheetDetail({ id, lecturer, palette }: { id: string; lecturer: boolean;
       {pending === "return" && <TextInput accessibilityLabel="Return reason" placeholder="Return reason"
         placeholderTextColor={palette.muted} style={{ borderWidth: 1, borderColor: palette.border, color: palette.text, minHeight: 44, padding: spacing.sm }}
         value={reason} onChangeText={setReason} maxLength={500} multiline editable={!busy} />}
-      {pending === "lock" && <Text style={{ color: palette.text }}>Locking makes this evidence revision immutable.</Text>}
-      {pending === "submit" && <Text style={{ color: palette.text }}>Submitting pauses mark and roster edits while the sheet is reviewed.</Text>}
+      {pending === "lock" && <Text style={{ color: palette.text }}><LocaleText>Locking makes this evidence revision immutable.</LocaleText></Text>}
+      {pending === "submit" && <Text style={{ color: palette.text }}><LocaleText>Submitting pauses mark and roster edits while the sheet is reviewed.</LocaleText></Text>}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
         {pending ? <>
           <Button label={`Confirm: ${titles[pending]}`} palette={palette} onPress={() => void confirm()}
@@ -84,7 +86,7 @@ function SheetDetail({ id, lecturer, palette }: { id: string; lecturer: boolean;
 }
 
 export function ReviewWorkspace({ lecturer = false }: { lecturer?: boolean } = {}) {
-  const palette = useColorScheme() === "dark" ? darkColor : color;
+  const palette = useAppTheme().palette;
   const [page, setPage] = useState(1);
   const [load, setLoad] = useState(0);
   const [selected, setSelected] = useState<string>();
@@ -120,7 +122,7 @@ export function ReviewWorkspace({ lecturer = false }: { lecturer?: boolean } = {
         <Text accessibilityRole="alert" style={{ color: palette.error }}>{error}</Text>
         <Button label="Retry" palette={palette} onPress={() => refresh()} />
       </>}
-      {!listing && !error && <Text style={{ color: palette.muted }}>Loading…</Text>}
+      {!listing && !error && <Text style={{ color: palette.muted }}><LocaleText>Loading…</LocaleText></Text>}
       {listing?.rows.map((row) => <Button key={row.id} label={row.label} palette={palette} onPress={() => setSelected(row.id)} />)}
       {listing?.rows.length === 0 && <Text style={{ color: palette.muted }}>
         {lecturer ? "No assigned offerings." : "No result sheets awaiting review."}

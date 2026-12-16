@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "results",
     "analytics",
     "notifications",
+    "django_migrate_fresh",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

@@ -163,7 +163,7 @@ class ModuleSerializer(StrictCatalogSerializer[Module]):
         module = self.instance
         if (
             isinstance(module, Module)
-            and attrs["title"] != module.title
+            and attrs.get("title", module.title) != module.title
             and (
                 module.curriculum_mappings.filter(
                     curriculum_semester__curriculum__is_frozen=True
@@ -179,7 +179,7 @@ class NewModuleSerializer(StrictRequestSerializer):
     title = serializers.CharField(max_length=150)
 
 
-class SemesterModuleSerializer(StrictCatalogSerializer[Module]):
+class SemesterModuleSerializer(ModuleSerializer):
     code = serializers.RegexField(CODE, max_length=32)
     semester = serializers.IntegerField(min_value=1, max_value=MAX_STUDY_SEMESTERS)
     program_name = serializers.ChoiceField(choices=ModuleProgram.choices)
@@ -189,15 +189,33 @@ class SemesterModuleSerializer(StrictCatalogSerializer[Module]):
         fields = ["id", "code", "title", "semester", "program_name"]
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
-        first_year = attrs["semester"] <= 2
-        if first_year != (attrs["program_name"] == ModuleProgram.CST):
+        module = self.instance
+        semester = attrs.get("semester", getattr(module, "semester", None))
+        program = attrs.get("program_name", getattr(module, "program_name", None))
+        if isinstance(module, Module):
+            classification_changed = (semester, program) != (module.semester, module.program_name)
+            if not classification_changed:
+                return super().validate(attrs)
+            if (
+                module.curriculum_mappings.exists()
+                or module.moduleoffering_set.exists()
+                or module.academicyearlecturer_set.exists()
+            ):
+                raise StateConflict(
+                    "This module's semester and program are in use by curriculum or teaching."
+                )
+        if semester is None:
+            raise serializers.ValidationError({"semester": "Select a semester."})
+        first_year = semester <= 2
+        allowed = (ModuleProgram.CST,) if first_year else (ModuleProgram.CS, ModuleProgram.CT)
+        if program not in allowed:
             message = (
                 "Semesters 1 and 2 require CST."
                 if first_year
                 else "Semesters 3 to 10 require CS or CT."
             )
             raise serializers.ValidationError({"program_name": message})
-        return attrs
+        return super().validate(attrs)
 
 
 class CurriculumSemesterModuleSerializer(StrictCatalogSerializer[CurriculumSemesterModule]):
@@ -223,8 +241,10 @@ class CurriculumSemesterModuleSerializer(StrictCatalogSerializer[CurriculumSemes
         if not stage.matches_program:
             raise serializers.ValidationError({"curriculum_semester_id": PROGRAM_STAGE_ERROR})
         module = attrs.get("module")
-        if module is not None and module.semester is not None and module.semester != stage.number:
-            raise StateConflict("The module is assigned to a different semester.")
+        if module is not None:
+            module = Module.objects.select_for_update().get(pk=module.pk)
+            if module.semester is not None and module.semester != stage.number:
+                raise StateConflict("The module is assigned to a different semester.")
         return attrs
 
     def create(self, validated_data: dict[str, Any]) -> CurriculumSemesterModule:

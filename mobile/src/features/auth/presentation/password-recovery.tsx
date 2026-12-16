@@ -1,12 +1,16 @@
+import { LocaleText, Text, TextInput } from "@/shared/i18n/localized-text";
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, Text, TextInput, useColorScheme, View } from "react-native";
+import { useAppTheme } from "@/shared/theme/theme-provider";
+import { Pressable, View } from "react-native";
 
 import { apiFetch, initializeCsrf, readJson } from "@/shared/api/client";
-import { color, darkColor, spacing } from "@/shared/theme/tokens";
+import { spacing } from "@/shared/theme/tokens";
+import { ThemeToggle } from "@/shared/theme/theme-toggle";
+import { LanguageToggle } from "@/shared/i18n/language-toggle";
 
 export function PasswordRecovery() {
-  const palette = useColorScheme() === "dark" ? darkColor : color;
+  const palette = useAppTheme().palette;
   const [token, setToken] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -49,9 +53,13 @@ export function PasswordRecovery() {
   const disabled = busy || !(token ? password : email.trim());
   const label = token ? "Save new password" : "Send reset link";
   return <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: spacing.lg, backgroundColor: palette.background }}>
+    <View style={{ position: "absolute", top: spacing.lg, right: spacing.lg, flexDirection: "row", gap: spacing.sm }}>
+      <ThemeToggle />
+      <LanguageToggle />
+    </View>
     <View style={{ width: "100%", maxWidth: 440, padding: spacing.lg, gap: spacing.md, borderColor: palette.border,
       borderWidth: 1, borderRadius: 12, backgroundColor: palette.surface }}>
-      <Text accessibilityRole="header" style={{ color: palette.text, fontSize: 25, fontWeight: "700" }}>Reset password</Text>
+      <Text accessibilityRole="header" style={{ color: palette.text, fontSize: 25, fontWeight: "700" }}><LocaleText>Reset password</LocaleText></Text>
       {status ? <Text accessibilityLiveRegion="polite" style={{ color: palette.text }}>{status}</Text> : <>
         {token ? <TextInput accessibilityLabel="New password" autoComplete="new-password" secureTextEntry
           placeholder="New password" placeholderTextColor={palette.muted} maxLength={128} style={field}
@@ -68,7 +76,7 @@ export function PasswordRecovery() {
       {error && <Text accessibilityRole="alert" style={{ color: palette.error }}>{error}</Text>}
       <Link href="/sign-in" asChild>
         <Pressable accessibilityRole="link" style={{ minHeight: 44, justifyContent: "center" }}>
-          <Text style={{ color: palette.action }}>Back to sign in</Text>
+          <Text style={{ color: palette.action }}><LocaleText>Back to sign in</LocaleText></Text>
         </Pressable>
       </Link>
     </View>

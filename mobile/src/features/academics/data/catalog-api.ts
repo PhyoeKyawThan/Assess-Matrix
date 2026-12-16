@@ -50,6 +50,16 @@ export function saveCatalog<T = CatalogRow>(
   });
 }
 
+
+export async function deleteSemesterModule(id: string): Promise<void> {
+  const response = await authenticatedFetch(`/semester-modules/${id}/`, { method: "DELETE" });
+  if (response.status === 204) return;
+  const data = await response.json();
+  const fieldErrors = Object.entries(data.fields ?? {})
+    .map(([name, errors]) => `${name.replaceAll("_", " ")}: ${errors}`);
+  throw new Error(fieldErrors.length ? fieldErrors.join("\n") : data.detail ?? "Request failed.");
+}
+
 export function applyDecision(id: string, payload: CatalogPayload): Promise<CatalogRow> {
   return request(`/progression-decisions/${id}/apply/`, {
     method: "POST",

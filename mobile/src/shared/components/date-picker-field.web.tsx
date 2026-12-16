@@ -1,12 +1,13 @@
-import { useColorScheme } from "react-native";
+import { LocalizedInput } from "@/shared/i18n/localized-text";
+import { useAppTheme } from "@/shared/theme/theme-provider";
 
 import { spacing, touchTarget } from "../theme/tokens";
 import { fromPickerValue, toPickerValue, type DatePickerFieldProps } from "./date-picker-value";
 
 export function DatePickerField({ id, label, kind, value, onChange, palette, disabled }: DatePickerFieldProps) {
-  const colorScheme = useColorScheme() === "dark" ? "dark" : "light";
+  const { colorScheme } = useAppTheme();
   return (
-    <input
+    <LocalizedInput
       type={kind === "date" ? "date" : "datetime-local"}
       id={id}
       aria-label={label}

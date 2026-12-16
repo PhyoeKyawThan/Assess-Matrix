@@ -1,11 +1,14 @@
+import { LocaleText, Text } from "@/shared/i18n/localized-text";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { useState } from "react";
-import { Pressable, Text } from "react-native";
+import { Pressable } from "react-native";
+import { useI18n } from "@/shared/i18n/i18n-provider";
 
 import { spacing, touchTarget } from "../theme/tokens";
 import { CAMPUS_TIME_ZONE, formatCampusDate, fromPickerValue, toPickerValue, type DatePickerFieldProps } from "./date-picker-value";
 
 export function DatePickerField({ label, kind, value, onChange, palette, disabled }: DatePickerFieldProps) {
+  const { t } = useI18n();
   const [error, setError] = useState(false);
   const displayValue = toPickerValue(kind, value).replace("T", " · ");
 
@@ -35,15 +38,15 @@ export function DatePickerField({ label, kind, value, onChange, palette, disable
   }
 
   return <>
-    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityValue={{ text: displayValue }}
+    <Pressable accessibilityRole="button" accessibilityLabel={t(label)} accessibilityValue={{ text: displayValue }}
       accessibilityState={{ disabled }} disabled={disabled} onPress={openPicker} style={{
         minHeight: touchTarget, justifyContent: "center", borderWidth: 1, borderColor: palette.border,
         borderRadius: 6, backgroundColor: palette.surface, paddingHorizontal: spacing.sm,
       }}>
       <Text style={{ color: displayValue ? palette.text : palette.muted }}>
-        {displayValue || (kind === "date" ? "Select date" : "Select date and time")}
+        {displayValue || (kind === "date" ? t("Select date") : t("Select date and time"))}
       </Text>
     </Pressable>
-    {error && <Text accessibilityRole="alert" style={{ color: palette.error }}>Could not open the picker. Try again.</Text>}
+    {error && <Text accessibilityRole="alert" style={{ color: palette.error }}><LocaleText>Could not open the picker. Try again.</LocaleText></Text>}
   </>;
 }

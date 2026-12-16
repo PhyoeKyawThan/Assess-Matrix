@@ -1,8 +1,11 @@
+import { LocaleText, LocalizedInput } from "@/shared/i18n/localized-text";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { authenticatedFetch } from "@/features/auth/data/authenticated-fetch";
 import { readJson } from "@/shared/api/client";
+import { Icon } from "@/shared/components/icon";
 import type { EnrollmentStudentOption, EnrollmentStudentOptionPage, StudentHistoryPage } from "@/shared/api/generated";
+import { useAppTheme } from "@/shared/theme/theme-provider";
 
 async function get<T>(path: string): Promise<T> {
   return readJson<T>(await authenticatedFetch(path));
@@ -17,8 +20,8 @@ function PageButtons({ previous, next, change }: {
 }) {
   return previous || next ? (
     <nav className="history-actions" aria-label="Pages">
-      <button type="button" disabled={!previous} onClick={() => change(-1)}>Previous</button>
-      <button type="button" disabled={!next} onClick={() => change(1)}>Next</button>
+      <button type="button" disabled={!previous} onClick={() => change(-1)}><LocaleText>Previous</LocaleText></button>
+      <button type="button" disabled={!next} onClick={() => change(1)}><LocaleText>Next</LocaleText></button>
     </nav>
   ) : null;
 }
@@ -39,26 +42,26 @@ function StudentPlacements({ student }: { student: EnrollmentStudentOption }) {
   return (
     <section>
       <h2>{studentLabel(student)}</h2>
-      {error ? <p role="alert">{error}</p> : !data ? <p role="status">Loading history…</p> : <>
-        {!data.results.length && <p>No semester placements recorded.</p>}
+      {error ? <p role="alert">{error}</p> : !data ? <p role="status"><LocaleText>Loading history…</LocaleText></p> : <>
+        {!data.results.length && <p><LocaleText>No semester placements recorded.</LocaleText></p>}
         {data.results.map((semester) => (
           <section key={semester.id} className="history-semester">
             <h3>{semester.academic_year} · Term {semester.term} · {semester.program} Semester {semester.semester}</h3>
             <p>{semester.section} · Roll number {semester.roll_number}</p>
-            {!semester.modules.length ? <p>No module enrollments recorded.</p> : (
-              <div className="history-table">
-                <table aria-label={`${semester.program} Semester ${semester.semester} modules`}>
-                  <thead><tr><th scope="col">Module</th><th scope="col">Released marks</th><th scope="col">Module result</th></tr></thead>
+            {!semester.modules.length ? <p><LocaleText>No module enrollments recorded.</LocaleText></p> : (
+              <div className="history-table am-table-wrap">
+                <table className="am-table" aria-label={`${semester.program} Semester ${semester.semester} modules`}>
+                  <thead><tr><th scope="col"><LocaleText>Module</LocaleText></th><th scope="col"><LocaleText>Released marks</LocaleText></th><th scope="col"><LocaleText>Module result</LocaleText></th></tr></thead>
                   <tbody>{semester.modules.map((module) => (
                     <tr key={module.code}>
                       <th scope="row">{module.code}<br />{module.title}</th>
-                      <td>{module.marks.length ? <ul>{module.marks.map((mark, index) => (
+                      <td data-label="Released marks">{module.marks.length ? <ul>{module.marks.map((mark, index) => (
                         <li key={index}>
                           {mark.title} · {mark.raw_mark === null ? mark.status : `${mark.raw_mark} / ${mark.maximum_mark}`}
                           {mark.feedback && <div>{mark.feedback}</div>}
                         </li>
                       ))}</ul> : "No marks released"}</td>
-                      <td>{module.total !== null ? `${module.total} / ${module.allocation} · Locked` :
+                      <td data-label="Module result">{module.total !== null ? `${module.total} / ${module.allocation} · Locked` :
                         module.result_status?.toLowerCase().replace(/^./, (letter) => letter.toUpperCase()) ?? "Pending"}</td>
                     </tr>
                   ))}</tbody>
@@ -77,6 +80,7 @@ function StudentPlacements({ student }: { student: EnrollmentStudentOption }) {
 }
 
 export function StudentHistoryScreen() {
+  const { colorScheme } = useAppTheme();
   const [input, setInput] = useState("");
   const [query, setQuery] = useState<{ search: string; page: number }>();
   const [matches, setMatches] = useState<EnrollmentStudentOptionPage>();
@@ -104,18 +108,18 @@ export function StudentHistoryScreen() {
   }
 
   return (
-    <div className="student-history">
+    <div className="student-history" data-theme={colorScheme}>
       <style>{styles}</style>
-      <h1>Student history</h1>
+      <h1><LocaleText>Student history</LocaleText></h1>
       <form onSubmit={search}>
-        <label htmlFor="history-search">Student username or full name</label>
+        <label htmlFor="history-search"><LocaleText>Student username or full name</LocaleText></label>
         <div className="history-actions">
-          <input id="history-search" value={input} onChange={(event) => setInput(event.target.value)} maxLength={301} required />
-          <button type="submit" disabled={!input.trim()}>Search</button>
+          <LocalizedInput id="history-search" value={input} onChange={(event) => setInput(event.target.value)} maxLength={301} required />
+          <button type="submit" disabled={!input.trim()}><Icon name="search" size={17} />{" "}<LocaleText>Search</LocaleText></button>
         </div>
       </form>
       {error && <p role="alert">{error}</p>}
-      {query && !error && !matches && <p role="status">Searching…</p>}
+      {query && !error && !matches && <p role="status"><LocaleText>Searching…</LocaleText></p>}
       {matches && (matches.count ? <>
         <ul className="history-students">
           {matches.results.map((student) => (
@@ -130,33 +134,33 @@ export function StudentHistoryScreen() {
           setError("");
           setQuery({ ...query, page: query.page + offset });
         }} />
-      </> : <p role="status">No students found.</p>)}
+      </> : <p role="status"><LocaleText>No students found.</LocaleText></p>)}
       {selected && <StudentPlacements key={selected.id} student={selected} />}
     </div>
   );
 }
 
 const styles = `
-.student-history { color: #102d40; }
+.student-history { color: var(--am-ink, #102d40); display: grid; gap: 14px; }
 .student-history h1 { font-size: 26px; margin: 0 0 16px; }
 .student-history h2 { margin: 24px 0 14px; }
 .student-history h3 { margin: 0; font-size: 18px; }
 .student-history p { margin-block: 8px; }
 .history-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 6px; }
-.student-history input, .student-history button { color: inherit; background: #fff; border: 1px solid #8196a3; border-radius: 6px; min-height: 44px; padding-inline: 12px; font: inherit; box-sizing: border-box; }
+.student-history input, .student-history button { color: inherit; background: var(--am-panel, #fff); border: 1px solid var(--am-border, #8196a3); border-radius: 9px; min-height: 44px; padding: 9px 12px; font: inherit; box-sizing: border-box; }
+.student-history button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; font-weight: 650; }
 .student-history input { flex: 1 1 220px; max-width: 380px; min-width: 0; }
-.student-history button[aria-pressed=true] { background: #eaf9fe; border-color: #08799c; }
+.student-history input[type="search"] { padding-left: 38px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23526875' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: 11px center; }
+.student-history button[aria-pressed=true] { background: var(--am-subtle, #eaf9fe); border-color: var(--am-focus, #08799c); }
 .student-history button:disabled { opacity: .6; }
 .history-students { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; }
-.history-semester { margin-block: 12px; padding: 14px; border: 1px solid #8196a3; border-radius: 8px; }
+.history-semester { margin-block: 12px; padding: clamp(14px,2vw,22px); border: 1px solid var(--am-border, #8196a3); border-radius: 14px; background: var(--am-panel, #fff); }
 .history-table { overflow-x: auto; }
-.history-table table { width: 100%; min-width: 440px; border-collapse: collapse; }
+.history-table table { width: 100%; min-width: 0; border-collapse: collapse; }
 .history-table th, .history-table td { padding: 10px 8px; text-align: left; vertical-align: top; border-top: 1px solid #8196a3; }
 .history-table ul { padding-inline-start: 16px; margin: 0; }
 .history-table li + li { margin-top: 6px; }
-@media (prefers-color-scheme: dark) {
-  .student-history { color: #f2f8fa; }
-  .student-history input, .student-history button { background: #132733; }
-  .student-history button[aria-pressed=true] { background: #294552; }
-}
+.student-history[data-theme="dark"] { color: #f2f8fa; }
+.student-history[data-theme="dark"] input, .student-history[data-theme="dark"] button { background: #132733; }
+.student-history[data-theme="dark"] button[aria-pressed=true] { background: #1A3442; }
 `;

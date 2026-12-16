@@ -74,10 +74,10 @@ export const catalog: Record<CatalogResource, Resource> = {
     display: ["code", "title", "semester", "program_name"],
     fields: [
       { key: "code", label: "Module code" },
-      { key: "title", label: "Module name" },
+      { key: "title", label: "Module name", edit: true },
       { key: "semester", label: "Semester", kind: "integer",
-        choices: Array.from({ length: 10 }, (_, index) => String(index + 1)) },
-      { key: "program_name", label: "Program", kind: "select" },
+        choices: Array.from({ length: 10 }, (_, index) => String(index + 1)), edit: true },
+      { key: "program_name", label: "Program", kind: "select", edit: true },
     ],
   },
   "curriculum-semester-modules": {

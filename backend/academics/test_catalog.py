@@ -47,7 +47,12 @@ def validate_response(path: str, payload: Any, method: str = "get", status: str 
     spec_path = Path(__file__).resolve().parents[2] / "postman/specs/assess-matrix-v1.json"
     spec = json.loads(spec_path.read_text())
     operation = spec["paths"][path][method]
-    contract = operation["responses"][status]["content"]["application/json"]["schema"]
+    response = operation["responses"][status]
+    if status == "204":
+        assert "content" not in response
+        assert payload is None
+        return
+    contract = response["content"]["application/json"]["schema"]
     schema = {"components": spec["components"], **contract}
     Draft202012Validator(schema, format_checker=FormatChecker()).validate(payload)
 
@@ -181,6 +186,104 @@ def test_standalone_modules_contract_and_roles(admin: APIClient) -> None:
     ):
         assert caller.get(path).status_code == expected
         assert caller.post(path, payload, format="json").status_code == expected
+        assert (
+            caller.patch(f"{path}{first['id']}/", {"title": "Changed"}, format="json").status_code
+            == expected
+        )
+
+
+def test_delete_standalone_module_roles_and_protected_references(admin: APIClient) -> None:
+    path = "/api/v1/semester-modules/"
+    affairs = client_for(User.Role.STUDENT_AFFAIRS)
+    for caller, code in ((admin, "SYN-DEL-01"), (affairs, "SYN-DEL-03")):
+        module = submit(
+            admin, "semester-modules", code=code, title="Unused module",
+            semester=1, program_name="CST",
+        )
+        url = f"{path}{module['id']}/"
+        deleted = caller.delete(url)
+        assert deleted.status_code == 204
+        validate_response("/semester-modules/{id}/", deleted.data, "delete", "204")
+        assert caller.delete(url).status_code == 404
+
+    protected = submit(
+        admin, "semester-modules", code="SYN-DEL-02", title="Mapped module",
+        semester=1, program_name="CST",
+    )
+    _, stage_id, _, _ = curriculum_graph(admin)
+    mapping = submit(
+        admin, "curriculum-semester-modules",
+        curriculum_semester_id=stage_id, module_id=protected["id"],
+    )
+    conflict_url = f"{path}{protected['id']}/"
+    conflict = affairs.delete(conflict_url)
+    assert conflict.status_code == 409
+    validate_response("/semester-modules/{id}/", conflict.json(), "delete", "409")
+    assert Module.objects.filter(pk=protected["id"]).exists()
+    assert admin.delete(f"/api/v1/curriculum-semester-modules/{mapping['id']}/").status_code == 405
+    assert admin.delete(conflict_url).status_code == 409
+
+    legacy = submit(admin, "modules", code="SYN-DEL-LEGACY", title="Legacy module")
+    assert admin.delete(f"{path}{legacy['id']}/").status_code == 404
+    for caller, expected, suffix in (
+        (APIClient(), 401, "A"),
+        (client_for(User.Role.LECTURER), 403, "L"),
+        (client_for(User.Role.STUDENT), 403, "S"),
+    ):
+        denied_module = submit(
+            admin, "semester-modules", code=f"SYN-D-{expected}-{suffix}",
+            title="Role check", semester=2, program_name="CST",
+        )
+        assert caller.delete(f"{path}{denied_module['id']}/").status_code == expected
+        assert Module.objects.filter(pk=denied_module["id"]).exists()
+
+def test_edit_standalone_module_validates_final_classification(admin: APIClient) -> None:
+    affairs = client_for(User.Role.STUDENT_AFFAIRS)
+    module = Module.objects.create(code="SYN-020", title="Older module", semester=2)
+    url = f"/api/v1/semester-modules/{module.pk}/"
+    edited = affairs.patch(url, {"title": "Common core"}, format="json")
+    assert edited.status_code == 200
+    assert edited.json()["program_name"] is None
+    assert affairs.patch(url, {"code": "OTHER"}, format="json").status_code == 400
+    assert affairs.patch(url, {"program_name": "CS"}, format="json").status_code == 400
+    moved = admin.patch(url, {"semester": 3, "program_name": "CS"}, format="json")
+    assert moved.status_code == 200
+    validate_response("/semester-modules/{id}/", moved.json(), "patch")
+    assert moved.json() == {
+        "id": str(module.pk),
+        "code": module.code,
+        "title": "Common core",
+        "semester": 3,
+        "program_name": "CS",
+    }
+    assert admin.patch(url, {"semester": 2}, format="json").status_code == 400
+    assert admin.patch(url, {}, format="json").status_code == 400
+    module.refresh_from_db()
+    assert (module.semester, module.program_name) == (3, "CS")
+
+
+def test_edit_standalone_module_preserves_frozen_curriculum(admin: APIClient) -> None:
+    version_id, stage_id, legacy_id, _ = curriculum_graph(admin)
+    module = submit(
+        admin, "semester-modules", code="SYN-011", title="Original", semester=1, program_name="CST"
+    )
+    submit(
+        admin,
+        "curriculum-semester-modules",
+        curriculum_semester_id=stage_id,
+        module_id=module["id"],
+    )
+    url = f"/api/v1/semester-modules/{module['id']}/"
+    assert admin.patch(url, {"semester": 2}, format="json").status_code == 409
+    version = admin.patch(f"/api/v1/curricula/{version_id}/", {"is_frozen": True}, format="json")
+    assert version.status_code == 200
+    assert admin.patch(url, {"title": "Changed"}, format="json").status_code == 409
+    assert (
+        admin.patch(
+            f"/api/v1/semester-modules/{legacy_id}/", {"title": "Changed"}, format="json"
+        ).status_code
+        == 404
+    )
 
 
 @pytest.mark.parametrize(("semester", "program"), [(2, "CST"), (3, "CS"), (3, "CT")])

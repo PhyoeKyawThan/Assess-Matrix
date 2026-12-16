@@ -130,3 +130,15 @@ OpenAPI 0.26.0 adds the optional `curriculum_semester_id` filter to the yearly
 module lecturer directory. It uses curriculum mappings and combines with module
 search before pagination. A filter does not change the scope of the assignment,
 which remains one default lecturer per module and academic year.
+
+OpenAPI 0.27.0 adds `PATCH /semester-modules/{id}/` for Administrators and
+Student Affairs. Requests can update the module name, semester, or program.
+Semester and program edits validate the resulting pair and return HTTP 409 if
+the module has a curriculum mapping, teaching offering, or yearly lecturer.
+Title changes return HTTP 409 if the module appears in a frozen curriculum.
+
+
+OpenAPI 0.28.0 adds `DELETE /semester-modules/{id}/` for Administrators and
+Student Affairs. A standalone module can be deleted only while it has no
+curriculum mappings, teaching offerings, or yearly lecturer assignments. A
+referenced module returns HTTP 409; a successful delete returns HTTP 204.

@@ -1,8 +1,11 @@
+import { LocaleText, Text } from "@/shared/i18n/localized-text";
 import { useEffect, useState } from "react";
-import { Platform, Pressable, Switch, Text, useColorScheme, View } from "react-native";
+import { useAppTheme } from "@/shared/theme/theme-provider";
+import { Platform, Pressable, Switch, View } from "react-native";
 
 import type { Dashboard, NotificationPage, Preferences } from "@/shared/api/generated";
-import { color, darkColor, spacing, type Palette } from "@/shared/theme/tokens";
+import { Icon } from "@/shared/components/icon";
+import { spacing, type Palette } from "@/shared/theme/tokens";
 
 import { dashboard, inbox, preferences, readNotice, savePreferences } from "../data/inbox-api";
 import { enablePush, unregisterPush } from "../data/native-device";
@@ -12,15 +15,18 @@ const message = (error: unknown) => error instanceof Error ? error.message : "Th
 function Button({ label, palette, run, disabled = false }: {
   label: string; palette: Palette; run: () => void; disabled?: boolean;
 }) {
+  const icon = label.includes("read") ? "check" : label.includes("Reload") ? "retry" : label === "Next" ? "next" : "back";
   return <Pressable accessibilityRole="button" accessibilityState={{ disabled }} onPress={run} disabled={disabled}
-    style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.sm, borderWidth: 1,
-      borderColor: palette.border, borderRadius: 6, opacity: disabled ? 0.5 : 1 }}>
-    <Text style={{ color: palette.text }}>{label}</Text>
+    style={{ minHeight: 46, justifyContent: "center", paddingHorizontal: spacing.md, borderWidth: 1,
+      borderColor: palette.border, borderRadius: 12, backgroundColor: palette.surface, opacity: disabled ? 0.5 : 1 }}>
+    <View style={{ flexDirection: "row", gap: spacing.xs, alignItems: "center" }}>
+      <Icon name={icon} size={16} color={palette.action} /><Text style={{ color: palette.text, fontWeight: "600" }}>{label}</Text>
+    </View>
   </Pressable>;
 }
 
 export function Inbox() {
-  const palette = useColorScheme() === "dark" ? darkColor : color;
+  const palette = useAppTheme().palette;
   const [page, setPage] = useState(1);
   const [reload, setReload] = useState(0);
   const [data, setData] = useState<NotificationPage>();
@@ -60,18 +66,21 @@ export function Inbox() {
     }
   }
   return <View style={{ gap: spacing.md }}>
-    <Text accessibilityRole="header" style={{ color: palette.text, fontSize: 26, fontWeight: "700" }}>Inbox</Text>
+    <Text accessibilityRole="header" style={{ color: palette.text, fontSize: 26, fontWeight: "700" }}><LocaleText>Inbox</LocaleText></Text>
     {error && <>
       <Text accessibilityRole="alert" style={{ color: palette.error }}>{error}</Text>
       <Button label="Reload inbox" palette={palette} run={() => { setError(""); setReload((n) => n + 1); }} />
     </>}
-    {!data && !error && <Text style={{ color: palette.muted }}>Loading notifications…</Text>}
+    {!data && !error && <Text style={{ color: palette.muted }}><LocaleText>Loading notifications…</LocaleText></Text>}
     {data && <>
       <Button label="Mark all read" palette={palette} run={() => void mark()} disabled={busy || !data.count} />
-      {data.results.length === 0 && <Text style={{ color: palette.muted }}>No notifications yet.</Text>}
-      {data.results.map((notice) => <View key={notice.id} style={{ gap: spacing.xs, paddingVertical: spacing.sm,
-        borderBottomWidth: 1, borderColor: palette.border }}>
-        <Text accessibilityRole="header" style={{ color: palette.text, fontWeight: "700" }}>{notice.title}</Text>
+      {data.results.length === 0 && <Text style={{ color: palette.muted }}><LocaleText>No notifications yet.</LocaleText></Text>}
+      {data.results.map((notice) => <View key={notice.id} style={{ gap: spacing.sm, padding: spacing.lg,
+        borderWidth: 1, borderColor: palette.border, borderRadius: 14, backgroundColor: palette.surface }}>
+        <View style={{ flexDirection: "row", gap: spacing.sm, alignItems: "center" }}>
+          <Icon name="inbox" size={18} color={notice.read ? palette.muted : palette.action} />
+          <Text accessibilityRole="header" style={{ color: palette.text, fontWeight: "700", flex: 1 }}>{notice.title}</Text>
+        </View>
         <Text style={{ color: palette.text }}>{notice.body}</Text>
         <Text style={{ color: palette.muted }}>{new Date(notice.created_at).toLocaleString(undefined, { timeZone: "Asia/Yangon" })}</Text>
         {!notice.read && <Button label="Mark read" palette={palette} run={() => void mark(notice.id)} disabled={busy} />}
@@ -82,16 +91,16 @@ export function Inbox() {
       </View>}
     </>}
     {options && <View style={{ gap: spacing.sm }}>
-      <Text accessibilityRole="header" style={{ color: palette.text, fontWeight: "700" }}>Notification preferences</Text>
+      <Text accessibilityRole="header" style={{ color: palette.text, fontWeight: "700" }}><LocaleText>Notification preferences</LocaleText></Text>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
         <Switch accessibilityLabel="Email notifications" value={options.email} disabled={busy}
           onValueChange={(value) => void change("email", value)} />
-        <Text style={{ color: palette.text }}>Email notifications</Text>
+        <Text style={{ color: palette.text }}><LocaleText>Email notifications</LocaleText></Text>
       </View>
       {Platform.OS === "android" && <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
         <Switch accessibilityLabel="Android push notifications" value={options.push} disabled={busy}
           onValueChange={(value) => void change("push", value)} />
-        <Text style={{ color: palette.text }}>Android push notifications</Text>
+        <Text style={{ color: palette.text }}><LocaleText>Android push notifications</LocaleText></Text>
         {options.push && <Button label="Register this device" palette={palette} run={() => void change("push", true)} disabled={busy} />}
       </View>}
     </View>}
@@ -99,7 +108,7 @@ export function Inbox() {
 }
 
 export function OverviewCounts() {
-  const palette = useColorScheme() === "dark" ? darkColor : color;
+  const palette = useAppTheme().palette;
   const [data, setData] = useState<Dashboard>();
   const [error, setError] = useState("");
   useEffect(() => {
@@ -109,9 +118,19 @@ export function OverviewCounts() {
     return () => { active = false; };
   }, []);
   if (error) return <Text accessibilityRole="alert" style={{ color: palette.error }}>{error}</Text>;
-  if (!data) return <Text style={{ color: palette.muted }}>Loading overview…</Text>;
-  return <View style={{ gap: spacing.sm }}>
-    <Text style={{ color: palette.text }}>Pending actions: {data.pending_actions}</Text>
-    <Text style={{ color: palette.text }}>Unread notifications: {data.unread_notifications}</Text>
+  if (!data) return <Text style={{ color: palette.muted }}><LocaleText>Loading overview…</LocaleText></Text>;
+  return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.md }}>
+    <View style={{ flex: 1, minWidth: 190, gap: spacing.sm, padding: spacing.lg, borderWidth: 1,
+      borderColor: palette.border, borderRadius: 14, backgroundColor: palette.surface }}>
+      <Icon name="tasks" size={20} color={palette.action} />
+      <Text style={{ color: palette.muted, fontWeight: "600" }}><LocaleText>Pending actions</LocaleText></Text>
+      <Text style={{ color: palette.text, fontSize: 25, fontWeight: "700" }}>{data.pending_actions}</Text>
+    </View>
+    <View style={{ flex: 1, minWidth: 190, gap: spacing.sm, padding: spacing.lg, borderWidth: 1,
+      borderColor: palette.border, borderRadius: 14, backgroundColor: palette.surface }}>
+      <Icon name="inbox" size={20} color={palette.action} />
+      <Text style={{ color: palette.muted, fontWeight: "600" }}><LocaleText>Unread notifications</LocaleText></Text>
+      <Text style={{ color: palette.text, fontSize: 25, fontWeight: "700" }}>{data.unread_notifications}</Text>
+    </View>
   </View>;
 }

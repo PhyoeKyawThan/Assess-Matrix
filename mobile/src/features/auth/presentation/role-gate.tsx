@@ -2,10 +2,10 @@ import type { PropsWithChildren } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { Redirect } from "expo-router";
 
-import { color } from "@/shared/theme/tokens";
 
 import { useAuth } from "../application/auth-context";
 import { HOME_BY_ROLE } from "../application/routes";
+import { useAppTheme } from "@/shared/theme/theme-provider";
 import type { Role } from "../domain/types";
 
 export function RoleGate({
@@ -13,10 +13,11 @@ export function RoleGate({
   children,
 }: PropsWithChildren<{ role: Role }>) {
   const auth = useAuth();
+  const { palette } = useAppTheme();
   if (auth.loading) {
     return (
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-        <ActivityIndicator color={color.action} />
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: palette.background }}>
+        <ActivityIndicator color={palette.action} />
       </View>
     );
   }

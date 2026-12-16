@@ -1,4 +1,7 @@
+import { LocaleText } from "@/shared/i18n/localized-text";
 import { useEffect, useState } from "react";
+
+import { Icon } from "@/shared/components/icon";
 
 import type { AcademicPeriodsRecord, AcademicYearsRecord } from "@/shared/api/generated";
 
@@ -42,9 +45,9 @@ export function Pager({ page, previous, next, onChange }: {
   if (!previous && !next) return null;
   return (
     <nav className="am-pager" aria-label="Result pages">
-      <button className="am-button" type="button" disabled={!previous} onClick={() => onChange(page - 1)}>Previous</button>
+      <button className="am-button" type="button" disabled={!previous} onClick={() => onChange(page - 1)}><Icon name="back" size={16} />{" "}<LocaleText>Previous</LocaleText></button>
       <span>Page {page}</span>
-      <button className="am-button" type="button" disabled={!next} onClick={() => onChange(page + 1)}>Next</button>
+      <button className="am-button" type="button" disabled={!next} onClick={() => onChange(page + 1)}><LocaleText>Next</LocaleText>{" "}<Icon name="next" size={16} /></button>
     </nav>
   );
 }

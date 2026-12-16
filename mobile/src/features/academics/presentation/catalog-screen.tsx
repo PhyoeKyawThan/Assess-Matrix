@@ -1,13 +1,19 @@
+import { LocaleText, Text, TextInput, LocalizedInput, LocalizedTextarea } from "@/shared/i18n/localized-text";
+import { useAppTheme } from "@/shared/theme/theme-provider";
 import { Picker } from "@react-native-picker/picker";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Platform, Pressable, Text, TextInput, useColorScheme, View } from "react-native";
+import { Modal, Platform, Pressable, View } from "react-native";
 
 import { DatePickerField } from "@/shared/components/date-picker-field";
+import { Icon } from "@/shared/components/icon";
+import type { IconName } from "@/shared/components/icon";
 import type { EnrollmentStudentOption, EnrollmentStudentOptionPage } from "@/shared/api/generated";
-import { color, darkColor, spacing, type Palette } from "@/shared/theme/tokens";
+import { spacing, type Palette } from "@/shared/theme/tokens";
 
-import { applyDecision, importPlacements, listCatalog, listChoices, saveCatalog, searchEnrollmentStudents, transitionAssessment, type CatalogPayload, type CatalogRow } from "../data/catalog-api";
+import { applyDecision, deleteSemesterModule, importPlacements, listCatalog, listChoices, saveCatalog, searchEnrollmentStudents, transitionAssessment, type CatalogPayload, type CatalogRow } from "../data/catalog-api";
 import { catalog, moduleProgramsForSemester, resources, type CatalogResource } from "../domain/catalog";
+import { ModuleDirectory } from "./module-directory";
+import { CatalogDirectory } from "./catalog-directory";
 
 const message = (error: unknown) => error instanceof Error ? error.message : "Request failed.";
 
@@ -26,8 +32,8 @@ function label(resource: CatalogResource, row: CatalogRow) {
   return values.join(" · ");
 }
 
-function Button({ text, onPress, palette, selected = false, disabled = false }: {
-  text: string; onPress: () => void; palette: Palette; selected?: boolean; disabled?: boolean;
+function Button({ text, onPress, palette, selected = false, disabled = false, icon }: {
+  text: string; onPress: () => void; palette: Palette; selected?: boolean; disabled?: boolean; icon?: IconName;
 }) {
   return (
     <Pressable
@@ -40,9 +46,26 @@ function Button({ text, onPress, palette, selected = false, disabled = false }: 
         opacity: disabled ? 0.5 : 1,
       }}
     >
-      <Text style={{ color: selected ? palette.onBrand : palette.text }}>{text}</Text>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.xs }}>
+        {icon && <Icon name={icon} size={17} color={selected ? palette.onBrand : palette.action} />}
+        <Text style={{ color: selected ? palette.onBrand : palette.text }}>{text}</Text>
+      </View>
     </Pressable>
   );
+}
+
+function ThemedDialogPanel({ children, palette, colorScheme, maxWidth }: {
+  children: ReactNode; palette: Palette; colorScheme: "light" | "dark"; maxWidth: number;
+}) {
+  const commonStyle = {
+    width: "100%" as const, maxWidth, maxHeight: "90%" as const,
+    padding: spacing.xl, borderWidth: 1, borderColor: palette.border, borderRadius: 12,
+    backgroundColor: palette.surface,
+  };
+  return Platform.OS === "web"
+    ? <div className="am-dialog-panel" data-theme={colorScheme} role="document"
+      style={{ ...commonStyle, overflow: "auto", color: palette.text, boxShadow: "0 18px 50px #102d4033" }}>{children}</div>
+    : <View accessibilityViewIsModal style={{ ...commonStyle, overflow: "scroll" }}>{children}</View>;
 }
 
 function RelatedField({ resource, value, onChange, palette, sectionScope }: {
@@ -71,12 +94,12 @@ function RelatedField({ resource, value, onChange, palette, sectionScope }: {
   return (
     <View style={{ gap: spacing.xs }}>
       {chosen && <Text style={{ color: palette.text }}>Selected: {label(resource, chosen)}</Text>}
-      {loading ? <Text style={{ color: palette.muted }}>Loading choices…</Text> : error ? (
+      {loading ? <Text style={{ color: palette.muted }}><LocaleText>Loading choices…</LocaleText></Text> : error ? (
         <Text accessibilityRole="alert" style={{ color: palette.error }}>{error}</Text>
       ) : sectionScope && (!sectionScope.period || !sectionScope.stage) ? (
-        <Text style={{ color: palette.muted }}>Select a period and curriculum semester first.</Text>
+        <Text style={{ color: palette.muted }}><LocaleText>Select a period and curriculum semester first.</LocaleText></Text>
       ) : sectionScope && choices.length === 0 ? (
-        <Text style={{ color: palette.muted }}>No sections are set up for this period and semester.</Text>
+        <Text style={{ color: palette.muted }}><LocaleText>No sections are set up for this period and semester.</LocaleText></Text>
       ) : choices.length === 0 ? (
         <Text style={{ color: palette.muted }}>Create a record in {catalog[resource].label} first.</Text>
       ) : (
@@ -87,7 +110,7 @@ function RelatedField({ resource, value, onChange, palette, sectionScope }: {
           {visible.slice(0, 8).map((row) => (
             <Button key={row.id} palette={palette} text={label(resource, row)} selected={row.id === value} onPress={() => onChange(row.id)} />
           ))}
-          {visible.length > 8 && <Text style={{ color: palette.muted }}>Type to narrow the choices.</Text>}
+          {visible.length > 8 && <Text style={{ color: palette.muted }}><LocaleText>Type to narrow the choices.</LocaleText></Text>}
         </>
       )}
     </View>
@@ -141,7 +164,7 @@ function StudentPicker({ onChange, palette, disabled }: {
           if (text.trim() !== query) setResult(undefined);
           setSearch(text);
         }} style={{ minHeight: 44, color: palette.text, padding: spacing.sm, borderWidth: 1, borderColor: palette.border }} />
-      {!!query && !current && <Text accessibilityLiveRegion="polite" style={{ color: palette.muted }}>Searching…</Text>}
+      {!!query && !current && <Text accessibilityLiveRegion="polite" style={{ color: palette.muted }}><LocaleText>Searching…</LocaleText></Text>}
       {current && ("error" in current ? (
         <Text accessibilityRole="alert" style={{ color: palette.error }}>{current.error}</Text>
       ) : (
@@ -217,6 +240,7 @@ export function CatalogEditor({ resource, item, palette, close, saved, web }: {
       if (freeze) payload.is_frozen = true;
       else for (const field of formFields) {
         const entered = values[field.key]?.trim() ?? "";
+        if (resource === "semester-modules" && item && entered === String(item[field.key] ?? "")) continue;
         const value = resource === "semester-modules" && field.key === "code" ? entered.toUpperCase() : entered;
         if (!value && !("optional" in field && field.optional)) {
           throw new Error(isStudentPicker(resource, field.key) ? "Select a student." : `${field.label} is required.`);
@@ -228,6 +252,10 @@ export function CatalogEditor({ resource, item, palette, close, saved, web }: {
         }
         payload[field.key] = kind === "integer" ? Number(value) : kind === "boolean" ? value === "true"
           : kind === "one-id-array" ? [value] : "multiple" in field && field.multiple ? value.split(",").filter(Boolean) : value;
+      }
+      if (resource === "semester-modules" && item && !Object.keys(payload).length) {
+        close();
+        return;
       }
       if (isApply && item) await applyDecision(item.id, payload);
       else await saveCatalog(resource, payload, item?.id);
@@ -272,7 +300,7 @@ export function CatalogEditor({ resource, item, palette, close, saved, web }: {
       if (choices && multiple) return <fieldset key={field.key} className="am-assessment-options">
         <legend>{field.label}</legend>
         <div className="am-actions">{choices.map((choice) => <label key={choice}>
-          <input type="checkbox" checked={selected.includes(choice)} disabled={busy}
+          <LocalizedInput type="checkbox" checked={selected.includes(choice)} disabled={busy}
             onChange={(event) => onChange((event.target.checked
               ? [...selected, choice] : selected.filter((entry) => entry !== choice)).join(","))} />
           {choice.charAt(0) + choice.slice(1).toLowerCase()}
@@ -288,8 +316,8 @@ export function CatalogEditor({ resource, item, palette, close, saved, web }: {
         </select> : kind === "datetime" ? <DatePickerField id={id} label={caption} value={value}
           onChange={onChange} kind={kind} palette={palette} disabled={busy} />
           : ["description", "instructions"].includes(field.key)
-            ? <textarea id={id} value={value} rows={3} disabled={busy} onChange={(event) => onChange(event.target.value)} />
-            : <input id={id} value={value} disabled={busy} onChange={(event) => onChange(event.target.value)} />}
+            ? <LocalizedTextarea id={id} value={value} rows={3} disabled={busy} onChange={(event) => onChange(event.target.value)} />
+            : <LocalizedInput id={id} value={value} disabled={busy} onChange={(event) => onChange(event.target.value)} />}
       </div>;
     }
     return (
@@ -336,8 +364,8 @@ export function CatalogEditor({ resource, item, palette, close, saved, web }: {
   });
   function editorAction(text: string, run: () => void, disabled: boolean, primary = false) {
     return web ? <button type="button" className={primary ? "am-button am-primary" : "am-button"}
-      disabled={disabled} onClick={run}>{text}</button>
-      : <Button palette={palette} text={text} disabled={disabled} onPress={run} />;
+      disabled={disabled} onClick={run}><Icon name={primary ? "check" : "close"} size={16} /> {text}</button>
+      : <Button palette={palette} text={text} icon={primary ? "check" : "close"} disabled={disabled} onPress={run} />;
   }
 
   return (
@@ -349,17 +377,17 @@ export function CatalogEditor({ resource, item, palette, close, saved, web }: {
       )}
       {web && fields.length > 0 ? <div className="am-form-grid am-assessment-fields">{fields}</div> : fields}
       {error.length > 0 && <Text accessibilityRole="alert" style={{ color: palette.error }}>{error}</Text>}
-      {web?.publishBlocked && <p className="am-meta">Publish the assessment plan before publishing this item.</p>}
+      {web?.publishBlocked && <p className="am-meta"><LocaleText>Publish the assessment plan before publishing this item.</LocaleText></p>}
       {web && confirmAction && action === "publish" && <p className="am-message">
         {resource === "assessment-plans" ? "Publishing freezes the allocation and plan structure." : "Students can see the assessment after publication."}
       </p>}
-      {web && confirmAction && action === "close" && <p className="am-message">Closing early ends student submissions for this item.</p>}
+      {web && confirmAction && action === "close" && <p className="am-message"><LocaleText>Closing early ends student submissions for this item.</LocaleText></p>}
       {confirmAction && action === "revise" && (
         <TextInput accessibilityLabel="Reason for revision" value={reason} onChangeText={setReason} maxLength={500}
           placeholder="Reason for revision" placeholderTextColor={palette.muted}
           style={{ minHeight: 44, borderWidth: 1, borderColor: palette.border, padding: spacing.sm, color: palette.text }} />
       )}
-      {confirmFreeze && <Text style={{ color: palette.text }}>Freezing preserves all stages and module mappings. Future changes require a new version.</Text>}
+      {confirmFreeze && <Text style={{ color: palette.text }}><LocaleText>Freezing preserves all stages and module mappings. Future changes require a new version.</LocaleText></Text>}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
         {formFields.length > 0 && editorAction(isApply ? "Apply external decision" : "Save", () => void submit(false), busy, true)}
         {action && editorAction(confirmAction ? `Confirm ${action}` : { publish: "Publish", revise: "Create revision", close: "Close item early" }[action],
@@ -414,12 +442,15 @@ export function CatalogScreen({ sections = resources, title = "Academic manageme
   sections?: readonly CatalogResource[]; title?: string; readOnly?: boolean; embedded?: boolean;
   recordDetails?: (resource: CatalogResource, row: CatalogRow) => ReactNode;
 } = {}) {
-  const palette = useColorScheme() === "dark" ? darkColor : color;
+  const { palette, colorScheme } = useAppTheme();
   const [resource, setResource] = useState<CatalogResource>(sections[0] ?? "academic-years");
   const [page, setPage] = useState(1);
   const [version, setVersion] = useState(0);
   const [result, setResult] = useState<Awaited<ReturnType<typeof listCatalog>>>();
   const [editing, setEditing] = useState<CatalogRow | null>();
+  const [deleting, setDeleting] = useState<CatalogRow>();
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -436,12 +467,27 @@ export function CatalogScreen({ sections = resources, title = "Academic manageme
     setError("");
     setPage(next);
   }
+  async function confirmModuleDelete() {
+    if (!deleting) return;
+    setDeleteBusy(true);
+    setDeleteError("");
+    try {
+      await deleteSemesterModule(deleting.id);
+      setDeleting(undefined);
+      setVersion((before) => before + 1);
+      if (result && result.results.length === 1 && page > 1) changePage(page - 1);
+    } catch (caught) {
+      setDeleteError(message(caught));
+    } finally {
+      setDeleteBusy(false);
+    }
+  }
   return (
     <View style={{ gap: spacing.lg }}>
       {!embedded && <Text accessibilityRole="header" style={{ color: palette.text, fontSize: 26, fontWeight: "700" }}>{title}</Text>}
       {sections.length > 1 && <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
         {sections.map((key) => (
-          <Button key={key} palette={palette} text={catalog[key].label} selected={key === resource} onPress={() => {
+          <Button key={key} palette={palette} text={catalog[key].label} icon={key === resource ? "check" : "chevron"} selected={key === resource} onPress={() => {
             if (key === resource) return;
             setEditing(undefined);
             setImporting(false);
@@ -450,11 +496,47 @@ export function CatalogScreen({ sections = resources, title = "Academic manageme
           }} />
         ))}
       </View>}
+      <Modal visible={resource === "semester-modules" && editing !== undefined} transparent
+        animationType="fade" onRequestClose={() => setEditing(undefined)}>
+        <View style={Platform.OS === "web" ? { flex: 1, justifyContent: "center", alignItems: "center", padding: 18, backgroundColor: "#102d40a8" } : {
+          flex: 1, justifyContent: "center", padding: spacing.lg, backgroundColor: "#102d40a8",
+        }}>
+          <ThemedDialogPanel palette={palette} colorScheme={colorScheme} maxWidth={680}>
+            {editing !== undefined && <CatalogEditor key={editing?.id ?? resource} palette={palette} resource={resource} item={editing}
+              web={Platform.OS === "web" ? { heading: editing ? `Edit ${editing.code}` : "Add module", options: {} } : undefined}
+              close={() => setEditing(undefined)} saved={() => {
+                setEditing(undefined);
+                setError("");
+                setVersion((before) => before + 1);
+              }} />}
+          </ThemedDialogPanel>
+        </View>
+      </Modal>
+      <Modal visible={resource === "semester-modules" && !!deleting} transparent
+        animationType="fade" onRequestClose={() => { if (!deleteBusy) { setDeleting(undefined); setDeleteError(""); } }}>
+        <View style={Platform.OS === "web" ? { flex: 1, justifyContent: "center", alignItems: "center", padding: 18, backgroundColor: "#102d40a8" } : {
+          flex: 1, justifyContent: "center", padding: spacing.lg, backgroundColor: "#102d40a8",
+        }}>
+          <ThemedDialogPanel palette={palette} colorScheme={colorScheme} maxWidth={480}>
+            <View style={{ gap: spacing.md }}>
+              <Text accessibilityRole="header" style={{ color: palette.text, fontSize: 20, fontWeight: "700" }}><LocaleText>Delete module?</LocaleText></Text>
+              {deleting && <Text style={{ color: palette.text }}>{deleting.code} · {deleting.title}. This cannot be undone.</Text>}
+              {deleteError && <Text accessibilityRole="alert" style={{ color: palette.error }}>{deleteError}</Text>}
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+                <Button palette={palette} text="Delete module" disabled={deleteBusy} onPress={() => void confirmModuleDelete()} />
+                <Button palette={palette} text="Cancel" disabled={deleteBusy} onPress={() => { setDeleting(undefined); setDeleteError(""); }} />
+              </View>
+            </View>
+          </ThemedDialogPanel>
+        </View>
+      </Modal>
       {importing ? <ImportEditor palette={palette} close={() => setImporting(false)} saved={() => {
         setImporting(false);
         setVersion((before) => before + 1);
       }} /> : editing !== undefined ? (
         <CatalogEditor key={editing?.id ?? resource} palette={palette} resource={resource} item={editing}
+          web={Platform.OS === "web" && resource === "semester-modules"
+            ? { heading: editing ? `Edit ${editing.code}` : "New module", options: {} } : undefined}
           close={() => setEditing(undefined)} saved={() => {
             setEditing(undefined);
             setError("");
@@ -463,24 +545,24 @@ export function CatalogScreen({ sections = resources, title = "Academic manageme
       ) : !readOnly && catalog[resource].fields.length > 0 ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
           <Button palette={palette} text={resource === "semester-modules" ? "Add module" : "Add record"}
-            onPress={() => setEditing(null)} />
-          {resource === "semester-enrollments" && <Button palette={palette} text="Bulk import" onPress={() => setImporting(true)} />}
+            icon="add" onPress={() => setEditing(null)} />
+          {resource === "semester-enrollments" && <Button palette={palette} text="Bulk import" icon="upload" onPress={() => setImporting(true)} />}
         </View>
       ) : null}
       {editing && recordDetails?.(resource, editing)}
       {error ? (
         <>
           <Text accessibilityRole="alert" style={{ color: palette.error }}>{error}</Text>
-          <Button palette={palette} text="Retry" onPress={() => { setError(""); setVersion((before) => before + 1); }} />
+          <Button palette={palette} text="Retry" icon="retry" onPress={() => { setError(""); setVersion((before) => before + 1); }} />
         </>
-      ) : !result ? <Text style={{ color: palette.muted }}>Loading records…</Text> : (
+      ) : !result ? <Text style={{ color: palette.muted }}><LocaleText>Loading records…</LocaleText></Text> : (
         <View style={{ gap: spacing.sm }}>
-          {result.results.length === 0 && <Text style={{ color: palette.muted }}>No records yet.</Text>}
-          {result.results.map((row) => (
-            readOnly || resource === "semester-modules" || catalog[resource].fields.length === 0 ? (
-              <Text key={row.id} style={{ color: palette.text, paddingVertical: spacing.sm }}>{label(resource, row)}</Text>
-            ) : <Button key={row.id} palette={palette} text={label(resource, row)} onPress={() => setEditing(row)} />
-          ))}
+          {result.results.length === 0 && <Text style={{ color: palette.muted }}><LocaleText>No records yet.</LocaleText></Text>}
+          {resource === "semester-modules" ? (
+            <ModuleDirectory rows={result.results} palette={palette} edit={readOnly ? undefined : setEditing}
+              remove={readOnly ? undefined : (row) => { setDeleteError(""); setDeleting(row); }} />
+          ) : <CatalogDirectory resource={resource} rows={result.results} palette={palette} readOnly={readOnly}
+            onEdit={setEditing} />}
           <View style={{ flexDirection: "row", gap: spacing.sm, alignItems: "center" }}>
             <Button palette={palette} text="Previous" disabled={!result.previous} onPress={() => changePage(page - 1)} />
             <Text style={{ color: palette.text }}>Page {page}</Text>

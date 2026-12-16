@@ -1,3 +1,4 @@
+import { LocaleText, LocalizedInput, LocalizedTextarea } from "@/shared/i18n/localized-text";
 import { Link } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
@@ -34,8 +35,8 @@ function EvidenceTable({ sheet }: { sheet: ResultSheet }) {
 
   return (
     <>
-      <div className="am-field"><label htmlFor="verification-student">Student name or roll number</label>
-        <input id="verification-student" type="search" value={query} onChange={(event) => {
+      <div className="am-field"><label htmlFor="verification-student"><LocaleText>Student name or roll number</LocaleText></label>
+        <LocalizedInput id="verification-student" type="search" value={query} onChange={(event) => {
           setQuery(event.target.value);
           setPage(1);
         }} />
@@ -44,9 +45,9 @@ function EvidenceTable({ sheet }: { sheet: ResultSheet }) {
       {filtered.length ? <div className="am-table-wrap">
         <table role="table" aria-label="Student result evidence" className="am-table">
           <thead role="rowgroup"><tr role="row">
-            <th scope="col" role="columnheader">Student</th>
-            <th scope="col" role="columnheader">Total / allocation</th>
-            <th scope="col" role="columnheader">Exact total</th>
+            <th scope="col" role="columnheader"><LocaleText>Student</LocaleText></th>
+            <th scope="col" role="columnheader"><LocaleText>Total / allocation</LocaleText></th>
+            <th scope="col" role="columnheader"><LocaleText>Exact total</LocaleText></th>
           </tr></thead>
           <tbody role="rowgroup">{filtered.slice((page - 1) * pageSize, page * pageSize).map((row) =>
             <tr key={row.module_enrollment_id} role="row">
@@ -125,20 +126,20 @@ function SheetReview({ initial, back, changed }: {
         <div className="am-page-head"><div>
           <h2 id="verification-sheet" ref={heading} tabIndex={-1}>{sheet?.offering_label ?? initial.offering_label}</h2>
           {sheet && <p>Revision {sheet.revision}</p>}
-        </div><button type="button" className="am-button" disabled={busy} onClick={back}>Back to queue</button></div>
+        </div><button type="button" className="am-button" disabled={busy} onClick={back}><LocaleText>Back to queue</LocaleText></button></div>
         {notice && <p className="am-message am-good" role="status">{notice}</p>}
         {error && <p className="am-message am-error" role="alert">{error}</p>}
-        {!sheet && !error && <p role="status">Loading the result sheet…</p>}
+        {!sheet && !error && <p role="status"><LocaleText>Loading the result sheet…</LocaleText></p>}
         {sheet && <>
           <div><Status value={sheet.status} /></div>
-          {sheet.return_reason && <p className="am-message"><strong>Return reason</strong> {sheet.return_reason}</p>}
-          {sheet.status === "LOCKED" ? <p>The locked snapshot is read-only.</p> :
+          {sheet.return_reason && <p className="am-message"><strong><LocaleText>Return reason</LocaleText></strong> {sheet.return_reason}</p>}
+          {sheet.status === "LOCKED" ? <p><LocaleText>The locked snapshot is read-only.</LocaleText></p> :
             <Steps labels={["Review totals", pending ? actions[pending].confirm : "Confirm decision"]} current={pending ? 2 : 1} />}
           {pending ? <form className="am-flow" onSubmit={(event) => void confirm(event)}>
             <h3 ref={confirmHeading} tabIndex={-1}>{actions[pending].label}</h3>
             <p>{actions[pending].help} This decision applies to revision {sheet.revision} and every student record on the sheet.</p>
-            {pending === "return" && <div className="am-field"><label htmlFor="verification-return-reason">Return reason</label>
-              <textarea id="verification-return-reason" rows={3} maxLength={500} required disabled={busy}
+            {pending === "return" && <div className="am-field"><label htmlFor="verification-return-reason"><LocaleText>Return reason</LocaleText></label>
+              <LocalizedTextarea id="verification-return-reason" rows={3} maxLength={500} required disabled={busy}
                 value={reason} onChange={(event) => setReason(event.target.value)} /></div>}
             <div className="am-actions">
               <button type="submit" className="am-button am-primary" disabled={busy || (pending === "return" && !reason.trim())}>
@@ -146,22 +147,22 @@ function SheetReview({ initial, back, changed }: {
               </button>
               <button type="button" className="am-button" disabled={busy} onClick={() => {
                 setPending(undefined); setError(""); heading.current?.focus();
-              }}>Cancel</button>
-              {error && <button type="button" className="am-button" disabled={busy} onClick={reload}>Reload result sheet</button>}
+              }}><LocaleText>Cancel</LocaleText></button>
+              {error && <button type="button" className="am-button" disabled={busy} onClick={reload}><LocaleText>Reload result sheet</LocaleText></button>}
             </div>
           </form> : <div className="am-actions">
             {available.map((action) => <button key={action} type="button"
               className={action === "return" ? "am-button" : "am-button am-primary"} onClick={() => {
                 setNotice(""); setError(""); setReason(""); setPending(action);
               }}>{actions[action].label}</button>)}
-            <button type="button" className="am-button" onClick={reload}>Reload result sheet</button>
+            <button type="button" className="am-button" onClick={reload}><LocaleText>Reload result sheet</LocaleText></button>
           </div>}
         </>}
-        {!sheet && error && <div><button type="button" className="am-button" onClick={reload}>Retry</button></div>}
+        {!sheet && error && <div><button type="button" className="am-button" onClick={reload}><LocaleText>Retry</LocaleText></button></div>}
       </section>
       {sheet && !pending && <section className="am-panel" aria-labelledby="verification-totals">
-        <h2 id="verification-totals">Student totals</h2>
-        <p className="am-meta">Totals are shown before official rounding.</p>
+        <h2 id="verification-totals"><LocaleText>Student totals</LocaleText></h2>
+        <p className="am-meta"><LocaleText>Totals are shown before official rounding.</LocaleText></p>
         <EvidenceTable key={sheet.revision} sheet={sheet} />
       </section>}
     </>
@@ -211,37 +212,37 @@ export function VerificationWeb() {
   return (
     <div className="am-flow">
       <header className="am-page-head"><div>
-        <h1>Verification</h1><p>Review submitted result sheets, request corrections, and lock verified evidence.</p>
-      </div><Link href="/student-affairs/reports" className="am-button">Go to Reports</Link></header>
+        <h1><LocaleText>Verification</LocaleText></h1><p><LocaleText>Review submitted result sheets, request corrections, and lock verified evidence.</LocaleText></p>
+      </div><Link href="/student-affairs/reports" className="am-button"><LocaleText>Go to Reports</LocaleText></Link></header>
       {selected ? <SheetReview key={selected.id} initial={selected} changed={updateQueue} back={() => {
         setSelected(undefined);
         requestAnimationFrame(() => queueHeading.current?.focus());
       }} /> : <section className="am-panel" aria-labelledby="verification-queue">
         <div className="am-page-head">
-          <h2 id="verification-queue" ref={queueHeading} tabIndex={-1}>Result sheets</h2>
-          <button type="button" className="am-button" onClick={reload}>Reload queue</button>
+          <h2 id="verification-queue" ref={queueHeading} tabIndex={-1}><LocaleText>Result sheets</LocaleText></h2>
+          <button type="button" className="am-button" onClick={reload}><LocaleText>Reload queue</LocaleText></button>
         </div>
         <div className="am-form-grid">
-          <div className="am-field"><label htmlFor="verification-search">Module or section</label>
-            <input id="verification-search" type="search" value={query} onChange={(event) => {
+          <div className="am-field"><label htmlFor="verification-search"><LocaleText>Module or section</LocaleText></label>
+            <LocalizedInput id="verification-search" type="search" value={query} onChange={(event) => {
               setQuery(event.target.value); setPage(1);
             }} /></div>
-          <div className="am-field"><label htmlFor="verification-status">Sheet status</label>
+          <div className="am-field"><label htmlFor="verification-status"><LocaleText>Sheet status</LocaleText></label>
             <select id="verification-status" value={status} onChange={(event) => {
               setStatus(event.target.value); setPage(1);
             }}>
-              <option value="">All statuses</option>
+              <option value=""><LocaleText>All statuses</LocaleText></option>
               {Object.entries(statuses).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
             </select></div>
         </div>
         {error && <p className="am-message am-error" role="alert">{error}</p>}
-        {!queue && !error && <p role="status">Loading result sheets…</p>}
+        {!queue && !error && <p role="status"><LocaleText>Loading result sheets…</LocaleText></p>}
         {queue && <>
           <p className="am-meta" role="status">{filtered.length} {filtered.length === 1 ? "sheet" : "sheets"}</p>
           {filtered.length ? <div className="am-table-wrap"><table role="table" className="am-table" aria-label="Result sheet queue">
             <thead role="rowgroup"><tr role="row">
-              <th scope="col" role="columnheader">Module offering</th><th scope="col" role="columnheader">Status</th>
-              <th scope="col" role="columnheader">Revision</th><th scope="col" role="columnheader">Actions</th>
+              <th scope="col" role="columnheader"><LocaleText>Module offering</LocaleText></th><th scope="col" role="columnheader"><LocaleText>Status</LocaleText></th>
+              <th scope="col" role="columnheader"><LocaleText>Revision</LocaleText></th><th scope="col" role="columnheader"><LocaleText>Actions</LocaleText></th>
             </tr></thead>
             <tbody role="rowgroup">{filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((row) =>
               <tr key={row.id} role="row">
