@@ -121,6 +121,16 @@ available for read-only review.
 **Reports** lists sections by academic term and displays module coverage,
 mean, and median based on comparable released marks.
 
+## Student web workspaces
+
+**Tasks** provides assessment search and status filters, Myanmar-time
+deadlines, submission receipts, and version history. The submission form
+supports the text, link, and file types enabled for each assessment.
+
+**Progress** provides module and term filters, personal targets, and a table
+of released graded contributions. It displays released raw marks and feedback
+alongside those contributions and links back to the corresponding task.
+
 ## Next phases
 
 1. **S11 local acceptance and hardening.** Verify native Android navigation and

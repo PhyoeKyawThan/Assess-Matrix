@@ -1,40 +1,20 @@
-import { randomUUID } from "expo-crypto";
-import { getDocumentAsync, type DocumentPickerAsset } from "expo-document-picker";
+import { getDocumentAsync } from "expo-document-picker";
 import { useEffect, useState } from "react";
 import { Pressable, Text, TextInput, useColorScheme, View } from "react-native";
 
 import type { FileRecord, StudentItem, SubmissionRecord } from "@/shared/api/generated";
+import { usePage } from "@/shared/api/use-page";
 import { color, darkColor, spacing, type Palette } from "@/shared/theme/tokens";
 
 import { download } from "../data/download";
-import { attachments, isDraftAssessmentPlan, studentItems, submissions, submitWork, uploadAttachment, versions } from "../data/submission-api";
+import { attachments, isDraftAssessmentPlan, studentItems, submissions, uploadAttachment, versions } from "../data/submission-api";
+
+import { useWorkDraft } from "./use-work-draft";
 
 const types = ["application/pdf", "image/jpeg", "image/png"];
 const showError = (error: unknown) => error instanceof Error ? error.message : "The request could not be completed.";
 const formatDate = (date: string) => new Date(date).toLocaleString(undefined, { timeZone: "Asia/Yangon", timeZoneName: "short" });
 
-function usePage<T>(load: (page: number) => Promise<{ results: T[]; next: string | null; previous: string | null }>) {
-  const [page, setPage] = useState(1);
-  const [data, setData] = useState<Awaited<ReturnType<typeof load>>>();
-  const [error, setError] = useState("");
-  const [revision, setRevision] = useState(0);
-  useEffect(() => {
-    let active = true;
-    void load(page).then((next) => {
-      if (active) setData(next);
-    }).catch((caught: unknown) => {
-      if (active) setError(showError(caught));
-    });
-    return () => { active = false; };
-  }, [load, page, revision]);
-  function changePage(next: number) {
-    setData(undefined);
-    setError("");
-    setPage(next);
-    setRevision((count) => count + 1);
-  }
-  return { data, error, page, changePage, reload: () => changePage(page) };
-}
 
 function Action({ label, palette, run, disabled = false }: {
   label: string; palette: Palette; run: () => void; disabled?: boolean;
@@ -116,57 +96,21 @@ function VersionHistory({ record, palette }: { record: SubmissionRecord; palette
 function WorkEditor({ item, current, palette, saved }: {
   item: StudentItem; current?: SubmissionRecord; palette: Palette; saved: () => void;
 }) {
-  const [text, setText] = useState("");
-  const [link, setLink] = useState("");
-  const [files, setFiles] = useState<DocumentPickerAsset[]>([]);
-  const [key, setKey] = useState(randomUUID);
-  const [status, setStatus] = useState("");
-  const [busy, setBusy] = useState(false);
-  async function pickFiles() {
-    try {
-      const picked = await getDocumentAsync({ type: types, multiple: true, copyToCacheDirectory: true });
-      if (picked.canceled) return;
-      if (picked.assets.length > 3 || picked.assets.some((file) => (file.size ?? 0) > 10 * 1024 * 1024)) {
-        setStatus("Choose up to three files of 10 MiB or less each.");
-        return;
-      }
-      setFiles(picked.assets);
-      setStatus("");
-      setKey(randomUUID());
-    } catch (error) {
-      setStatus(showError(error));
-    }
-  }
-  async function send() {
-    setBusy(true);
-    setStatus("Submitting…");
-    try {
-      await submitWork(item.id, current, { text, link, files }, key);
-      setStatus("Submission received.");
-      setText("");
-      setLink("");
-      setFiles([]);
-      setKey(randomUUID());
-      saved();
-    } catch (error) {
-      setStatus(showError(error));
-    } finally {
-      setBusy(false);
-    }
-  }
+  const { text, link, files, status, busy, send, pickFiles, updateText, updateLink, clearFiles } =
+    useWorkDraft(item, current, saved);
   const inputStyle = { minHeight: 44, padding: spacing.sm, borderWidth: 1, borderColor: palette.border, color: palette.text };
   return <View style={{ gap: spacing.sm }}>
     {item.submission_types.includes("TEXT") && <TextInput style={inputStyle} multiline maxLength={10000} editable={!busy}
       accessibilityLabel="Submission text" placeholder="Submission text" placeholderTextColor={palette.muted}
-      value={text} onChangeText={(value) => { setText(value); setKey(randomUUID()); }} />}
+      value={text} onChangeText={updateText} />}
     {item.submission_types.includes("LINK") && <TextInput style={inputStyle} keyboardType="url" autoCapitalize="none" editable={!busy}
       accessibilityLabel="Submission link" placeholder="Submission link" placeholderTextColor={palette.muted}
-      value={link} onChangeText={(value) => { setLink(value); setKey(randomUUID()); }} />}
+      value={link} onChangeText={updateLink} />}
     {item.submission_types.includes("FILE") && <Action label="Choose up to three PDF, JPEG or PNG files" palette={palette}
       run={() => void pickFiles()} disabled={busy} />}
     {files.length > 0 && <>
       <Text style={{ color: palette.text }}>{files.map((file) => file.name).join(", ")}</Text>
-      <Action label="Remove selected files" palette={palette} disabled={busy} run={() => { setFiles([]); setKey(randomUUID()); }} />
+      <Action label="Remove selected files" palette={palette} disabled={busy} run={clearFiles} />
     </>}
     <Action label={current ? "Submit new version" : "Submit work"} palette={palette} run={() => void send()}
       disabled={busy || !(text.trim() || link.trim() || files.length)} />

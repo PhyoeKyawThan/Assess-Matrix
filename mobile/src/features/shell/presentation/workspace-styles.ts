@@ -47,6 +47,15 @@ export const workspaceStyles = `
 .am-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .am-form-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 172px), 1fr));
   gap: 12px; align-items: end; }
+.am-student-version { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--am-border); border-radius: 10px; }
+.am-student-link { color: var(--am-ink); text-decoration: underline; text-underline-offset: 3px; }
+.am-student-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.am-student-file-list { margin: 0; overflow-wrap: anywhere; }
+.am-student-metrics { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit,minmax(min(100%, 180px), 1fr)); margin: 0; }
+.am-student-metrics > div { display: grid; gap: 6px; background: var(--am-subtle); border: 1px solid var(--am-border); padding: 12px; border-radius: 10px; }
+.am-student-metrics dt { color: var(--am-muted); font-weight: 600; }
+.am-student-metrics dd { margin: 0; font-size: 1.35rem; font-weight: 750; }
+.am-student-metrics dd .am-meta { display: block; margin-top: 4px; font-weight: 400; }
 .am-assessment-fields { grid-template-columns: repeat(auto-fit,minmax(min(100%, 275px), 1fr)); align-items: start; }
 .am-assessment-options { min-width: 0; margin: 0; padding: 0 8px; border: 1px solid var(--am-border); border-radius: 8px; }
 .am-assessment-options legend { font-size: .86rem; font-weight: 700; }
