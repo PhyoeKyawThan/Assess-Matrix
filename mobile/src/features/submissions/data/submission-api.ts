@@ -4,7 +4,7 @@ import { Platform } from "react-native";
 import { authenticatedFetch } from "@/features/auth/data/authenticated-fetch";
 import { readJson } from "@/shared/api/client";
 import type {
-  AssessmentCategoriesRecord, AssessmentPlansRecord, FileRecord, FileRecordPage, StudentItemPage,
+  AssessmentCategoriesRecord, AssessmentPlansRecord, FileRecord, FileRecordPage, StudentItem, StudentItemPage,
   SubmissionRecord, SubmissionRecordPage, Version, VersionPage,
 } from "@/shared/api/generated";
 
@@ -16,7 +16,17 @@ function itemPath(id: string) {
   return `/assessment-items/${id}`;
 }
 
-export const studentItems = (page: number) => get<StudentItemPage>(`/me/assessments/?page=${page}`);
+export const studentItems = (page: number, pageSize = 20) =>
+  get<StudentItemPage>(`/me/assessments/?page=${page}&page_size=${pageSize}`);
+
+export async function allStudentItems(): Promise<StudentItem[]> {
+  const items: StudentItem[] = [];
+  for (let page = 1; ; page++) {
+    const result = await studentItems(page, 100);
+    items.push(...result.results);
+    if (!result.next) return items;
+  }
+}
 export const attachments = (id: string, page = 1) => get<FileRecordPage>(`${itemPath(id)}/attachments/?page=${page}`);
 export const submissions = (id: string, page = 1) => get<SubmissionRecordPage>(`${itemPath(id)}/submissions/?page=${page}`);
 export const versions = (id: string, page = 1) => get<VersionPage>(`/submissions/${id}/versions/?page=${page}`);

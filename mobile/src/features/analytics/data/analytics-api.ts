@@ -1,12 +1,22 @@
 import { authenticatedFetch } from "@/features/auth/data/authenticated-fetch";
 import { readJson } from "@/shared/api/client";
-import type { ClassAnalytics, HistoryPage, MePerformanceTargetsPage, MePerformanceTargetsRecord, Progress, SectionAnalytics } from "@/shared/api/generated";
+import type { ClassAnalytics, HistoryEntry, HistoryPage, MePerformanceTargetsPage, MePerformanceTargetsRecord, Progress, SectionAnalytics } from "@/shared/api/generated";
 
 async function json<T>(path: string, options?: RequestInit): Promise<T> {
   return readJson(await authenticatedFetch(path, options));
 }
 
-export const history = (page: number) => json<HistoryPage>(`/me/academic-history/?page=${page}`);
+export const history = (page: number, pageSize = 20) =>
+  json<HistoryPage>(`/me/academic-history/?page=${page}&page_size=${pageSize}`);
+
+export async function allHistory(): Promise<HistoryEntry[]> {
+  const entries: HistoryEntry[] = [];
+  for (let page = 1; ; page++) {
+    const result = await history(page, 100);
+    entries.push(...result.results);
+    if (!result.next) return entries;
+  }
+}
 export const progress = (id: string) => json<Progress>(`/me/progress/?module_offering_id=${encodeURIComponent(id)}`);
 export const offeringAnalytics = (id: string) => json<ClassAnalytics>(`/analytics/module-offerings/${id}/`);
 export const sectionAnalytics = (id: string) => json<SectionAnalytics>(`/analytics/sections/${id}/`);
