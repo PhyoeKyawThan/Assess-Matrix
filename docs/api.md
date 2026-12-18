@@ -10,7 +10,7 @@ Resource inventory (relative paths; CRUD only where lifecycle permits):
 - module-offerings/{id}/result-sheet; result-sheets/{id}/submit, return, verify, lock; announcements (publish, export).
 - me/enrollments, assessments, progress, academic-history, results, performance-targets; analytics/module-offerings/{id}; dashboard.
 - notifications (read, read-all), me/notification-preferences, me/devices; ai/performance-insights (async status), me/ai-insights.
-Current canonical contract is OpenAPI 0.38.0 in `postman/specs/assess-matrix-v1.json`. Modules are classified only by code, title, and semester; student program remains part of placement history. Placement creates rosters for every module matching the semester, and roster synchronization is server-owned. TypeScript types are generated from this contract and contract tests validate actual DRF responses. Postman collection mirrors active operations. Inventory is not a complete contract and must not be treated as one.
+Current canonical contract is OpenAPI 0.39.0 in `postman/specs/assess-matrix-v1.json`. Modules are classified only by code, title, and semester; student program remains part of placement history. Placement creates rosters for every module matching the semester, and roster synchronization is server-owned. TypeScript types are generated from this contract and contract tests validate actual DRF responses. Postman collection mirrors active operations. Inventory is not a complete contract and must not be treated as one.
 
 S02 approval: OpenAPI 0.6.0 approves only login, refresh, logout, CSRF,
 current-user and administrator user-management operations. See
@@ -222,3 +222,14 @@ returned as `name` in user-management responses and searchable in the directory.
 Administrators can optionally submit `full_name` when creating an account and
 update it later; institutional email can remain blank until supplied by the
 university.
+
+## Local academic workbook in 0.39.0
+
+Administrators download `GET /academic-imports/template/` and submit multipart
+`file` and `term` (1 or 2) to `POST /academic-imports/preview/`. The preview
+returns counts, changes and sheet, row and field errors. Any error prevents
+confirmation. Send the identical file, term and the signed `preview_token`
+to `POST /academic-imports/commit/` within 15 minutes. A stale or mismatched
+preview returns 409. A confirmed import returns its receipt. The latest 20
+receipts are available from `GET /academic-imports/`. See the OpenAPI examples
+and [workbook guide](academic-workbook.md).

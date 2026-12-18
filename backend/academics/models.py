@@ -40,3 +40,18 @@ class AcademicPeriod(models.Model):
 
     def __str__(self) -> str:
         return f"{self.academic_year} · Term {self.term}"
+
+
+class AcademicImport(models.Model):
+    """A confirmed workbook receipt. No uploaded file or student details are retained."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    actor = models.ForeignKey("accounts.User", on_delete=models.PROTECT)
+    academic_period = models.ForeignKey(AcademicPeriod, on_delete=models.PROTECT)
+    academic_year_name = models.CharField(max_length=150)
+    preview_digest = models.CharField(max_length=64, unique=True)
+    summary = models.JSONField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self) -> str:
+        return f"{self.academic_year_name} · {self.created_at}"

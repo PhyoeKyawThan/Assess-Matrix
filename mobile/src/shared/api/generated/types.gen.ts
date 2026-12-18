@@ -4,6 +4,47 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}/api/v1` | (string & {});
 };
 
+export type AcademicImportCount = {
+    resource: string;
+    created: number;
+    updated: number;
+    skipped: number;
+};
+
+export type AcademicImportIssue = {
+    sheet: string;
+    row: number;
+    field: string;
+    message: string;
+};
+
+export type AcademicImportChange = {
+    sheet: string;
+    row: number;
+    field: string;
+    key: string;
+    before: string;
+    after: string;
+};
+
+export type AcademicImportPreview = {
+    academic_year: string;
+    term: 1 | 2;
+    summary: Array<AcademicImportCount>;
+    changes: Array<AcademicImportChange>;
+    issues: Array<AcademicImportIssue>;
+    preview_token: string | null;
+};
+
+export type AcademicImportReceipt = {
+    academic_year: string;
+    term: 1 | 2;
+    summary: Array<AcademicImportCount>;
+    id: string;
+    actor: string;
+    created_at: string;
+};
+
 export type Error = {
     code: string;
     detail: string;
@@ -1072,6 +1113,183 @@ export type UserPatchWritable = {
      */
     password?: string;
 };
+
+export type GetAcademicImportTemplateData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/academic-imports/template/';
+};
+
+export type GetAcademicImportTemplateErrors = {
+    /**
+     * Error
+     */
+    401: Error;
+    /**
+     * Error
+     */
+    403: Error;
+    /**
+     * Error
+     */
+    429: Error;
+};
+
+export type GetAcademicImportTemplateError = GetAcademicImportTemplateErrors[keyof GetAcademicImportTemplateErrors];
+
+export type GetAcademicImportTemplateResponses = {
+    /**
+     * Success
+     */
+    200: Blob | File;
+};
+
+export type GetAcademicImportTemplateResponse = GetAcademicImportTemplateResponses[keyof GetAcademicImportTemplateResponses];
+
+export type PreviewAcademicImportData = {
+    body: {
+        /**
+         * Local .xlsx up to 5 MiB, 2,000 rows per data sheet.
+         */
+        file: Blob | File;
+        term: 1 | 2;
+    };
+    path?: never;
+    query?: never;
+    url: '/academic-imports/preview/';
+};
+
+export type PreviewAcademicImportErrors = {
+    /**
+     * Error
+     */
+    400: Error;
+    /**
+     * Error
+     */
+    401: Error;
+    /**
+     * Error
+     */
+    403: Error;
+    /**
+     * Error
+     */
+    409: Error;
+    /**
+     * Error
+     */
+    413: Error;
+    /**
+     * Error
+     */
+    415: Error;
+    /**
+     * Error
+     */
+    429: Error;
+};
+
+export type PreviewAcademicImportError = PreviewAcademicImportErrors[keyof PreviewAcademicImportErrors];
+
+export type PreviewAcademicImportResponses = {
+    /**
+     * Success
+     */
+    200: AcademicImportPreview;
+};
+
+export type PreviewAcademicImportResponse = PreviewAcademicImportResponses[keyof PreviewAcademicImportResponses];
+
+export type CommitAcademicImportData = {
+    body: {
+        /**
+         * Local .xlsx up to 5 MiB, 2,000 rows per data sheet.
+         */
+        file: Blob | File;
+        term: 1 | 2;
+        preview_token: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/academic-imports/commit/';
+};
+
+export type CommitAcademicImportErrors = {
+    /**
+     * Error
+     */
+    400: Error;
+    /**
+     * Error
+     */
+    401: Error;
+    /**
+     * Error
+     */
+    403: Error;
+    /**
+     * Error
+     */
+    409: Error;
+    /**
+     * Error
+     */
+    413: Error;
+    /**
+     * Error
+     */
+    415: Error;
+    /**
+     * Error
+     */
+    429: Error;
+};
+
+export type CommitAcademicImportError = CommitAcademicImportErrors[keyof CommitAcademicImportErrors];
+
+export type CommitAcademicImportResponses = {
+    /**
+     * Success
+     */
+    200: AcademicImportReceipt;
+};
+
+export type CommitAcademicImportResponse = CommitAcademicImportResponses[keyof CommitAcademicImportResponses];
+
+export type GetAcademicImportsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/academic-imports/';
+};
+
+export type GetAcademicImportsErrors = {
+    /**
+     * Error
+     */
+    401: Error;
+    /**
+     * Error
+     */
+    403: Error;
+    /**
+     * Error
+     */
+    429: Error;
+};
+
+export type GetAcademicImportsError = GetAcademicImportsErrors[keyof GetAcademicImportsErrors];
+
+export type GetAcademicImportsResponses = {
+    /**
+     * Success
+     */
+    200: Array<AcademicImportReceipt>;
+};
+
+export type GetAcademicImportsResponse = GetAcademicImportsResponses[keyof GetAcademicImportsResponses];
 
 export type PostAuthLoginData = {
     body: LoginWritable;

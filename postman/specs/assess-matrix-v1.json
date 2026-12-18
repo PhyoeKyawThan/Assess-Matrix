@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Assess-Matrix draft contract",
-    "version": "0.38.0",
+    "version": "0.39.0",
     "description": "OpenAPI 0.38.0 lets administrators enter or edit account full names and returns recorded names in the account directory."
   },
   "servers": [
@@ -11,6 +11,394 @@
     }
   ],
   "paths": {
+    "/academic-imports/template/": {
+      "get": {
+        "operationId": "getAcademicImportTemplate",
+        "summary": "Download the local academic year workbook.",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "x-contract-status": "approved-s04",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/academic-imports/preview/": {
+      "post": {
+        "operationId": "previewAcademicImport",
+        "summary": "Check shared sheets and the selected term. Row errors prevent confirmation.",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "x-contract-status": "approved-s04",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": [],
+            "csrf": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademicImportPreview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Local .xlsx up to 5 MiB, 2,000 rows per data sheet."
+                  },
+                  "term": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      2
+                    ]
+                  }
+                },
+                "required": [
+                  "file",
+                  "term"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/academic-imports/commit/": {
+      "post": {
+        "operationId": "commitAcademicImport",
+        "summary": "Confirm the same file and term within 15 minutes. Stale previews return 409.",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "x-contract-status": "approved-s04",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": [],
+            "csrf": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademicImportReceipt"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Local .xlsx up to 5 MiB, 2,000 rows per data sheet."
+                  },
+                  "term": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      2
+                    ]
+                  },
+                  "preview_token": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file",
+                  "term",
+                  "preview_token"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/academic-imports/": {
+      "get": {
+        "operationId": "getAcademicImports",
+        "summary": "List the 20 most recent confirmed imports, newest first.",
+        "x-roles": [
+          "ADMIN"
+        ],
+        "x-contract-status": "approved-s04",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AcademicImportReceipt"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/login/": {
       "post": {
         "operationId": "postAuthLogin",
@@ -15015,6 +15403,210 @@
   },
   "components": {
     "schemas": {
+      "AcademicImportCount": {
+        "type": "object",
+        "properties": {
+          "resource": {
+            "type": "string"
+          },
+          "created": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "updated": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "skipped": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "resource",
+          "created",
+          "updated",
+          "skipped"
+        ],
+        "additionalProperties": false
+      },
+      "AcademicImportIssue": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string"
+          },
+          "row": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "field": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sheet",
+          "row",
+          "field",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "AcademicImportChange": {
+        "type": "object",
+        "properties": {
+          "sheet": {
+            "type": "string"
+          },
+          "row": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "field": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "before": {
+            "type": "string"
+          },
+          "after": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sheet",
+          "row",
+          "field",
+          "key",
+          "before",
+          "after"
+        ],
+        "additionalProperties": false
+      },
+      "AcademicImportPreview": {
+        "type": "object",
+        "properties": {
+          "academic_year": {
+            "type": "string"
+          },
+          "term": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ]
+          },
+          "summary": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AcademicImportCount"
+            }
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AcademicImportChange"
+            }
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AcademicImportIssue"
+            }
+          },
+          "preview_token": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "academic_year",
+          "term",
+          "summary",
+          "changes",
+          "issues",
+          "preview_token"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "academic_year": "2026\u201327",
+          "term": 1,
+          "summary": [
+            {
+              "resource": "enrollments",
+              "created": 1,
+              "updated": 0,
+              "skipped": 0
+            }
+          ],
+          "changes": [],
+          "issues": [],
+          "preview_token": "signed-preview"
+        }
+      },
+      "AcademicImportReceipt": {
+        "type": "object",
+        "properties": {
+          "academic_year": {
+            "type": "string"
+          },
+          "term": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ]
+          },
+          "summary": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AcademicImportCount"
+            }
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actor": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "academic_year",
+          "term",
+          "summary",
+          "id",
+          "actor",
+          "created_at"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "academic_year": "2026\u201327",
+          "term": 1,
+          "summary": [
+            {
+              "resource": "enrollments",
+              "created": 1,
+              "updated": 0,
+              "skipped": 0
+            }
+          ],
+          "id": "c6522be3-0fc0-44e1-b7ea-94c370b642c1",
+          "actor": "synthetic-admin",
+          "created_at": "2026-12-01T03:15:00Z"
+        }
+      },
       "Error": {
         "type": "object",
         "properties": {

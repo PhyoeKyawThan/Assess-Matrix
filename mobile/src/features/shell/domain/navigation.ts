@@ -9,6 +9,7 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { label: "Overview", href: "/admin", icon: "overview" },
     { label: "Users", href: "/admin/users", icon: "users" },
     { label: "Students", href: "/admin/students", icon: "students" },
+    { label: "Academic setup", href: "/admin/academic-setup", icon: "upload" },
     { label: "Academic calendar", href: "/admin/calendar", icon: "calendar" },
     { label: "Module assignments", href: "/admin/yearly-lecturers", icon: "teaching" },
     { label: "Enrollment", href: "/admin/enrollment", icon: "enrollment" },

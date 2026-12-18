@@ -4,8 +4,14 @@ from common.api import catalog_views
 
 from .models import AcademicPeriod, AcademicYear
 from .serializers import AcademicPeriodSerializer, AcademicYearSerializer
+from .workbooks.views import CommitView, HistoryView, PreviewView, TemplateView
 
-urlpatterns = []
+urlpatterns = [
+    path("academic-imports/", HistoryView.as_view(), name="academic-imports"),
+    path("academic-imports/template/", TemplateView.as_view(), name="academic-template"),
+    path("academic-imports/preview/", PreviewView.as_view(), name="academic-preview"),
+    path("academic-imports/commit/", CommitView.as_view(), name="academic-commit"),
+]
 for slug, model, serializer, ordering in [
     ("academic-years", AcademicYear, AcademicYearSerializer, ("-starts_on", "name")),
     ("academic-periods", AcademicPeriod, AcademicPeriodSerializer, ("-starts_at", "term")),

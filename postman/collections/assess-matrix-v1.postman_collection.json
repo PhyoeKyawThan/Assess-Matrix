@@ -4041,6 +4041,114 @@
           ]
         }
       ]
+    },
+    {
+      "name": "academic-imports",
+      "item": [
+        {
+          "name": "getAcademicImportTemplate",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              }
+            ],
+            "url": "{{base_url}}/academic-imports/template/",
+            "description": "Download the local academic year workbook."
+          }
+        },
+        {
+          "name": "previewAcademicImport",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/academic-imports/preview/",
+            "description": "Check shared sheets and the selected term. Row errors prevent confirmation.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": null
+                },
+                {
+                  "key": "term",
+                  "type": "text",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"preview_token\");",
+                  "if (pm.response.code === 200 && pm.response.json().preview_token) pm.collectionVariables.set(\"preview_token\", pm.response.json().preview_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "commitAcademicImport",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/academic-imports/commit/",
+            "description": "Confirm the same file and term within 15 minutes. Stale previews return 409.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": null
+                },
+                {
+                  "key": "term",
+                  "type": "text",
+                  "value": "1"
+                },
+                {
+                  "key": "preview_token",
+                  "type": "text",
+                  "value": "{{preview_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "getAcademicImports",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/academic-imports/",
+            "description": "List the 20 most recent confirmed imports, newest first."
+          }
+        }
+      ]
     }
   ]
 }
