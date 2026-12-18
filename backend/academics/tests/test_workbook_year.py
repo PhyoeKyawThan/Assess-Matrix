@@ -100,7 +100,7 @@ def test_partial_update_roll_name_and_assignment_never_deletes_other_records() -
     data["Students"][0][1] = "New name"
     data["T1 Enrollments"][0][3] = "003"
     data["Lecturers"] = [["L002", "New lecturer", ""]]
-    data["T1 Assignments"] = [["CS-1", "L002"]]
+    data["T1 Assignments"] = [["CS-1", "L002", "CST", ""]]
     data["Modules"] = []
     apply(client, fixture_file(data), 1)
     assert User.objects.get(username="S001").get_full_name() == "New name"
@@ -129,7 +129,7 @@ def test_incomplete_future_term_and_invalid_placement_changes() -> None:
     assert AcademicPeriod.objects.count() == 1
 
 
-def test_bulk_import_has_bounded_queries_and_shared_semester_rosters() -> None:
+def test_bulk_import_has_bounded_queries_and_distinct_program_rosters() -> None:
     client = client_for(User.Role.ADMIN)
     data = sample()
     data["Students"] = [[f"S{i:04}", f"Synthetic {i}", ""] for i in range(500)]
@@ -137,12 +137,14 @@ def test_bulk_import_has_bounded_queries_and_shared_semester_rosters() -> None:
         [r[0], "CS" if i % 2 else "CT", 3, f"{i:03}"] for i, r in enumerate(data["Students"])
     ]
     data["Modules"] = [[f"CS-{i}", f"Module {i}", 3] for i in range(1, 6)]
+    data["T1 Assignments"] = [["CS-1", "L001", "CS", ""], ["CS-1", "L001", "CT", ""]]
     content = fixture_file(data)
     with CaptureQueriesContext(connection) as captured:
         apply(client, content, 1)
     assert len(captured) < 110
     assert SemesterEnrollment.objects.count() == 500 and ModuleEnrollment.objects.count() == 2500
-    assert all(o.roster.count() == 500 for o in ModuleOffering.objects.all())
+    assert ModuleOffering.objects.count() == 10
+    assert all(o.roster.count() == 250 for o in ModuleOffering.objects.all())
     plan = upload(client, content)
     assert not plan["issues"] and all(row["created"] == 0 for row in plan["summary"])
 

@@ -2,7 +2,7 @@
   "info": {
     "name": "Assess-Matrix v1 contract smoke requests",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Derived from OpenAPI 0.38.0. Use synthetic records when running saved requests."
+    "description": "Derived from OpenAPI 0.40.0. Use synthetic records when running saved requests."
   },
   "auth": {
     "type": "bearer",
@@ -1102,7 +1102,7 @@
               }
             ],
             "url": "{{base_url}}/academic-periods/{{resource_id}}/module-assignments/",
-            "description": "List module lecturers for the selected academic term."
+            "description": "One row per cohort and module, including unassigned modules. Filter before pagination. Specify a program and section to plan a new class. Roles ADMIN"
           },
           "event": [
             {
@@ -1133,10 +1133,10 @@
               }
             ],
             "url": "{{base_url}}/academic-periods/{{resource_id}}/module-assignments/",
-            "description": "Assign or update one active lecturer for a module in the selected academic term. A newly created offering receives matching semester placements. Safe to retry.",
+            "description": "Assign exactly one cohort. A blank section never matches a named class. No lecturer change after a plan or result sheet exists. Roles ADMIN",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"module_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"lecturer_id\": \"01234567-89ab-4cde-8fab-0123456789ab\"\n}"
+              "raw": "{\n  \"module_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"lecturer_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"program_code\": \"CS\",\n  \"section\": \"A\"\n}"
             }
           },
           "event": [
@@ -1620,7 +1620,7 @@
             "description": "Create one offering for a module in an academic period. Student placements and module catalog changes maintain matching rosters automatically.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"academic_period_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"module_id\": \"01234567-89ab-4cde-8fab-0123456789ab\"\n}",
+              "raw": "{\n  \"academic_period_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"module_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"program_code\": \"CS\",\n  \"section\": \"A\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1800,7 +1800,7 @@
             "description": "Place a student in a program, semester and academic period. The server adds all matching modules.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"student_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"academic_period_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"program_code\": \"CS\",\n  \"semester\": 3,\n  \"roll_number\": \"SYN-01\"\n}",
+              "raw": "{\n  \"student_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"academic_period_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"program_code\": \"CS\",\n  \"semester\": 3,\n  \"roll_number\": \"SYN-01\",\n  \"section\": \"A\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1833,7 +1833,7 @@
               }
             ],
             "url": "{{base_url}}/semester-enrollments/{{resource_id}}/",
-            "description": "Draft contract operation getSemesterEnrollmentsById; roles: STUDENT_AFFAIRS"
+            "description": "Student Affairs reads a placement with its program, semester and academic period. Roles ADMIN, STUDENT_AFFAIRS"
           },
           "event": [
             {
@@ -1900,7 +1900,7 @@
               }
             ],
             "url": "{{base_url}}/semester-enrollments/import/",
-            "description": "Import up to 100 placements atomically. Select one academic period. Workbook columns are username, program_code, semester, and roll_number. User UUIDs are resolved by username.",
+            "description": "One sheet with username, program_code, semester, roll_number and optional section. A missing section means unsplit. Atomic batch. Roles ADMIN, STUDENT_AFFAIRS",
             "body": {
               "mode": "formdata",
               "formdata": [
@@ -2100,6 +2100,24 @@
               }
             }
           ]
+        },
+        {
+          "name": "correctEnrollmentSection",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}/semester-enrollments/{{resource_id}}/",
+            "description": "Administrator or Student Affairs. Supply its expected section. Returns 409 for stale placement, a mixed cohort or dependent academic work. Same destination is retry safe.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expected_section\": \"A\",\n  \"section\": \"B\"\n}"
+            }
+          }
         }
       ]
     },
@@ -3288,7 +3306,7 @@
               }
             ],
             "url": "{{base_url}}/announcements/",
-            "description": "Student Affairs lists or prepares immutable announcement evidence from selected locked module sheets in one period and semester, optionally restricted to a student program. Identical selection is safe to retry.",
+            "description": "Student Affairs selects locked sheets covering each placement once per module. A missing, duplicate, incompatible or already published group returns 409. Each module lists all contributing sheet IDs. Roles STUDENT_AFFAIRS",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"academic_period_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"semester\": 4,\n  \"program_code\": \"CS\",\n  \"result_sheet_ids\": [\n    \"11234567-89ab-4cde-8fab-0123456789ab\"\n  ]\n}"
@@ -4070,7 +4088,7 @@
               }
             ],
             "url": "{{base_url}}/academic-imports/preview/",
-            "description": "Check shared sheets and the selected term. Row errors prevent confirmation.",
+            "description": "Admin only. Eight tabs, selected term. Enrollment adds section. Assignment adds program_code and section after lecturer_id. Ambiguous v1 assignments produce row issues at preview. Confirmation requires the same signed plan. Roles ADMIN",
             "body": {
               "mode": "formdata",
               "formdata": [
@@ -4111,7 +4129,7 @@
               }
             ],
             "url": "{{base_url}}/academic-imports/commit/",
-            "description": "Confirm the same file and term within 15 minutes. Stale previews return 409.",
+            "description": "Admin only. Eight tabs, selected term. Enrollment adds section. Assignment adds program_code and section after lecturer_id. Ambiguous v1 assignments produce row issues at preview. Confirmation requires the same signed plan. Roles ADMIN",
             "body": {
               "mode": "formdata",
               "formdata": [

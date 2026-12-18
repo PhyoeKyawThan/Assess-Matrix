@@ -1,4 +1,4 @@
-"""Version 1 of the local academic workbook, shared by both terms."""
+"""Version 2 of the local academic workbook, shared by both terms."""
 
 from pathlib import Path
 
@@ -7,8 +7,8 @@ MAX_BYTES = 5 * 1024 * 1024
 MAX_ROWS = 2000
 HEADER_ROW = 6
 CALENDAR = "Academic Calendar"
-ENROLLMENTS = ("student_id", "program_code", "semester", "roll_number")
-ASSIGNMENTS = ("module_code", "lecturer_id")
+ENROLLMENTS = ("student_id", "program_code", "semester", "roll_number", "section")
+ASSIGNMENTS = ("module_code", "lecturer_id", "program_code", "section")
 SHEETS = {
     CALENDAR: (
         "academic_year",

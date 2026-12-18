@@ -49,11 +49,11 @@ function StudentPlacements({ student }: { student: EnrollmentStudentOption }) {
         {!data.results.length && <p><LocaleText>No semester placements recorded.</LocaleText></p>}
         {data.results.map((semester) => (
           <section key={semester.id} className="history-semester">
-            <h3>{semester.academic_year} · Term {semester.term} · {semester.program} Semester {semester.semester}</h3>
+            <h3>{semester.academic_year} · Term {semester.term} · {semester.program} {semester.section} Semester {semester.semester}</h3>
             <p>Roll number {semester.roll_number}</p>
             {!semester.modules.length ? <p><LocaleText>No module enrollments recorded.</LocaleText></p> : (
               <div className="history-table am-table-wrap">
-                <table className="am-table" aria-label={`${semester.program} Semester ${semester.semester} modules`}>
+                <table className="am-table" aria-label={`${semester.program} {semester.section} Semester ${semester.semester} modules`}>
                   <thead><tr><th scope="col"><LocaleText>Module</LocaleText></th><th scope="col"><LocaleText>Released marks</LocaleText></th><th scope="col"><LocaleText>Module result</LocaleText></th></tr></thead>
                   <tbody>{semester.modules.map((module) => (
                     <tr key={module.code}>

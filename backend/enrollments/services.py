@@ -4,11 +4,13 @@ from rest_framework.exceptions import ValidationError
 
 from academics.models import AcademicPeriod
 from accounts.models import User
+from analytics.models import PerformanceTarget
 from common.api import StateConflict
 from curriculum.models import Module, ModuleProgram, Program
 from results.services import assert_roster_mutable
+from teaching.cohorts import normalize_section
 from teaching.models import ModuleEnrollment
-from teaching.services import placement_offerings
+from teaching.services import assert_assignable, placement_offerings
 
 from .models import ProgramEnrollment, ProgressionDecision, SemesterEnrollment
 
@@ -30,6 +32,7 @@ def place_student(
     program_code: str,
     semester: int,
     roll_number: str,
+    section: str = "",
 ) -> SemesterEnrollment:
     academic_period = AcademicPeriod.objects.select_for_update().get(pk=academic_period.pk)
     student = User.objects.select_for_update().get(pk=student.pk)
@@ -39,7 +42,8 @@ def place_student(
         raise ValidationError({"semester": "Select a semester from 1 to 10."})
     validate_program_semester(program_code, semester)
 
-    offerings = placement_offerings(academic_period, semester)
+    section = normalize_section(section)
+    offerings = placement_offerings(academic_period, semester, program_code, section)
     for offering in offerings:
         assert_roster_mutable(offering)
     program, _ = Program.objects.get_or_create(code=program_code, defaults={"name": program_code})
@@ -51,6 +55,7 @@ def place_student(
         program_code=program_code,
         semester=semester,
         roll_number=roll_number,
+        section=section,
     )
     ModuleEnrollment.objects.bulk_create(
         [
@@ -66,9 +71,10 @@ def apply_progression(
     decision: ProgressionDecision,
     *,
     target_period: AcademicPeriod,
-    target_program_code: str | None,
     roll_number: str,
     actor: User,
+    target_program_code: str | None = None,
+    target_section: str = "",
 ) -> SemesterEnrollment:
     target_period = AcademicPeriod.objects.select_for_update().get(pk=target_period.pk)
     decision = (
@@ -89,7 +95,8 @@ def apply_progression(
             placement.program_code,
             placement.semester,
             placement.roll_number,
-        ) != (target_period.pk, selected_program, next_semester, roll_number):
+            placement.section,
+        ) != (target_period.pk, selected_program, next_semester, roll_number, target_section):
             raise StateConflict("This decision was already applied to a different placement.")
         return placement
     if not decision.eligible:
@@ -114,10 +121,52 @@ def apply_progression(
         academic_period=target_period,
         program_code=selected_program,
         semester=next_semester,
+        section=target_section,
         roll_number=roll_number,
     )
     decision.applied_enrollment = placement
     decision.applied_at = timezone.now()
     decision.applied_by = actor
     decision.save(update_fields=["applied_enrollment", "applied_at", "applied_by"])
+    return placement
+
+
+@transaction.atomic
+def correct_section(
+    placement: SemesterEnrollment, expected_section: str, section: str
+) -> SemesterEnrollment:
+    period = AcademicPeriod.objects.select_for_update().get(pk=placement.academic_period_id)
+    placement = SemesterEnrollment.objects.select_for_update().get(pk=placement.pk)
+    section = normalize_section(section)
+    if placement.section == section:
+        return placement
+    if placement.section != expected_section:
+        raise StateConflict("The section has changed. Reload the placement.")
+    previous = list(
+        ModuleEnrollment.objects.filter(semester_enrollment=placement).select_related(
+            "module_offering"
+        )
+    )
+    if PerformanceTarget.objects.filter(
+        student=placement.student, module_offering_id__in=[e.module_offering_id for e in previous]
+    ).exists():
+        raise StateConflict("Resolve the student's performance targets before moving sections.")
+    destinations = placement_offerings(
+        period, placement.semester, placement.program_code, section, placement.pk
+    )
+    placement.section = section
+    placement.save(update_fields=["section"])
+    by_module = {o.module_id: o for o in destinations}
+    for offering in destinations:
+        assert_assignable(offering)
+    for row in previous:
+        assert_assignable(row.module_offering)
+        if row.module_offering.module_id not in by_module:
+            raise StateConflict("Reconcile the existing roster before moving the student.")
+        row.module_offering = by_module[row.module_offering.module_id]
+        row.save(update_fields=["module_offering"])
+    for offering in destinations:
+        ModuleEnrollment.objects.get_or_create(
+            semester_enrollment=placement, module_offering=offering
+        )
     return placement

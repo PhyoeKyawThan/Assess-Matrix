@@ -70,7 +70,7 @@ export function StudentHistoryScreen() {
 function SemesterCard({ semester, palette, styles: s }: { semester: HistorySemester; palette: ReturnType<typeof useAppTheme>["palette"]; styles: ReturnType<typeof makeStyles> }) {
   return <View style={s.card}>
     <Text style={s.sectionTitle}>{semester.academic_year} · Term {semester.term}</Text>
-    <Text style={s.muted}>{semester.program} Semester {semester.semester} · Roll {semester.roll_number}</Text>
+    <Text style={s.muted}>{semester.program} {semester.section} Semester {semester.semester} · Roll {semester.roll_number}</Text>
     {!semester.modules.length ? <Text style={s.muted}>No module enrollments recorded.</Text> : semester.modules.map((module) => <View key={module.code} style={s.moduleCard}>
       <View style={s.moduleHeading}><Icon name="modules" color={palette.action} /><Text style={s.bodyStrong}>{module.code} · {module.title}</Text></View>
       {module.marks.map((mark, index) => <View key={`${mark.title}-${index}`} style={s.markRow}>

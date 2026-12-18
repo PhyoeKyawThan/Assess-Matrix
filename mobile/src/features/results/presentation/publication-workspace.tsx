@@ -31,7 +31,7 @@ export function PublicationWorkspace() {
       <Text accessibilityRole="header" style={heading}>Review publication</Text>
       <Text style={text}>{row.period_label} · {t("Semester")} {row.semester} · {row.program_code ?? t("All programs")}</Text>
       <Text style={label}>{t("Enrolled students")}: {row.student_count} · {t(row.status === "PUBLISHED" ? "Published" : "Draft")}</Text>
-      <Text style={heading}>Selected modules</Text>{row.modules.map((module) => <Text key={module.result_sheet_id} style={text}>{module.code} · {module.title} ({module.allocation})</Text>)}
+      <Text style={heading}>Selected modules</Text>{row.modules.map((module) => <Text key={module.code} style={text}>{module.code} · {module.title} ({module.allocation})</Text>)}
       {row.status === "DRAFT" ? <><Text style={label}>Publishing makes the selected official results visible to their students.</Text>{action("Confirm publication", () => void state.publish(), state.busy)}</> : <View style={{ gap: spacing.sm }}>{action("Download Excel", () => void state.exportReport("xlsx"), state.busy)}{action("Download PDF", () => void state.exportReport("pdf"), state.busy)}</View>}
       {action("Back", state.close, state.busy)}
     </View> : <>

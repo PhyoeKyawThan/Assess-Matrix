@@ -108,7 +108,7 @@ export function EnrollmentExcelImport({ onClose, onSaved }: {
       <LocaleText>Import placements from Excel</LocaleText>
     </Text>
     <Text style={{ color: palette.muted, lineHeight: 21 }}>
-      <LocaleText>Choose one academic period and an .xlsx or .xls workbook. The first worksheet must contain username, program_code, semester, and roll_number columns. Use text cells for usernames and roll numbers.</LocaleText>
+      <LocaleText>Choose one academic period and an .xlsx or .xls workbook. The first worksheet must contain username, program_code, semester, and roll_number columns. Use text cells for usernames and roll numbers.</LocaleText> <LocaleText>Add a section column for split classes.</LocaleText>
     </Text>
     {Platform.OS === "web" ? <>
       <div className="am-field">

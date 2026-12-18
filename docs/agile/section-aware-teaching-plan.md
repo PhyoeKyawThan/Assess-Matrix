@@ -1,8 +1,9 @@
 # Optional sections and lecturer assignments
 
-Proposed follow-up to [Academic setup from Excel](../academic-workbook.md).
-The current OpenAPI 0.39.0 workflow shares a semester roster. This plan
-describes the changes required before staff can import or assign sections.
+Local implementation on `feat/core-excel-global-entry` follows OpenAPI 0.40.0.
+See the [workbook guide](../academic-workbook.md) for the eight-tab template and
+[local implementation record](#local-implementation-record) for phase evidence.
+Private source reconciliation and Android device acceptance remain open.
 
 ## How it should work
 
@@ -14,7 +15,7 @@ Each offering belongs to one academic period, module, program and section.
 The module supplies the semester. A blank section means the program cohort
 is unsplit. It never grants access to students in named sections.
 One lecturer can hold many offerings. Each offering has one responsible
-lecturer under this proposal.
+lecturer.
 
 For example, one Term 1 module in semester 3 could have these offerings.
 
@@ -123,3 +124,30 @@ unsplit cohorts, including retries and overlapping publication attempts.
 
 Exit when the import, assignment, marking, review and export workflows have
 been checked end to end and remaining limitations are documented.
+
+## Local implementation record
+
+1. Contract defined in OpenAPI 0.40.0 and the API guide. Postman and the specification agree on 123 operations. Regenerated TypeScript. The starting suite passed 67 tests on SQLite. The examples and conservative defaults cover the supported single-lecturer workflow. Policy for co-teaching and combining incompatible plans remains open.
+2. Migration checked on SQLite and local MySQL 8.4.13. A populated upgrade preserves roster, assignment, offering and locked snapshot identities. Empty upper-year and mixed offerings become LEGACY. The reverse check refuses to collapse split data. Back up before upgrading and restore that backup if the old layout cannot represent the new data.
+3. Added independent target sections, manual and bulk placement, corrections, history and filters. Rebuilt the eight-tab template and updated both Excel formats. Local checks passed 41 academic, enrollment and curriculum tests and client type checking. Prior templates are accepted only where the assignment is unambiguous. The roster command checks 2CS and 3CS worksheet membership and accepts an explicit lecturer column for co-teaching review. Actual source workbooks remain unverified.
+4. Web and Android assignment forms, filters, cohort labels and row identities now use the full offering scope. Manual assignment changes use the same plan and result restrictions as the workbook. Nine focused backend tests, nine client tests and the TypeScript check passed.
+5. Confirmed lecturer authorization by offering before pagination, including same labels across programs and terms. Six focused tests passed, including multi-section requests, file and submission visibility, markbook rollback across two offerings of one lecturer, notifications and immediate loss of access on reassignment.
+6. Result tests passed four workflows, including end-to-end marking, submission, verification, locking and combined publication. CS A, CS B and unsplit CT contributed three rows to one module. Exact totals, student privacy, PDF and Excel, old report layouts, retries, incomplete coverage, conflicting categories and overlapping drafts were checked.
+7. Local verification completed on 18 December 2026. All 85 backend tests passed separately on SQLite and MySQL 8.4.13. All nine client tests passed. The extra progression regression verifies a CS student can move from A to B next term without resubmitting an unchanged program. Repeating the request preserves the new placement. An attempt to change the confirmed target is rejected.
+
+### Final local checks
+
+| Check | Evidence |
+| --- | --- |
+| API | OpenAPI 0.40.0 passed the specification validator. Postman matched 123 operations. Regenerating TypeScript reproduced the same files. |
+| Database | Django system checks and migration drift checks passed. Both test databases exercised the populated upgrade and guarded reverse migration. The 500-student workbook test retained bounded query counts. |
+| Backend | Ruff passed. Strict mypy passed across 108 files. Bandit reported 11 existing low-severity B101 findings for assertions in `config/test_environment.py`. No medium or high findings. |
+| Client | ESLint, TypeScript and Vitest passed. Expo exported the web app and Android JavaScript bundle. |
+| Browser | A disposable SQLite database and synthetic authenticated sessions exercised all four roles in Chromium at 1,390 and 390 pixels. The actual eight-tab template was filled, previewed and confirmed. A repeat preview showed no changes. Section filters, an assignment to CS A leaving CS B unchanged, lecturer choices, staff history and student progress passed at the tested widths. |
+| Publication | Five result tests passed. Added checks reject missing or repeated item evidence, inconsistent contributions and mismatched display totals. Verified historical records with no section fields. |
+
+Run `python scripts/check_contract.py` from the repository root. In the backend test environment run `python manage.py check`, `python manage.py makemigrations --check --dry-run`, `ruff check .`, `mypy .` and `python -m pytest -q`. To exercise MySQL, set `TEST_DATABASE=mysql` and point the `DB_*` settings at a disposable local MySQL instance with test database privileges. In `mobile` run `npm run generate:api`, `npm run typecheck`, `npm run lint`, `npm run test`, `npm run export:web` and `npx expo export --platform android`.
+
+### Remaining acceptance work
+
+Private roll calls and the timetable were unavailable, so no real annual workbook or live accounts were created. A physical Android device or emulator was unavailable. Co-teaching, incompatible assessment structures and any split of an existing shared class with dependent work require explicit reconciliation. See the [handover](../handover.md#optional-teaching-sections--local-handover--18-december-2026) for the recovery procedure.

@@ -8,6 +8,8 @@ from .models import ResultSheet
 class ResultSheetSummarySerializer(serializers.ModelSerializer[ResultSheet]):
     module_offering_id = serializers.UUIDField()
     offering_label = serializers.SerializerMethodField()
+    program_code = serializers.CharField(source="module_offering.program_code", read_only=True)
+    section = serializers.CharField(source="module_offering.section", read_only=True)
 
     class Meta:
         model = ResultSheet
@@ -15,6 +17,8 @@ class ResultSheetSummarySerializer(serializers.ModelSerializer[ResultSheet]):
             "id",
             "module_offering_id",
             "offering_label",
+            "program_code",
+            "section",
             "status",
             "revision",
             "return_reason",
@@ -35,6 +39,10 @@ class ResultSheetSerializer(ResultSheetSummarySerializer):
         if snapshot is None:
             return []
         return [
-            {key: value for key, value in record.items() if key != "evidence"}
+            {
+                key: value
+                for key, value in record.items()
+                if key not in {"evidence", "program_code", "section"}
+            }
             for record in snapshot.records
         ]

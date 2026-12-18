@@ -10,6 +10,7 @@ from accounts.models import User
 from assessments.serializers import EmptyActionSerializer, ReasonSerializer
 from marking.views import expected_revision
 from submissions.views import SubmissionScope
+from teaching.cohorts import filter_cohort
 from teaching.models import ModuleOffering
 
 from .models import ResultSheet
@@ -22,7 +23,9 @@ class ResultSheetScope(SubmissionScope[ResultSheet]):
     serializer_class: type[ResultSheetSummarySerializer] = ResultSheetSerializer
 
     def get_queryset(self) -> QuerySet[ResultSheet]:
-        rows = ResultSheet.objects.select_related("module_offering__module")
+        rows = ResultSheet.objects.select_related(
+            "module_offering__module", "module_offering__academic_period__academic_year"
+        )
         if self.actor.role == User.Role.LECTURER:
             return rows.filter(module_offering__teaching_assignment__lecturer=self.actor)
         return rows.exclude(status=ResultSheet.State.DRAFT)
@@ -64,7 +67,7 @@ class ResultSheetQueue(ResultSheetScope, generics.ListAPIView[ResultSheet]):
                 params["status"]
             )
             rows = rows.filter(status=status)
-        return rows.order_by(
+        return filter_cohort(rows, params, "module_offering__").order_by(
             "-module_offering__academic_period__starts_at",
             "module_offering__module__code",
             "pk",

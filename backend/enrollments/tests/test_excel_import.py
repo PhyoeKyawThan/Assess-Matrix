@@ -189,3 +189,28 @@ def test_import_rejects_duplicate_users_and_csv_extensions() -> None:
         format="multipart",
     )
     assert unsupported.status_code == 415
+
+
+def test_single_sheet_section_column_splits_rosters_and_filters_before_paging() -> None:
+    client = client_for(User.Role.STUDENT_AFFAIRS)
+    period = make_period()
+    Module.objects.create(code="CS-X", title="Module", semester=3)
+    for login in ("one", "two"):
+        User.objects.create_user(username=login, role=User.Role.STUDENT)
+    response = post_import(
+        client,
+        period,
+        workbook(
+            [["one", "CS", 3, "001", " a "], ["two", "CS", 3, "002", "B"]],
+            headers=["username", "program_code", "semester", "roll_number", "section"],
+        ),
+    )
+    assert response.status_code == 201
+    validate_response(response.json())
+    filtered = client.get("/api/v1/semester-enrollments/", {"section": "a", "page_size": 1}).json()
+    assert filtered["count"] == 1 and filtered["results"][0]["section"] == "A"
+    assert client.get("/api/v1/semester-enrollments/", {"section": ""}).json()["count"] == 0
+    assert [
+        p.moduleenrollment_set.get().module_offering.section
+        for p in SemesterEnrollment.objects.order_by("section")
+    ] == ["A", "B"]

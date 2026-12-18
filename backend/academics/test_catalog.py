@@ -1,5 +1,5 @@
 import json
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, cast
 
@@ -42,7 +42,7 @@ def validate_response(path: str, payload: Any, method: str = "get", status: str 
     ).validate(payload)
 
 
-def make_period(*, starts_at, ends_at, year_name: str) -> AcademicPeriod:
+def make_period(*, starts_at: datetime, ends_at: datetime, year_name: str) -> AcademicPeriod:
     local_start = starts_at.astimezone(timezone.get_current_timezone()).date()
     local_end = (
         (ends_at - timedelta(microseconds=1)).astimezone(timezone.get_current_timezone()).date()
@@ -83,7 +83,9 @@ def test_direct_module_contract_roles_and_semester_rules() -> None:
     assert admin.post("/api/v1/semester-modules/", payload, format="json").status_code == 404
 
 
-def test_module_added_during_current_period_updates_only_current_rosters(monkeypatch) -> None:
+def test_module_added_during_current_period_updates_only_current_rosters(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     admin = client_for(User.Role.ADMIN)
     affairs = client_for(User.Role.STUDENT_AFFAIRS)
     now = timezone.now()

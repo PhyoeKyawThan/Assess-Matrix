@@ -15,6 +15,7 @@ from rest_framework.response import Response
 from academics.models import AcademicPeriod
 from accounts.models import User
 from common.api import CatalogPagination, RoleScope, StateConflict, save_catalog
+from teaching.cohorts import filter_cohort
 
 from .excel_import import MAX_IMPORT_BYTES, read_placement_rows
 from .history import StaffSemesterHistorySerializer, history_placements
@@ -24,11 +25,12 @@ from .serializers import (
     EnrollmentDirectorySerializer,
     ProgressionApplySerializer,
     ProgressionDecisionSerializer,
+    SectionCorrection,
     SemesterEnrollmentSerializer,
     StudentOptionSearch,
     StudentOptionSerializer,
 )
-from .services import apply_progression, place_student
+from .services import apply_progression, correct_section, place_student
 
 
 class WorkbookTooLarge(APIException):
@@ -93,8 +95,7 @@ class EnrollmentList(
         query = EnrollmentDirectoryFilters(data=self.request.query_params)
         query.is_valid(raise_exception=True)
         filters = query.validated_data
-        if filters.get("program_code"):
-            rows = rows.filter(program_code=filters["program_code"])
+        rows = filter_cohort(rows, self.request.query_params)
         if filters.get("semester"):
             rows = rows.filter(semester=filters["semester"])
         return search_placements(rows, filters.get("search", ""))
@@ -147,6 +148,12 @@ class EnrollmentDetail(
     queryset = SemesterEnrollment.objects.all()
     read_roles = (User.Role.ADMIN, User.Role.STUDENT_AFFAIRS)
     write_roles = read_roles
+
+    def patch(self, request: Request, pk: str) -> Response:
+        data = SectionCorrection(data=request.data)
+        data.is_valid(raise_exception=True)
+        placement = correct_section(self.get_object(), **data.validated_data)
+        return Response(SemesterEnrollmentSerializer(placement).data)
 
 
 class BulkEnrollment(StudentAffairsScope[SemesterEnrollment]):
@@ -232,6 +239,7 @@ class ExcelEnrollmentImport(StudentAffairsScope[SemesterEnrollment]):
                     "program_code": row["program_code"],
                     "semester": row["semester"],
                     "roll_number": row["roll_number"],
+                    "section": row["section"],
                 }
                 for row in rows
             ]

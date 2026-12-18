@@ -11,7 +11,7 @@ export function usePublication() {
   const { periods, error: termsError } = useAcademicTerms();
   const [period, setPeriod] = useState("");
   const [semester, setSemester] = useState(1);
-  const [program, setProgram] = useState<AnnouncementsInput["program_code"]>();;
+  const [program, setProgram] = useState<AnnouncementsInput["program_code"]>();
   const [sheets, setSheets] = useState<ResultSheetSummary[]>();
   const [selected, setSelected] = useState<string[]>([]);
   const [active, setActive] = useState<AnnouncementsRecord>();
@@ -43,11 +43,11 @@ export function usePublication() {
     try { await action(); } catch (caught) { setError(problem(caught)); } finally { setBusy(false); }
   }
   return {
-    periods, termsError, period, semester, program, sheets, selected, active, data, page, error, sheetError, busy,
+    periods, termsError, period, semester, program, sheets: sheets?.filter(row=> !program || row.program_code===program || row.program_code==="LEGACY"), selected, active, data, page, error, sheetError, busy,
     programOptions: semester <= 2 ? ["CST"] as const : ["CS", "CT"] as const,
     choosePeriod(value: string) { if (value !== period) { resetSheets(); setPeriod(value); } },
     chooseSemester(value: number) { if (value !== semester) { resetSheets(); setSemester(value); setProgram(undefined); } },
-    chooseProgram(value: AnnouncementsInput["program_code"] | undefined) { setProgram(value); },
+    chooseProgram(value: AnnouncementsInput["program_code"] | undefined) { if (program!==value) setSelected([]); setProgram(value); },
     toggle(id: string) { setSelected((ids) => ids.includes(id) ? ids.filter((entry) => entry !== id) : ids.length < 100 ? [...ids, id] : ids); },
     retrySheets() { resetSheets(); setSheetRevision((n) => n + 1); },
     review(row: AnnouncementsRecord) { setError(""); setActive(row); },

@@ -48,7 +48,7 @@ export const catalog: Record<CatalogResource, Resource> = {
   },
   users: { label: "Users", display: ["username", "role"], fields: [] },
   "semester-enrollments": {
-    label: "Semester enrollments", display: ["program_code", "semester", "roll_number"],
+    label: "Semester enrollments", display: ["username", "student_name", "academic_year", "term", "program_code", "section", "semester", "roll_number"],
     fields: [
       { key: "student_id", label: "Student account UUID" },
       { key: "academic_period_id", label: "Period", related: "academic-periods" },
@@ -56,6 +56,7 @@ export const catalog: Record<CatalogResource, Resource> = {
       { key: "semester", label: "Available semester", kind: "integer",
         choices: [] },
       { key: "roll_number", label: "Roll number" },
+      { key: "section", label: "Section (optional)", optional: true, edit: true },
     ],
   },
   "progression-decisions": {
@@ -71,7 +72,8 @@ export const catalog: Record<CatalogResource, Resource> = {
     fields: [
       { key: "academic_period_id", label: "Academic period", related: "academic-periods" },
       { key: "module_id", label: "Module", related: "modules" },
-
+      { key: "program_code", label: "Program", choices: ["CST", "CS", "CT"] },
+      { key: "section", label: "Section (optional)", optional: true },
     ],
   },
   "teaching-assignments": {
@@ -82,7 +84,7 @@ export const catalog: Record<CatalogResource, Resource> = {
     ],
   },
   "module-enrollments": {
-    label: "Module rosters", display: ["roll_number", "student_name"], fields: [],
+    label: "Module rosters", display: ["program_code", "section", "roll_number", "student_name"], fields: [],
   },
   "assessment-plans": {
     label: "Plans", display: ["module_offering_id", "revision", "allocated_mark", "state"],

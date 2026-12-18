@@ -28,6 +28,7 @@ class SemesterEnrollment(models.Model):
     program_code = models.CharField(max_length=3, choices=ModuleProgram.choices)
     semester = models.PositiveSmallIntegerField(default=1)
     roll_number = models.CharField(max_length=32)
+    section = models.CharField(max_length=12, blank=True, default="")
 
     class Meta:
         constraints = [

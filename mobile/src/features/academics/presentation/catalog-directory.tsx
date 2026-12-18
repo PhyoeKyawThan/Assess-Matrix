@@ -9,6 +9,7 @@ import type { CatalogRow } from "../data/catalog-api";
 import { catalog, type CatalogResource } from "../domain/catalog";
 
 const names: Record<string, string> = {
+  username: "Username", academic_year: "Academic year", section: "Section",
   name: "Name", code: "Code", title: "Name", version: "Version", term: "Term",
   starts_on: "Start date", ends_on: "End date", starts_at: "Starts", ends_at: "Ends",
   program_code: "Program", semester: "Semester", program_name: "Program", state: "Status",
@@ -23,6 +24,7 @@ function columnName(resource: CatalogResource, key: string, t: (key: string, par
 
 function value(row: CatalogRow, key: string, t: (key: string, params?: Record<string, string | number>) => string) {
   const raw = row[key];
+  if (key === "section" && raw === "") return t("Unsplit");
   if (key === "term") return t("Term {number}", { number: String(raw) });
   if (raw === null || raw === undefined || raw === "") return "—";
   if (typeof raw === "boolean") return raw ? "Yes" : "No";

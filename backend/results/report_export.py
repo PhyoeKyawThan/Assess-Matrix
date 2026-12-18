@@ -15,11 +15,15 @@ class Table:
     name: str
     headers: list[str]
     rows: list[list[str | int]]
+    identity_columns: int = 4
 
 
 def tables(announcement: Announcement) -> list[Table]:
     modules = announcement.report["modules"]
     identity = ["Sr.", "Roll No.", "Program", "Name"]
+    show_section = announcement.report.get("version", 1) >= 2
+    if show_section:
+        identity.append("Section")
     lookup = [{row["placement_id"]: row for row in module["records"]} for module in modules]
     cohort = modules[0]["records"]
     summary = Table(
@@ -33,6 +37,7 @@ def tables(announcement: Announcement) -> list[Table]:
                 row["roll_number"],
                 row["program_code"],
                 row["student_name"],
+                *([row["section"]] if show_section else []),
                 *[mapping[row["placement_id"]]["total"] for mapping in lookup],
             ]
             for index, row in enumerate(cohort, 1)
@@ -60,6 +65,7 @@ def tables(announcement: Announcement) -> list[Table]:
                         row["roll_number"],
                         row["program_code"],
                         row["student_name"],
+                        *([row["section"]] if show_section else []),
                         *row["category_marks"],
                         row["total"],
                         row["exact_total"],
@@ -68,6 +74,8 @@ def tables(announcement: Announcement) -> list[Table]:
                 ],
             )
         )
+    for table in [summary, *detail]:
+        table.identity_columns = len(identity)
     return [summary, *detail]
 
 
@@ -131,7 +139,9 @@ def excel_report(announcement: Announcement) -> bytes:
                     # Preserve exact decimal strings and treat names as literal text.
                     sheet.write_string(number, col, str(value), cell)
                 sheet.set_row(number, 34)
-            sheet.freeze_panes(4, 4)
+            if table.identity_columns == 5:
+                sheet.set_column(4, 4, 12)
+            sheet.freeze_panes(4, table.identity_columns)
             sheet.autofilter(3, 0, 3 + len(table.rows), last)
             sheet.set_landscape()
             sheet.set_paper(9)
@@ -148,8 +158,13 @@ def pdf_report(announcement: Announcement) -> bytes:
     sections = []
     for table in tables(announcement):
         # Repeat identity columns when a report has more columns than one printed page can hold.
-        for start in range(4, len(table.headers), 5):
-            indexes = [0, 1, 2, 3, *range(start, min(start + 5, len(table.headers)))]
+        identity_count = table.identity_columns
+        chunk = 9 - identity_count
+        for start in range(identity_count, len(table.headers), chunk):
+            indexes = [
+                *range(identity_count),
+                *range(start, min(start + chunk, len(table.headers))),
+            ]
             headers = "".join(f"<th>{escape(table.headers[index])}</th>" for index in indexes)
             rows = "".join(
                 "<tr>"

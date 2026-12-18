@@ -66,7 +66,7 @@ export function PrepareNextTerm() {
       const response = await authenticatedFetch("/term-preparation/", { method: "POST", body: JSON.stringify({
         ...terms,
         choices: current.map((choice) => ({ source_enrollment_id: choice.source_enrollment_id,
-          outcome: choice.outcome, ...(choice.target_program_code ? { target_program_code: choice.target_program_code } : {}) })),
+          outcome: choice.outcome, ...(choice.outcome === "PROMOTE" ? {target_section:choice.target_section?.trim() ?? ""} : {}), ...(choice.target_program_code ? { target_program_code: choice.target_program_code } : {}) })),
       } satisfies TermPreparationInput) });
       const receipt = await readJson<TermPreparationReceipt>(response);
       const placed = receipt.results.filter((row) => row.enrollment_id).length;
@@ -111,7 +111,7 @@ export function PrepareNextTerm() {
         <thead><tr><th scope="col"><LocaleText>Student</LocaleText></th><th scope="col"><LocaleText>Decision</LocaleText></th><th scope="col"><LocaleText>Target program</LocaleText></th></tr></thead><tbody>{data.results.map((row) => {
         const choice = choices[row.source_enrollment_id];
         return <tr key={row.source_enrollment_id}>
-          <th scope="row">{row.student_name || row.username}<div className="am-meta">{row.username} · {row.program} · Semester {row.semester} · Roll {row.roll_number}</div></th>
+          <th scope="row">{row.student_name || row.username}<div className="am-meta">{row.username} · {row.program} {row.section} · Semester {row.semester} · Roll {row.roll_number}</div></th>
           <td>{row.target_enrollment_id ? <span className="am-badge am-good"><LocaleText>Enrolled</LocaleText></span> : <>
             <label><input type="checkbox" checked={choice?.outcome === "PROMOTE"} disabled={!row.target_program_options.length}
               onChange={(event) => setChoice(row, event.target.checked ? "PROMOTE" : "PENDING")} /> <LocaleText>Promote</LocaleText></label>
@@ -121,7 +121,10 @@ export function PrepareNextTerm() {
           <td>{row.target_enrollment_id ? "—" : row.target_program_options.length > 1 && choice?.outcome === "PROMOTE" ? <label className="am-field"><LocaleText>Program</LocaleText>
               <select value={choice.target_program_code ?? ""} onChange={(event) => setEdits((old) => ({ ...old, [row.source_enrollment_id]: { ...choice, target_program_code: event.target.value as "CS" | "CT" } }))}>
                 <option value="">Select program</option>{row.target_program_options.map((program) => <option key={program} value={program}>{program}</option>)}
-              </select></label> : choice?.outcome === "PROMOTE" ? row.target_program_options[0] : "—"}</td>
+              </select></label> : choice?.outcome === "PROMOTE" ? row.target_program_options[0] : "—"}
+            {!row.target_enrollment_id && choice?.outcome === "PROMOTE" && <label className="am-field"><LocaleText>Target section (optional)</LocaleText>
+              <LocalizedInput maxLength={12} value={choice.target_section ?? ""} onChange={(event)=>{ const value=event.target.value; setEdits((old)=>({...old,[row.source_enrollment_id]: {...choice,target_section:value}})); }} />
+            </label>}</td>
         </tr>;
       })}</tbody></table></div>
         <Pager page={page} previous={data.previous} next={data.next} onChange={(next) => { setPage(next); setData(undefined); }} />

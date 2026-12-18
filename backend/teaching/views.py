@@ -6,6 +6,7 @@ from rest_framework import generics, serializers
 from accounts.models import User
 from common.api import CatalogPagination, RoleScope, save_catalog
 
+from .cohorts import filter_cohort
 from .models import ModuleEnrollment, ModuleOffering, TeachingAssignment
 from .serializers import (
     ModuleEnrollmentSerializer,
@@ -31,14 +32,16 @@ class OfferingScope(TeachingScope[ModuleOffering]):
     serializer_class = ModuleOfferingSerializer
 
     def get_queryset(self) -> QuerySet[ModuleOffering]:
-        rows = ModuleOffering.objects.select_related("module").order_by(
+        rows = ModuleOffering.objects.select_related(
+            "module", "academic_period__academic_year"
+        ).order_by(
             "-academic_period__starts_at",
             "module__code",
             "pk",
         )
         if isinstance(self.request.user, User) and self.request.user.role == User.Role.LECTURER:
             rows = rows.filter(teaching_assignment__lecturer=self.request.user)
-        return rows
+        return filter_cohort(rows, self.request.query_params)
 
 
 class AssignmentScope(TeachingScope[TeachingAssignment]):
@@ -60,7 +63,12 @@ class RosterScope(TeachingScope[ModuleEnrollment]):
         )
         if isinstance(self.request.user, User) and self.request.user.role == User.Role.LECTURER:
             rows = rows.filter(module_offering__teaching_assignment__lecturer=self.request.user)
-        return rows
+        if "module_offering_id" in self.request.query_params:
+            oid = serializers.UUIDField().run_validation(
+                self.request.query_params["module_offering_id"]
+            )
+            rows = rows.filter(module_offering_id=oid)
+        return filter_cohort(rows, self.request.query_params, "semester_enrollment__")
 
 
 class OfferingList(OfferingScope, generics.ListCreateAPIView[ModuleOffering]):

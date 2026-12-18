@@ -28,8 +28,8 @@ def sample() -> dict[str, list[list[Any]]]:
         "Modules": [["CS-1", "First module", 1], ["CS-2", "Second module", 2]],
         "T1 Enrollments": [["S001", "CST", 1, "001"]],
         "T2 Enrollments": [["S001", "CST", 2, "014"]],
-        "T1 Assignments": [["CS-1", "L001"]],
-        "T2 Assignments": [["CS-2", "L001"]],
+        "T1 Assignments": [["CS-1", "L001", "CST", ""]],
+        "T2 Assignments": [["CS-2", "L001", "CST", ""]],
     }
 
 
@@ -72,7 +72,7 @@ def test_global_login_cohort_and_assignment_uniqueness() -> None:
     data = sample()
     data["Lecturers"].append(["s001", "Duplicate", ""])
     data["T1 Enrollments"].extend([["S002", "CST", 1, "001"], ["S001", "CS", 2, "003"]])
-    data["T1 Assignments"].append(["CS-1", "L002"])
+    data["T1 Assignments"].append(["CS-1", "L002", "CST", ""])
     data[CALENDAR][0][5] = "2027-03-31"
     issues = read_workbook(fixture_file(data), 1).issues
     assert {(issue["row"], issue["field"]) for issue in issues} == {

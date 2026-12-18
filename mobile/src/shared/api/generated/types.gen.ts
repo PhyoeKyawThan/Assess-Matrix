@@ -223,6 +223,14 @@ export type TeachingAssignmentsPage = {
 export type ModuleOfferingsInput = {
     academic_period_id: string;
     module_id: string;
+    /**
+     * Trim outer whitespace and uppercase ASCII letters. Use 1–12 letters, digits, underscores or hyphens, starting with a letter or digit. Empty means unsplit.
+     */
+    section?: string;
+    /**
+     * Required from semester 3. Defaults to CST for semesters 1 and 2.
+     */
+    program_code?: 'CST' | 'CS' | 'CT';
 };
 
 export type ModuleOfferingsRecord = {
@@ -231,6 +239,14 @@ export type ModuleOfferingsRecord = {
     module_id: string;
     label: string;
     module_code: string;
+    /**
+     * LEGACY is a preserved shared or unclassified offering, never a new destination.
+     */
+    program_code: 'CST' | 'CS' | 'CT' | 'LEGACY';
+    /**
+     * Canonical section. Empty string denotes unsplit. A filter with no section parameter includes all sections.
+     */
+    section: string;
 };
 
 export type ModuleOfferingsPage = {
@@ -246,6 +262,10 @@ export type SemesterEnrollmentsInput = {
     program_code: 'CS' | 'CT' | 'CST';
     semester: number;
     roll_number: string;
+    /**
+     * Trim outer whitespace and uppercase ASCII letters. Use 1–12 letters, digits, underscores or hyphens, starting with a letter or digit. Empty means unsplit.
+     */
+    section?: string;
 };
 
 export type SemesterEnrollmentsRecord = {
@@ -258,6 +278,10 @@ export type SemesterEnrollmentsRecord = {
     program_code: 'CS' | 'CT' | 'CST';
     semester: number;
     roll_number: string;
+    /**
+     * Canonical section. Empty string denotes unsplit. A filter with no section parameter includes all sections.
+     */
+    section: string;
 };
 
 export type SemesterEnrollmentsPage = {
@@ -299,6 +323,11 @@ export type ModuleEnrollmentsRecord = {
     semester_enrollment_id: string;
     student_name: string;
     roll_number: string;
+    program_code: 'CST' | 'CS' | 'CT';
+    /**
+     * Canonical section. Empty string denotes unsplit. A filter with no section parameter includes all sections.
+     */
+    section: string;
 };
 
 export type ModuleEnrollmentsPage = {
@@ -574,6 +603,14 @@ export type ResultSheet = {
     revision: number;
     offering_label: string;
     return_reason: string;
+    /**
+     * LEGACY is a preserved shared or unclassified offering, never a new destination.
+     */
+    program_code: 'CST' | 'CS' | 'CT' | 'LEGACY';
+    /**
+     * Canonical section. Empty string denotes unsplit. A filter with no section parameter includes all sections.
+     */
+    section: string;
 };
 
 export type InsightInput = {
@@ -720,6 +757,10 @@ export type ProgressionApply = {
      * Required when the source placement is CST semester 2; otherwise it matches the existing program.
      */
     target_program_code?: 'CS' | 'CT' | 'CST';
+    /**
+     * Trim outer whitespace and uppercase ASCII letters. Use 1–12 letters, digits, underscores or hyphens, starting with a letter or digit. Empty means unsplit.
+     */
+    target_section?: string;
 };
 
 export type TransitionReceipt = {
@@ -734,6 +775,11 @@ export type HistoryEntry = {
     progress: Progress;
     offering_label: string;
     period_label: string;
+    program_code: 'CST' | 'CS' | 'CT';
+    /**
+     * Canonical section. Empty string denotes unsplit. A filter with no section parameter includes all sections.
+     */
+    section: string;
 };
 
 export type OfficialResult = {
@@ -748,6 +794,10 @@ export type OfficialResult = {
     allocation: string;
     exact_total: string;
     published_at: string;
+    /**
+     * Canonical section. Empty string denotes unsplit. A filter with no section parameter includes all sections.
+     */
+    section: string;
 };
 
 export type ClassAnalytics = {
@@ -840,6 +890,14 @@ export type ResultSheetSummary = {
     revision: number;
     offering_label: string;
     return_reason: string;
+    /**
+     * LEGACY is a preserved shared or unclassified offering, never a new destination.
+     */
+    program_code: 'CST' | 'CS' | 'CT' | 'LEGACY';
+    /**
+     * Canonical section. Empty string denotes unsplit. A filter with no section parameter includes all sections.
+     */
+    section: string;
 };
 
 export type ResultSheetPage = {
@@ -926,6 +984,10 @@ export type HistorySemester = {
     semester: number;
     roll_number: string;
     modules: Array<HistoryModule>;
+    /**
+     * Canonical section. Empty string denotes unsplit. A filter with no section parameter includes all sections.
+     */
+    section: string;
 };
 
 export type StudentHistoryPage = {
@@ -948,6 +1010,10 @@ export type TermPreparationRow = {
     target_program_options: Array<'CS' | 'CT' | 'CST'>;
     saved_outcome: 'PROMOTE' | 'REPEAT' | 'PENDING';
     target_enrollment_id: string | null;
+    /**
+     * Canonical section. Empty string denotes unsplit. A filter with no section parameter includes all sections.
+     */
+    section: string;
 };
 
 export type TermPreparationPage = {
@@ -961,6 +1027,10 @@ export type TermPreparationChoice = {
     source_enrollment_id: string;
     outcome: 'PROMOTE' | 'PENDING';
     target_program_code?: 'CS' | 'CT';
+    /**
+     * Trim outer whitespace and uppercase ASCII letters. Use 1–12 letters, digits, underscores or hyphens, starting with a letter or digit. Empty means unsplit.
+     */
+    target_section?: string;
 };
 
 export type TermPreparationInput = {
@@ -993,6 +1063,10 @@ export type EnrollmentDirectoryRow = {
      */
     program_code: string;
     semester: number;
+    /**
+     * Canonical section. Empty string denotes unsplit. A filter with no section parameter includes all sections.
+     */
+    section: string;
 };
 
 export type EnrollmentDirectoryPage = {
@@ -1017,6 +1091,14 @@ export type ModuleAssignmentModule = {
     lecturer_label: string | null;
     semester: number;
     module_offering_id: string | null;
+    /**
+     * LEGACY is a preserved shared or unclassified offering, never a new destination.
+     */
+    program_code: 'CST' | 'CS' | 'CT' | 'LEGACY';
+    /**
+     * Canonical section. Empty string denotes unsplit. A filter with no section parameter includes all sections.
+     */
+    section: string;
 };
 
 export type ModuleAssignmentPage = {
@@ -1029,6 +1111,14 @@ export type ModuleAssignmentPage = {
 export type ModuleAssignmentInput = {
     module_id: string;
     lecturer_id: string;
+    /**
+     * Trim outer whitespace and uppercase ASCII letters. Use 1–12 letters, digits, underscores or hyphens, starting with a letter or digit. Empty means unsplit.
+     */
+    section?: string;
+    /**
+     * Required from semester 3. Defaults to CST for semesters 1 and 2.
+     */
+    program_code?: 'CST' | 'CS' | 'CT';
 };
 
 export type ModuleAssignmentReceipt = {
@@ -1038,6 +1128,11 @@ export type ModuleAssignmentReceipt = {
     module_offering_id: string;
     assignment_id: string;
     created: boolean;
+    program_code: 'CST' | 'CS' | 'CT';
+    /**
+     * Canonical section. Empty string denotes unsplit. A filter with no section parameter includes all sections.
+     */
+    section: string;
 };
 
 export type PeriodAnalyticsModule = {
@@ -1046,6 +1141,14 @@ export type PeriodAnalyticsModule = {
     semester: number;
     lecturer_assigned: boolean;
     result_status: 'DRAFT' | 'SUBMITTED' | 'RETURNED' | 'VERIFIED' | 'LOCKED' | null;
+    /**
+     * LEGACY is a preserved shared or unclassified offering, never a new destination.
+     */
+    program_code: 'CST' | 'CS' | 'CT' | 'LEGACY';
+    /**
+     * Canonical section. Empty string denotes unsplit. A filter with no section parameter includes all sections.
+     */
+    section: string;
 };
 
 export type PeriodAnalyticsPage = {
@@ -1062,10 +1165,10 @@ export type PeriodAnalyticsPage = {
 };
 
 export type AnnouncementModule = {
-    result_sheet_id: string;
     code: string;
     title: string;
     allocation: string;
+    result_sheet_ids: Array<string>;
 };
 
 export type OfficialResultPage = {
@@ -1073,6 +1176,17 @@ export type OfficialResultPage = {
     next: string | null;
     previous: string | null;
     results: Array<OfficialResult>;
+};
+
+export type SectionCorrection = {
+    /**
+     * Trim outer whitespace and uppercase ASCII letters. Use 1–12 letters, digits, underscores or hyphens, starting with a letter or digit. Empty means unsplit.
+     */
+    expected_section: string;
+    /**
+     * Trim outer whitespace and uppercase ASCII letters. Use 1–12 letters, digits, underscores or hyphens, starting with a letter or digit. Empty means unsplit.
+     */
+    section: string;
 };
 
 export type LoginWritable = {
@@ -2581,7 +2695,7 @@ export type PostTeachingAssignmentsErrors = {
      */
     404: Error;
     /**
-     * Error
+     * Duplicate offering, shared legacy data, conflicting cohort or assignment protected by plan or results.
      */
     409: Error;
     /**
@@ -2683,7 +2797,7 @@ export type PatchTeachingAssignmentsByIdErrors = {
      */
     404: Error;
     /**
-     * Error
+     * Duplicate offering, shared legacy data, conflicting cohort or assignment protected by plan or results.
      */
     409: Error;
     /**
@@ -2713,6 +2827,11 @@ export type GetModuleOfferingsData = {
     query?: {
         page?: number;
         page_size?: number;
+        program_code?: 'CST' | 'CS' | 'CT';
+        /**
+         * Trim outer whitespace and uppercase ASCII letters. Use 1–12 letters, digits, underscores or hyphens, starting with a letter or digit. Empty means unsplit.
+         */
+        section?: string;
     };
     url: '/module-offerings/';
 };
@@ -2784,7 +2903,7 @@ export type PostModuleOfferingsErrors = {
      */
     404: Error;
     /**
-     * Error
+     * Duplicate offering, shared legacy data, conflicting cohort or assignment protected by plan or results.
      */
     409: Error;
     /**
@@ -2879,6 +2998,10 @@ export type GetSemesterEnrollmentsData = {
          * Filter by semester number.
          */
         semester?: number;
+        /**
+         * Trim outer whitespace and uppercase ASCII letters. Use 1–12 letters, digits, underscores or hyphens, starting with a letter or digit. Empty means unsplit.
+         */
+        section?: string;
     };
     url: '/semester-enrollments/';
 };
@@ -3024,6 +3147,57 @@ export type GetSemesterEnrollmentsByIdResponses = {
 };
 
 export type GetSemesterEnrollmentsByIdResponse = GetSemesterEnrollmentsByIdResponses[keyof GetSemesterEnrollmentsByIdResponses];
+
+export type CorrectEnrollmentSectionData = {
+    body: SectionCorrection;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/semester-enrollments/{id}/';
+};
+
+export type CorrectEnrollmentSectionErrors = {
+    /**
+     * Error
+     */
+    400: Error;
+    /**
+     * Error
+     */
+    401: Error;
+    /**
+     * Error
+     */
+    403: Error;
+    /**
+     * Error
+     */
+    404: Error;
+    /**
+     * Error
+     */
+    409: Error;
+    /**
+     * Error
+     */
+    429: Error;
+    /**
+     * Error
+     */
+    503: Error;
+};
+
+export type CorrectEnrollmentSectionError = CorrectEnrollmentSectionErrors[keyof CorrectEnrollmentSectionErrors];
+
+export type CorrectEnrollmentSectionResponses = {
+    /**
+     * Success
+     */
+    200: SemesterEnrollmentsRecord;
+};
+
+export type CorrectEnrollmentSectionResponse = CorrectEnrollmentSectionResponses[keyof CorrectEnrollmentSectionResponses];
 
 export type GetProgressionDecisionsData = {
     body?: never;
@@ -3183,6 +3357,12 @@ export type GetModuleEnrollmentsData = {
     query?: {
         page?: number;
         page_size?: number;
+        program_code?: 'CST' | 'CS' | 'CT';
+        /**
+         * Trim outer whitespace and uppercase ASCII letters. Use 1–12 letters, digits, underscores or hyphens, starting with a letter or digit. Empty means unsplit.
+         */
+        section?: string;
+        module_offering_id?: string;
     };
     url: '/module-enrollments/';
 };
@@ -7030,6 +7210,11 @@ export type GetResultSheetsData = {
         academic_period_id?: string;
         semester?: number;
         status?: 'DRAFT' | 'SUBMITTED' | 'RETURNED' | 'VERIFIED' | 'LOCKED';
+        program_code?: 'CST' | 'CS' | 'CT';
+        /**
+         * Trim outer whitespace and uppercase ASCII letters. Use 1–12 letters, digits, underscores or hyphens, starting with a letter or digit. Empty means unsplit.
+         */
+        section?: string;
     };
     url: '/result-sheets/';
 };
@@ -7240,6 +7425,11 @@ export type GetTermPreparationData = {
          * Filter by saved staff decision or target-term enrollment.
          */
         status?: 'UNREVIEWED' | 'PROMOTE' | 'PENDING' | 'ENROLLED';
+        program_code?: 'CST' | 'CS' | 'CT';
+        /**
+         * Trim outer whitespace and uppercase ASCII letters. Use 1–12 letters, digits, underscores or hyphens, starting with a letter or digit. Empty means unsplit.
+         */
+        section?: string;
     };
     url: '/term-preparation/';
 };
@@ -7348,6 +7538,11 @@ export type GetPeriodModuleAssignmentsData = {
          * Filter by semester.
          */
         semester?: number;
+        program_code?: 'CST' | 'CS' | 'CT';
+        /**
+         * Trim outer whitespace and uppercase ASCII letters. Use 1–12 letters, digits, underscores or hyphens, starting with a letter or digit. Empty means unsplit.
+         */
+        section?: string;
     };
     url: '/academic-periods/{id}/module-assignments/';
 };
@@ -7421,7 +7616,7 @@ export type PostPeriodModuleAssignmentErrors = {
      */
     404: Error;
     /**
-     * Error
+     * Duplicate offering, shared legacy data, conflicting cohort or assignment protected by plan or results.
      */
     409: Error;
     /**
@@ -7454,6 +7649,11 @@ export type GetAnalyticsAcademicPeriodsByIdData = {
         page?: number;
         page_size?: number;
         search?: string;
+        program_code?: 'CST' | 'CS' | 'CT';
+        /**
+         * Trim outer whitespace and uppercase ASCII letters. Use 1–12 letters, digits, underscores or hyphens, starting with a letter or digit. Empty means unsplit.
+         */
+        section?: string;
     };
     url: '/analytics/academic-periods/{id}/';
 };

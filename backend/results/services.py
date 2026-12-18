@@ -88,6 +88,8 @@ def build_evidence(offering: ModuleOffering) -> tuple[AssessmentPlan, list[dict[
             {
                 "module_enrollment_id": str(entry.pk),
                 "roll_number": entry.semester_enrollment.roll_number,
+                "section": entry.semester_enrollment.section,
+                "program_code": entry.semester_enrollment.program_code,
                 "student_name": student.get_full_name() or student.username,
                 "allocation": format(plan.allocated_mark, "f"),
                 "total": display_total,

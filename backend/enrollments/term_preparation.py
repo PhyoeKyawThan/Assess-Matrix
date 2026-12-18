@@ -13,6 +13,7 @@ from academics.models import AcademicPeriod
 from accounts.models import User
 from common.api import StateConflict, StrictRequestSerializer
 from curriculum.models import Module, ModuleProgram
+from teaching.cohorts import SectionField, filter_cohort
 
 from .models import SemesterEnrollment, TermPlacementReview
 from .services import place_student
@@ -43,14 +44,19 @@ class TermPeriods(StrictRequestSerializer):
 
 class TermChoice(StrictRequestSerializer):
     source_enrollment_id = serializers.UUIDField()
+    target_section = SectionField(required=False)
     outcome = serializers.ChoiceField(choices=[Outcome.PROMOTE, Outcome.PENDING])
     target_program_code = serializers.ChoiceField(
         choices=[ModuleProgram.CS, ModuleProgram.CT], required=False
     )
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
-        if attrs["outcome"] == Outcome.PENDING and "target_program_code" in attrs:
-            raise serializers.ValidationError("Pending reviews do not include a target program.")
+        if attrs["outcome"] == Outcome.PENDING and (
+            "target_program_code" in attrs or "target_section" in attrs
+        ):
+            raise serializers.ValidationError(
+                "Pending reviews do not include a target program or section."
+            )
         return attrs
 
 
@@ -112,11 +118,7 @@ def target_program_options(row: SemesterEnrollment) -> list[str]:
         candidates = [ModuleProgram.CST]
     else:
         candidates = [current_program]
-    return [
-        code
-        for code in candidates
-        if Module.objects.filter(semester=target_semester).exists()
-    ]
+    return [code for code in candidates if Module.objects.filter(semester=target_semester).exists()]
 
 
 def preview_row(
@@ -131,6 +133,7 @@ def preview_row(
         "program": row.program_code,
         "semester": row.semester,
         "roll_number": row.roll_number,
+        "section": row.section,
         "target_program_options": target_program_options(row),
         "saved_outcome": review.outcome if review else None,
         "target_enrollment_id": str(enrollment) if enrollment else None,
@@ -146,6 +149,7 @@ def confirm_choice(
     outcome = choice["outcome"]
     current_program = row.program_code
     next_semester = row.semester + 1
+    section = choice.get("target_section", "")
     selected_program = choice.get("target_program_code", current_program)
     options = target_program_options(row)
     if outcome == Outcome.PROMOTE and (next_semester > 10 or selected_program not in options):
@@ -169,6 +173,7 @@ def confirm_choice(
             or outcome != Outcome.PROMOTE
             or prior.semester != next_semester
             or prior.program_code != selected_program
+            or prior.section != section
         ):
             raise StateConflict("This student already has a confirmed placement.")
         return review
@@ -179,6 +184,7 @@ def confirm_choice(
         if outcome == Outcome.PROMOTE and (
             existing.semester != next_semester
             or existing.program_code != selected_program
+            or existing.section != section
         ):
             raise StateConflict("The student already has a different placement in the target term.")
         enrollment = existing if outcome == Outcome.PROMOTE else None
@@ -189,6 +195,7 @@ def confirm_choice(
             program_code=selected_program,
             semester=next_semester,
             roll_number=row.roll_number,
+            section=section,
         )
     else:
         enrollment = None
@@ -253,7 +260,11 @@ class TermPreparation(StudentAffairsScope[SemesterEnrollment]):
             term_candidates(source, target), filters.validated_data.get("search", "")
         )
         page = self.paginate_queryset(
-            filter_candidates(candidates, target, filters.validated_data.get("status", ""))
+            filter_candidates(
+                filter_cohort(candidates, request.query_params),
+                target,
+                filters.validated_data.get("status", ""),
+            )
         )
         if page is None:
             raise RuntimeError("Term preparation requires pagination.")

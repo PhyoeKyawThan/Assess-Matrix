@@ -8,8 +8,9 @@ from __future__ import annotations
 
 import os
 import re
+from argparse import ArgumentParser
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 from uuid import UUID
@@ -58,6 +59,7 @@ class StudentRow:
     name: str
     program_code: str
     semester: int
+    section: str = ""
 
 
 def normalize_code(value: str) -> str:
@@ -114,7 +116,8 @@ def parse_roster_rows(rows: list[list[Any]], cohort: str) -> list[StudentRow]:
         (
             index
             for index, row in enumerate(rows)
-            if len(row) > 3 and str(row[1] or "").strip() == "ခုံအမှတ်"
+            if len(row) > 3
+            and str(row[1] or "").strip() == "ခုံအမှတ်"
             and str(row[3] or "").strip() == "အမည်"
         ),
         None,
@@ -123,7 +126,7 @@ def parse_roster_rows(rows: list[list[Any]], cohort: str) -> list[StudentRow]:
         return []
 
     students: list[StudentRow] = []
-    seen: set[str] = set()
+    seen: dict[str, str] = {}
     for row in rows[header + 1 :]:
         if len(row) < 4:
             continue
@@ -134,20 +137,59 @@ def parse_roster_rows(rows: list[list[Any]], cohort: str) -> list[StudentRow]:
             continue
         username = f"{prefix}-{seat:03d}"
         if username in seen:
+            if seen[username] != name:
+                raise CommandError(
+                    "A roll number has conflicting student names. Review the roster."
+                )
             continue
-        seen.add(username)
+        seen[username] = name
         students.append(
-            StudentRow(username=username, name=name, program_code=program, semester=semester)
+            StudentRow(
+                username=username,
+                name=name,
+                program_code=program,
+                semester=semester,
+            )
         )
     return students
 
 
-def read_module_rows(path: Path) -> dict[str, tuple[str, int]]:
+def read_module_rows(path: Path, lecturer_column: int | None = None) -> dict[str, tuple[str, int]]:
     if not path.is_file():
         raise CommandError(f"Timetable workbook not found: {path}")
-    workbook = CalamineWorkbook.from_path(str(path))
-    rows = workbook.get_sheet_by_name(workbook.sheet_names[0]).to_python(skip_empty_area=False)
+    with CalamineWorkbook.from_path(str(path)) as workbook:
+        rows = workbook.get_sheet_by_name(workbook.sheet_names[0]).to_python(skip_empty_area=False)
+    if lecturer_column is not None:
+        if lecturer_column < 1:
+            raise CommandError("Choose a one-based lecturer column.")
+        review = [
+            str(i)
+            for i, row in enumerate(rows, 1)
+            if len(row) >= lecturer_column
+            and CODE_RE.fullmatch(str(row[0]).strip())
+            and len(split_lecturers(str(row[lecturer_column - 1]))) > 1
+        ]
+        if review:
+            raise CommandError(
+                "Preserve all lecturer names for review in timetable rows " + ", ".join(review)
+            )
     return parse_timetable_rows(rows)
+
+
+def split_lecturers(value: str) -> list[str]:
+    """Keep every name for review. No login is ever derived from a name."""
+    return [name.strip() for name in re.split(r"[,၊။，;\n]+", value) if name.strip()]
+
+
+def worksheet_section(cohort: str, title: str) -> str:
+    if cohort.upper() not in ("2CS", "3CS"):
+        return ""
+    labels: set[str] = set(re.findall(r"(?<![A-Z])([AB])(?![A-Z])", title.upper()))
+    if len(labels) != 1:
+        raise CommandError(
+            f"Missing or conflicting A/B section evidence in {cohort}. Review the worksheet names."
+        )
+    return labels.pop()
 
 
 def read_student_rows(root: Path) -> list[StudentRow]:
@@ -160,11 +202,36 @@ def read_student_rows(root: Path) -> list[StudentRow]:
         workbooks = sorted(path for path in cohort_dir.glob("All*.xlsx") if path.is_file())
         if not workbooks:
             raise CommandError(f"No All*.xlsx roll-call workbook found for {cohort_dir.name}.")
+        cohort = cohort_dir.name.upper()
+        aggregate: dict[str, str] = {}
+        members: dict[str, StudentRow] = {}
         for path in workbooks:
-            workbook = CalamineWorkbook.from_path(str(path))
-            for sheet_name in workbook.sheet_names:
-                rows = workbook.get_sheet_by_name(sheet_name).to_python(skip_empty_area=False)
-                students.extend(parse_roster_rows(rows, cohort_dir.name))
+            with CalamineWorkbook.from_path(str(path)) as workbook:
+                for sheet_name in workbook.sheet_names:
+                    rows = workbook.get_sheet_by_name(sheet_name).to_python(skip_empty_area=False)
+                    roster = parse_roster_rows(rows, cohort)
+                    if not roster:
+                        continue
+                    # An optional All sheet is a cross-check, never a source of section labels.
+                    if cohort in ("2CS", "3CS") and sheet_name.strip().upper() == "ALL":
+                        if aggregate:
+                            raise CommandError(f"Multiple aggregate rosters for {cohort}.")
+                        aggregate = {row.username: row.name for row in roster}
+                        continue
+                    section = worksheet_section(cohort, sheet_name)
+                    for row in roster:
+                        if row.username in members:
+                            raise CommandError(
+                                f"Duplicate or conflicting roster membership in {cohort}."
+                            )
+                        members[row.username] = replace(row, section=section)
+        if not members or (
+            aggregate and aggregate != {key: row.name for key, row in members.items()}
+        ):
+            raise CommandError(
+                f"Missing or conflicting roster evidence in {cohort}. Review worksheet membership."
+            )
+        students.extend(members.values())
     usernames = [student.username for student in students]
     if len(usernames) != len(set(usernames)):
         duplicates = [name for name, count in Counter(usernames).items() if count > 1]
@@ -177,7 +244,7 @@ def read_student_rows(root: Path) -> list[StudentRow]:
 class Command(BaseCommand):
     help = "Seed modules from the UCSH timetable and student accounts from All roll-call workbooks."
 
-    def add_arguments(self, parser) -> None:
+    def add_arguments(self, parser: ArgumentParser) -> None:
         repo_root = settings.BASE_DIR.parent
         parser.add_argument(
             "--timetable", type=Path, default=repo_root / "docs/requirements/Time Table.xls"
@@ -187,13 +254,18 @@ class Command(BaseCommand):
             type=Path,
             default=repo_root / "docs/requirements/Roll Call  2026-2027 First  Term Roll Call",
         )
+        parser.add_argument(
+            "--lecturer-column",
+            type=int,
+            help="One-based timetable column to check for co-teachers.",
+        )
         parser.add_argument("--academic-period-id", type=UUID)
         parser.add_argument(
             "--commit", action="store_true", help="Write changes; omit for a read-only dry run."
         )
 
-    def handle(self, *args, **options) -> None:
-        modules = read_module_rows(options["timetable"])
+    def handle(self, *args: Any, **options: Any) -> None:
+        modules = read_module_rows(options["timetable"], options.get("lecturer_column"))
         students = read_student_rows(options["roster_root"])
         period_id = options["academic_period_id"]
         period = None
@@ -202,10 +274,15 @@ class Command(BaseCommand):
                 period = AcademicPeriod.objects.get(pk=period_id)
             except AcademicPeriod.DoesNotExist as exc:
                 raise CommandError("The selected academic period does not exist.") from exc
-            missing_semesters = sorted({row.semester for row in students} - set(
-                Module.objects.filter(semester__in={row.semester for row in students})
-                .values_list("semester", flat=True)
-            ) - {semester for _, semester in modules.values()})
+            missing_semesters = sorted(
+                {row.semester for row in students}
+                - set(
+                    Module.objects.filter(
+                        semester__in={row.semester for row in students}
+                    ).values_list("semester", flat=True)
+                )
+                - {semester for _, semester in modules.values()}
+            )
             if missing_semesters:
                 raise CommandError(
                     f"No timetable modules exist for semesters: {missing_semesters}."
@@ -213,10 +290,10 @@ class Command(BaseCommand):
 
         new_modules = 0
         for code, (title, semester) in modules.items():
-            existing = Module.objects.filter(code=code).first()
-            if existing and (existing.title != title or existing.semester != semester):
+            module = Module.objects.filter(code=code).first()
+            if module and (module.title != title or module.semester != semester):
                 raise CommandError(f"Existing module {code} conflicts with timetable data.")
-            new_modules += int(existing is None)
+            new_modules += int(module is None)
 
         new_students = 0
         new_placements = 0
@@ -226,12 +303,17 @@ class Command(BaseCommand):
                 raise CommandError("A roll-number username belongs to a non-student account.")
             new_students += int(existing is None)
             if period:
-                placement = SemesterEnrollment.objects.filter(
-                    student=existing, academic_period=period
-                ).first() if existing else None
+                placement = (
+                    SemesterEnrollment.objects.filter(
+                        student=existing, academic_period=period
+                    ).first()
+                    if existing
+                    else None
+                )
                 if placement and (
                     placement.semester != student.semester
                     or placement.program_code != student.program_code
+                    or placement.section != student.section
                     or placement.roll_number != student.username
                 ):
                     raise CommandError("An existing student placement conflicts with the roster.")
@@ -285,5 +367,6 @@ class Command(BaseCommand):
                             program_code=row.program_code,
                             semester=row.semester,
                             roll_number=row.username,
+                            section=row.section,
                         )
         self.stdout.write(self.style.SUCCESS("UCSH timetable and roll-call import completed."))

@@ -2,6 +2,7 @@ import { authenticatedFetch } from "@/features/auth/data/authenticated-fetch";
 import type { EnrollmentStudentOptionPage, TransitionReceipt } from "@/shared/api/generated";
 
 import type { CatalogResource } from "../domain/catalog";
+import { cohortParams } from "../domain/teaching";
 
 export type CatalogRow = { id: string } & Record<string, string | number | boolean | string[] | null>;
 export type CatalogPayload = Record<string, string | number | boolean | string[]>;
@@ -22,7 +23,14 @@ function catalogPage<T>(resource: CatalogResource, page: number, size: number): 
   return request(`/${resource}/?page=${page}&page_size=${size}`);
 }
 
-export function listCatalog(resource: CatalogResource, page = 1, size = 20): Promise<Page<CatalogRow>> {
+export function listCatalog(
+  resource: CatalogResource, page = 1, size = 20, section = "",
+): Promise<Page<CatalogRow>> {
+  if (resource === "semester-enrollments" && section.trim()) {
+    const params = new URLSearchParams({ page: String(page), page_size: String(size) });
+    cohortParams(params, "", section);
+    return request(`/semester-enrollments/?${params.toString()}`);
+  }
   return catalogPage(resource, page, size);
 }
 

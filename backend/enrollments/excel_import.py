@@ -8,6 +8,8 @@ from django.core.files.uploadedfile import UploadedFile
 from python_calamine import CalamineWorkbook
 from rest_framework import serializers
 
+from teaching.cohorts import normalize_section
+
 MAX_IMPORT_BYTES = 5 * 1024 * 1024
 MAX_IMPORT_ROWS = 100
 REQUIRED_HEADERS = ("username", "program_code", "semester", "roll_number")
@@ -69,11 +71,21 @@ def read_placement_rows(upload: UploadedFile[Any]) -> list[dict[str, Any]]:
         )
     columns = {name: headers.index(name) for name in REQUIRED_HEADERS}
 
+    section_index = headers.index("section") if "section" in headers else None
     result: list[dict[str, Any]] = []
     problems: dict[str, str] = {}
     seen_usernames: set[str] = set()
     for row_index, row in enumerate(rows[header_index + 1 :], start=header_index + 2):
         if not any(_text(cell) for cell in row):
+            continue
+        try:
+            section = (
+                normalize_section(_row_text(row, section_index))
+                if section_index is not None
+                else ""
+            )
+        except serializers.ValidationError:
+            problems[str(row_index)] = "Invalid section label."
             continue
         username = _row_text(row, columns["username"])
         program = _row_text(row, columns["program_code"]).upper()
@@ -121,6 +133,7 @@ def read_placement_rows(upload: UploadedFile[Any]) -> list[dict[str, Any]]:
                 "semester": semester,
                 "roll_number": roll_number,
                 "sheet_row": row_index,
+                "section": section,
             }
         )
 

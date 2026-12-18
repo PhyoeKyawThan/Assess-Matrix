@@ -15,3 +15,7 @@ Each sprint is a proposed milestone, not a created GitHub milestone. Dates unass
 | S11 | Security, accessibility, Android/web UAT | University acceptance and release gates |
 | S12 | Nginx, deployment, restore, operations handover | Staging smoke and recovery drill |
 Map S01 to #2, S02 to #3, S03–04 to #4, S05–08 to #5, S09–10 to #6, S11–12 to #7. Split stories into individual issues before each sprint; each requires acceptance criteria, contract IDs, dependencies and test evidence. Formal GitHub milestone creation requires a supported write action or manual setup.
+
+## Optional sections · 0.40.0
+
+Follow [the seven phases](section-aware-teaching-plan.md). Staff place students and assign a lecturer to each term, module, program and optional section. Verify separate CS A, CS B and unsplit CT rosters, protected historical offerings, restricted lecturer access and exact combined result coverage with synthetic records. Hold co-teaching and incompatible official report formats for institutional review.

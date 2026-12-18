@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, cast
 
 from django.db import transaction
 from django.db.models import QuerySet
@@ -28,7 +28,7 @@ class ModuleView(generics.ListCreateAPIView[Module]):
 
     def perform_create(self, serializer: BaseSerializer[Module]) -> None:
         save_catalog(serializer)
-        sync_module_to_current_period(serializer.instance)
+        sync_module_to_current_period(cast(Module, serializer.instance))
 
     @transaction.atomic
     def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
@@ -47,10 +47,10 @@ class ModuleDetailView(mixins.DestroyModelMixin, generics.UpdateAPIView[Module])
         return super().get_queryset().select_for_update()
 
     def perform_update(self, serializer: BaseSerializer[Module]) -> None:
-        before = serializer.instance.semester
+        before = cast(Module, serializer.instance).semester
         save_catalog(serializer)
-        if before != serializer.instance.semester:
-            sync_module_to_current_period(serializer.instance)
+        if before != cast(Module, serializer.instance).semester:
+            sync_module_to_current_period(cast(Module, serializer.instance))
 
     @transaction.atomic
     def patch(self, request: Request, *args: Any, **kwargs: Any) -> Response:

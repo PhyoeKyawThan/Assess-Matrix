@@ -19,7 +19,7 @@ from teaching.tests.fixtures import assigned_offering
 pytestmark = pytest.mark.django_db
 
 
-def test_program_publication_is_isolated_and_rejects_overlapping_drafts() -> None:
+def test_legacy_shared_publication_is_isolated_and_rejects_overlapping_drafts() -> None:
     _, _, period = assigned_offering()
     admin = client_for(User.Role.ADMIN)
     affairs = client_for(User.Role.STUDENT_AFFAIRS)
@@ -37,9 +37,16 @@ def test_program_publication_is_isolated_and_rejects_overlapping_drafts() -> Non
             semester=3,
             roll_number="SYN-01",
         )
-    offering = ModuleOffering.objects.get(
+    # Reproduce an untouched mixed-program offering from before the migration.
+    offerings = ModuleOffering.objects.filter(
         module_id=module["id"], academic_period_id=period["academic_period_id"]
     )
+    offering = offerings.get(program_code="CS")
+    old_ct = offerings.get(program_code="CT")
+    old_ct.roster.update(module_offering=offering)
+    old_ct.delete()
+    offering.program_code = "LEGACY"
+    offering.save(update_fields=["program_code"])
     plan = AssessmentPlan.objects.create(
         module_offering=offering, allocated_mark=Decimal("10"), state=AssessmentPlan.State.PUBLISHED
     )
@@ -65,6 +72,10 @@ def test_program_publication_is_isolated_and_rejects_overlapping_drafts() -> Non
             raw_mark=Decimal("8" if roster.semester_enrollment.program_code == "CS" else "7"),
         )
     _, evidence = build_evidence(offering)
+    for record in evidence:
+        # Historical rows predate both scope fields.
+        record.pop("program_code")
+        record.pop("section")
     sheet = ResultSheet.objects.create(
         module_offering=offering, status=ResultSheet.State.LOCKED, revision=4
     )

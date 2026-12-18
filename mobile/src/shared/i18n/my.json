@@ -474,7 +474,6 @@
   "Username or full name": "အသုံးပြုသူအမည် သို့မဟုတ် အမည်အပြည့်အစုံ",
   "Enrollment rows as JSON": "JSON ပုံစံကျောင်းအပ်စာရင်းများ",
   "Materials and submissions": "သင်ထောက်ကူများနှင့် တင်သွင်းချက်များ",
-  "Result pages": "ရလဒ်စာမျက်နှာများ",
   "Selected files": "ရွေးထားသောဖိုင်များ",
   "User pages": "အသုံးပြုသူစာမျက်နှာများ",
   "Yearly module lecturers": "နှစ်အလိုက် ဘာသာရပ်ကထိကများ",
@@ -607,5 +606,15 @@
   "This semester has a frozen roster.": "ဤစာသင်နှစ်ဝက်၏ အတန်းစာရင်းကို ပြင်ဆင်ခွင့်ပိတ်ထားသည်။",
   "Enter this ID on Students or use an existing active login.": "ဤ ID ကို Students တွင် ထည့်ပါ သို့မဟုတ် လက်ရှိအသုံးပြုနိုင်သော အကောင့် ID ကို သုံးပါ။",
   "Enter this ID on Lecturers or use an existing active login.": "ဤ ID ကို Lecturers တွင် ထည့်ပါ သို့မဟုတ် လက်ရှိအသုံးပြုနိုင်သော အကောင့် ID ကို သုံးပါ။",
-  "Enter this code on Modules or use an existing module.": "ဤကုဒ်ကို Modules တွင် ထည့်ပါ သို့မဟုတ် ရှိပြီးသား ဘာသာရပ်ကို သုံးပါ။"
+  "Enter this code on Modules or use an existing module.": "ဤကုဒ်ကို Modules တွင် ထည့်ပါ သို့မဟုတ် ရှိပြီးသား ဘာသာရပ်ကို သုံးပါ။",
+  "Section (optional)": "အတန်းခွဲ (မဖြည့်လည်းရသည်)",
+  "Target section (optional)": "နောက်ကာလ အတန်းခွဲ (မဖြည့်လည်းရသည်)",
+  "Unsplit": "အတန်းမခွဲထားပါ",
+  "Change section": "အတန်းခွဲပြောင်းရန်",
+  "Leave empty for all, or use * for unsplit.": "အားလုံးအတွက် အလွတ်ထားပါ။ အတန်းမခွဲထားသူများအတွက် * ထည့်ပါ။",
+  "Enter a section to plan a class. Leave empty for all, or use * for unsplit.": "သင်ကြားမည့် အတန်းခွဲကို ထည့်ပါ။ အားလုံးအတွက် အလွတ်ထားပါ။ အတန်းမခွဲထားသူများအတွက် * ထည့်ပါ။",
+  "Assign one lecturer to each program and section for this term.": "ဤကာလအတွက် သင်တန်းနှင့် အတန်းခွဲတစ်ခုစီတွင် ဆရာတစ်ဦးစီ တာဝန်ပေးပါ။",
+  "Add a section column for split classes.": "အတန်းခွဲများအတွက် section ကော်လံထည့်ပါ။",
+  "Plan and result records prevent lecturer changes.": "အကဲဖြတ်အစီအစဉ် သို့မဟုတ် ရလဒ်ရှိပါက ဆရာပြောင်း၍ မရပါ။",
+  "Use a separate assignment row for each program and section.": "သင်တန်းနှင့် အတန်းခွဲအလိုက် တာဝန်ပေးသည့် အတန်းတစ်ကြောင်းစီ ထည့်ပါ။"
 }

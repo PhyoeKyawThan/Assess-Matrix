@@ -12,7 +12,7 @@ import { listChoices, saveCatalog } from "../data/catalog-api";
 import { EnrollmentExcelImport } from "./enrollment-excel-import";
 import { Pager, Steps, problem, useAcademicTerms } from "./web-placement";
 
-const blankFilters = { search: "", academic_period_id: "", program_code: "", semester: "" };
+const blankFilters = { section: "", search: "", academic_period_id: "", program_code: "", semester: "" };
 const studentLabel = (student: EnrollmentStudentOption) => student.name
   ? `${student.name} (${student.username})` : student.username;
 function EnrollmentWizard({ periods, close, onSaved }: {
@@ -26,6 +26,7 @@ function EnrollmentWizard({ periods, close, onSaved }: {
   const [student, setStudent] = useState<EnrollmentStudentOption>();
   const [modules, setModules] = useState<ModulesRecord[]>([]);
   const [period, setPeriod] = useState("");
+  const [section, setSection] = useState("");
   const [programCode, setProgramCode] = useState("");
   const [semester, setSemester] = useState("");
   const [roll, setRoll] = useState("");
@@ -70,7 +71,7 @@ function EnrollmentWizard({ periods, close, onSaved }: {
     try {
       const input: SemesterEnrollmentsInput = {
         student_id: student.id, academic_period_id: period, program_code: programCode as "CS" | "CT" | "CST",
-        semester: Number(semester), roll_number: roll.trim(),
+        semester: Number(semester), roll_number: roll.trim(), section: section.trim().toUpperCase(),
       };
       await saveCatalog<SemesterEnrollmentsRecord>("semester-enrollments", input);
       onSaved(student);
@@ -132,6 +133,9 @@ function EnrollmentWizard({ periods, close, onSaved }: {
               {semesterOptions.map((value) => <option key={value} value={value}>Semester {value}</option>)}
             </select>
           </div>
+          <label className="am-field"><LocaleText>Section (optional)</LocaleText>
+            <LocalizedInput value={section} maxLength={12} onChange={(e) => setSection(e.target.value)} placeholder="A, B, C…" />
+          </label>
           <div className="am-field"><label htmlFor="enroll-roll"><LocaleText>Roll number</LocaleText></label>
             <LocalizedInput id="enroll-roll" value={roll} maxLength={32} required onChange={(event) => setRoll(event.target.value)} />
           </div>
@@ -146,7 +150,7 @@ function EnrollmentWizard({ periods, close, onSaved }: {
         <dl className="am-review-list">
           <div><dt><LocaleText>Student</LocaleText></dt><dd>{student && studentLabel(student)}</dd></div>
           <div><dt><LocaleText>Term</LocaleText></dt><dd>{periods.find((row) => row.id === period)?.label}</dd></div>
-          <div><dt><LocaleText>Program and semester</LocaleText></dt><dd>{programCode} · Semester {semester}</dd></div>
+          <div><dt><LocaleText>Program and semester</LocaleText></dt><dd>{programCode} · Semester {semester} · {section.trim().toUpperCase() || <LocaleText>Unsplit</LocaleText>}</dd></div>
           <div><dt><LocaleText>Roll number</LocaleText></dt><dd>{roll.trim()}</dd></div>
         </dl>
         <div className="am-actions">
@@ -166,6 +170,9 @@ export function EnrollmentWorkspace() {
   const [filters, setFilters] = useState(blankFilters);
   const [applied, setApplied] = useState(blankFilters);
   const [page, setPage] = useState(1);
+  const [change, setChange] = useState<{ id: string; section: string }>();
+  const [moveError,setMoveError] = useState("");
+  const [moving, setMoving] = useState(false);
   const [revision, setRevision] = useState(0);
   const [data, setData] = useState<EnrollmentDirectoryPage>();
   const [error, setError] = useState("");
@@ -175,7 +182,7 @@ export function EnrollmentWorkspace() {
   useEffect(() => {
     let active = true;
     const query = new URLSearchParams({ page: String(page) });
-    Object.entries(applied).forEach(([key, value]) => { if (value.trim()) query.set(key, value.trim()); });
+    Object.entries(applied).forEach(([key, value]) => { if (value.trim()) query.set(key, key === "section" && value.trim() === "*" ? "" : value.trim()); });
     void authenticatedFetch(`/semester-enrollments/?${query}`).then(readJson<EnrollmentDirectoryPage>)
       .then((rows) => { if (active) setData(rows); })
       .catch((caught: unknown) => { if (active) setError(problem(caught)); });
@@ -233,6 +240,10 @@ export function EnrollmentWorkspace() {
               {["CS", "CT", "CST"].map((row) => <option key={row} value={row}>{row}</option>)}
             </select>
           </div>
+          <label className="am-field"><LocaleText>Section</LocaleText>
+            <LocalizedInput maxLength={12} value={filters.section} onChange={(e) => setFilters({...filters, section:e.target.value})}/>
+            <small><LocaleText>Leave empty for all, or use * for unsplit.</LocaleText></small>
+          </label>
           <div className="am-field"><label htmlFor="enrolled-semester"><LocaleText>Semester</LocaleText></label>
             <select id="enrolled-semester" value={filters.semester}
               onChange={(event) => setFilters({ ...filters, semester: event.target.value })}>
@@ -260,7 +271,22 @@ export function EnrollmentWorkspace() {
                   <th scope="row" role="rowheader">{row.student_name || row.username}
                     {row.student_name && <div className="am-meta">{row.username}</div>}</th>
                   <td role="cell" data-label="Academic term">{row.academic_year} · Term {row.term}</td>
-                  <td role="cell" data-label="Program and semester"><span className="am-badge">{row.program_code} · Semester {row.semester}</span></td>
+                  <td role="cell" data-label="Program and semester"><span className="am-badge">{row.program_code} · Semester {row.semester} · {row.section || <LocaleText>Unsplit</LocaleText>}</span>
+                  {change?.id === row.id ? <form onSubmit={async (event) => {
+                    event.preventDefault();
+                    setMoving(true); setNotice(""); setMoveError("");
+                    try {
+                      await authenticatedFetch(`/semester-enrollments/${row.id}/`, {method:"PATCH", body:JSON.stringify({section:change.section.trim(),expected_section:row.section})}).then(readJson<SemesterEnrollmentsRecord>);
+                      setChange(undefined); setRevision((value) => value + 1);
+                    } catch(caught) {setMoveError(problem(caught));} finally {setMoving(false);}
+                  }}>
+                    <label className="am-field"><LocaleText>Section (optional)</LocaleText>
+                      <LocalizedInput value={change.section} maxLength={12} onChange={(e)=>setChange({id:row.id,section:e.target.value})} />
+                    </label>
+                    {moveError && <p role="alert" className="am-error">{moveError}</p>}
+                    <button className="am-button am-primary" disabled={moving}><LocaleText>Save</LocaleText></button>
+                    <button type="button" className="am-button" disabled={moving} onClick={()=>setChange(undefined)}><LocaleText>Cancel</LocaleText></button>
+                  </form> : <button className="am-button" disabled={moving} onClick={()=>{setMoveError("");setChange({id:row.id,section:row.section});}}><LocaleText>Change section</LocaleText></button>}</td>
                   <td role="cell" data-label="Roll number">{row.roll_number}</td>
                 </tr>
               ))}</tbody>

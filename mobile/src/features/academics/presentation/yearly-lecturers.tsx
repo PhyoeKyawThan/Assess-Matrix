@@ -1,4 +1,5 @@
 import { LocaleText, LocalizedInput } from "@/shared/i18n/localized-text";
+import { assignmentKey, cohortParams } from "../domain/teaching";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { authenticatedFetch } from "@/features/auth/data/authenticated-fetch";
@@ -13,7 +14,7 @@ import { Pager, Steps, problem } from "./web-placement";
 
 const count = (amount: number, word: string) => `${amount} ${word}${amount === 1 ? "" : "s"}`;
 const steps = ["Choose lecturer", "Review and save"] as const;
-const emptyFilters = { search: "", semester: "" };
+const emptyFilters = { program:"", section:"", search: "", semester: "" };
 
 function NewYear({ onCreated, onCancel }: {
   onCreated: (year: AcademicYearsRecord) => void; onCancel: () => void;
@@ -97,7 +98,7 @@ function LecturerEditor({ period, yearName, module, onSaved, onCancel }: {
     setError("");
     try {
       const response = await authenticatedFetch(`/academic-periods/${period.id}/module-assignments/`, {
-        method: "POST", body: JSON.stringify({ module_id: module.module_id, lecturer_id: lecturer.id }),
+        method: "POST", body: JSON.stringify({ module_id: module.module_id, program_code:module.program_code, section:module.section, lecturer_id: lecturer.id }),
       });
       onSaved(await readJson<ModuleAssignmentReceipt>(response, "lecturer_id"));
     } catch (caught) {
@@ -110,7 +111,7 @@ function LecturerEditor({ period, yearName, module, onSaved, onCancel }: {
   return (
     <section className="am-panel" aria-labelledby="yearly-editor-heading">
       <h2 id="yearly-editor-heading" ref={heading} tabIndex={-1}>{steps[step - 1]}</h2>
-      <p className="am-meta">{module.code} · {module.title} · {yearName} · Term {period.term}</p>
+      <p className="am-meta">{module.code} · {module.program_code} {module.section} · {module.title} · {yearName} · Term {period.term}</p>
       <Steps labels={steps} current={step} />
       {error && <p role="alert" className="am-message am-error">{error}</p>}
       {step === 1 ? <>
@@ -141,7 +142,7 @@ function LecturerEditor({ period, yearName, module, onSaved, onCancel }: {
       </> : <>
         <dl className="am-review-list">
           <div><dt><LocaleText>Academic year</LocaleText></dt><dd>{yearName} · Term {period.term}</dd></div>
-          <div><dt><LocaleText>Module</LocaleText></dt><dd>{module.code} · {module.title}</dd></div>
+          <div><dt><LocaleText>Module</LocaleText></dt><dd>{module.code} · {module.program_code} {module.section} · {module.title}</dd></div>
           <div><dt><LocaleText>Current lecturer</LocaleText></dt><dd>{module.lecturer_label ?? "Unassigned"}</dd></div>
           <div><dt><LocaleText>New lecturer</LocaleText></dt><dd>{lecturer?.username}</dd></div>
         </dl>
@@ -192,6 +193,7 @@ export function YearlyLecturers() {
     if (!periodId) return;
     let active = true;
     const params = new URLSearchParams({ search: applied.search.trim(), page: String(page) });
+    cohortParams(params,applied.program,applied.section);
     if (applied.semester) params.set("semester", applied.semester);
     void authenticatedFetch(`/academic-periods/${periodId}/module-assignments/?${params}`)
       .then(readJson<ModuleAssignmentPage>)
@@ -237,18 +239,18 @@ export function YearlyLecturers() {
   if (editing && selectedPeriod && selectedYear) return <LecturerEditor period={selectedPeriod} yearName={selectedYear.name} module={editing} onCancel={closeEditor}
     onSaved={(receipt) => {
       setModules((current) => current && ({
-        ...current, results: current.results.map((row) => row.module_id === receipt.module_id
+        ...current, results: current.results.map((row) => assignmentKey(row) === assignmentKey(receipt)
           ? { ...row, module_offering_id: receipt.module_offering_id, lecturer_id: receipt.lecturer_id, lecturer_label: receipt.lecturer_label } : row),
       }));
       closeEditor();
-      setNotice(`${editing.code} assigned to ${receipt.lecturer_label} for Term ${selectedPeriod?.term}.`);
+      setNotice(`${editing.code} ${editing.program_code} ${editing.section} assigned to ${receipt.lecturer_label} for Term ${selectedPeriod?.term}.`);
     }} />;
 
   return (
     <section className="am-panel" aria-labelledby="yearly-heading">
       <div className="am-page-head"><div>
         <h2 id="yearly-heading"><LocaleText>Module assignments</LocaleText></h2>
-        <p><LocaleText>Assign each module to a lecturer for one academic term.</LocaleText></p>
+        <p><LocaleText>Assign one lecturer to each program and section for this term.</LocaleText></p>
       </div>
       <button id="yearly-new-button" type="button" className="am-button" onClick={(event) => {
           returnFocus.current = event.currentTarget.id;
@@ -270,6 +272,15 @@ export function YearlyLecturers() {
           <div className="am-field"><label htmlFor="yearly-module-search"><LocaleText>Module code or title</LocaleText></label>
             <LocalizedInput id="yearly-module-search" type="search" value={filters.search} maxLength={150}
               onChange={(e) => setFilters({ ...filters, search: e.target.value })} /></div>
+          <label className="am-field"><LocaleText>Program</LocaleText>
+            <select value={filters.program} onChange={(event)=>setFilters({...filters,program:event.target.value})}>
+              <option value=""><LocaleText>All programs</LocaleText></option>{["CST","CS","CT"].map(code=><option key={code}>{code}</option>)}
+            </select>
+          </label>
+          <label className="am-field"><LocaleText>Section</LocaleText>
+            <LocalizedInput value={filters.section} maxLength={12} placeholder="A, B, C…" onChange={(event)=>setFilters({...filters,section:event.target.value})}/>
+            <small><LocaleText>Enter a section to plan a class. Leave empty for all, or use * for unsplit.</LocaleText></small>
+          </label>
           <div className="am-field"><label htmlFor="yearly-semester"><LocaleText>Semester</LocaleText></label>
             <select id="yearly-semester" value={filters.semester} disabled={!modulesCatalog}
               onChange={(e) => setFilters({ ...filters, semester: e.target.value })}>
@@ -291,13 +302,13 @@ export function YearlyLecturers() {
                 <th scope="col" role="columnheader"><LocaleText>Module</LocaleText></th><th scope="col" role="columnheader"><LocaleText>Assigned lecturer</LocaleText></th>
                 <th scope="col" role="columnheader"><LocaleText>Assignment</LocaleText></th>
               </tr></thead>
-              <tbody role="rowgroup">{modules.results.map((module) => <tr role="row" key={module.module_id}>
-                <th scope="row" role="rowheader">{module.code}<div className="am-meta">{module.title}</div></th>
+              <tbody role="rowgroup">{modules.results.map((module) => <tr role="row" key={assignmentKey(module)}>
+                <th scope="row" role="rowheader">{module.code} <span className="am-badge">{module.program_code} {module.section || (module.program_code !== "LEGACY" && <LocaleText>Unsplit</LocaleText>)}</span><div className="am-meta">{module.title}</div></th>
                 <td role="cell" data-label="Assigned lecturer"><span className={`am-badge ${module.lecturer_id ? "am-good" : "am-warn"}`}>
                   {module.lecturer_label ?? "Unassigned"}</span></td>
                 <td role="cell" data-label="Assignment">
-                  <button id={`yearly-module-${module.module_id}`} className="am-button" type="button"
-                    aria-label={`${module.lecturer_id ? "Change" : "Assign"} lecturer for ${module.code}`}
+                  <button id={`yearly-module-${assignmentKey(module)}`} className="am-button" type="button"
+                    aria-label={`${module.lecturer_id ? "Change" : "Assign"} lecturer for ${module.code} ${module.program_code} ${module.section}`} disabled={module.program_code==="LEGACY"}
                     onClick={(event) => {
                       returnFocus.current = event.currentTarget.id;
                       setNotice("");

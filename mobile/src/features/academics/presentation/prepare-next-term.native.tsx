@@ -63,7 +63,7 @@ export function PrepareNextTerm() {
           source_enrollment_id: row.source_enrollment_id, outcome: "PENDING" as const,
         };
         return { source_enrollment_id: choice.source_enrollment_id, outcome: choice.outcome,
-          ...(choice.target_program_code ? { target_program_code: choice.target_program_code } : {}) };
+          ...(choice.outcome === "PROMOTE" ? {target_section:choice.target_section?.trim() ?? ""} : {}), ...(choice.target_program_code ? { target_program_code: choice.target_program_code } : {}) };
       }) };
       const response = await authenticatedFetch("/term-preparation/", { method: "POST", body: JSON.stringify(payload) });
       const receipt = await readJson<TermPreparationReceipt>(response);
@@ -107,13 +107,14 @@ function StudentCard({ row, choice, onChange, styles: s }: { row: TermPreparatio
   if (row.target_enrollment_id) return <View style={s.student}><Text style={s.name}>{row.student_name || row.username}</Text><Text style={s.success}>Already enrolled</Text></View>;
   if (!choice) return null;
   return <View style={s.student}><Text style={s.name}>{row.student_name || row.username}</Text>
-    <Text style={s.muted}>{row.username} · {row.program} · Semester {row.semester} · Roll {row.roll_number}</Text>
+    <Text style={s.muted}>{row.username} · {row.program} {row.section} · Semester {row.semester} · Roll {row.roll_number}</Text>
     <Text style={s.label}>Decision</Text><View style={s.pickerBox}><Picker selectedValue={choice.outcome} onValueChange={(outcome: "PROMOTE" | "PENDING") => onChange({ source_enrollment_id: row.source_enrollment_id, outcome })} enabled={row.target_program_options.length > 0} style={s.picker}>
       <Picker.Item label="Pending" value="PENDING" /><Picker.Item label="Promote" value="PROMOTE" />
     </Picker></View>
     {row.target_program_options.length > 1 && choice.outcome === "PROMOTE" && <><Text style={s.label}>Target program</Text><View style={s.pickerBox}><Picker selectedValue={choice.target_program_code ?? ""} onValueChange={(program) => onChange({ ...choice, target_program_code: program as "CS" | "CT" })} style={s.picker}>
       <Picker.Item label="Select CS or CT" value="" />{row.target_program_options.map((program) => <Picker.Item key={program} label={program} value={program} />)}
     </Picker></View></>}
+    {choice.outcome === "PROMOTE" && <><Text style={s.label}>Target section (optional)</Text><TextInput style={s.input} maxLength={12} value={choice.target_section ?? ""} onChangeText={target_section=>onChange({...choice,target_section})}/></>}
     {!row.target_program_options.length && <Text style={s.muted}>No next semester is available in the module catalog.</Text>}
   </View>;
 }

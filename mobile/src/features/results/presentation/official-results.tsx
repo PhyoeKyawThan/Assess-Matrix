@@ -17,7 +17,7 @@ export function OfficialResults() {
     {!!error && <><Text accessibilityRole="alert" style={{ color: palette.error }}>{error}</Text>{button("Retry", retry)}</>}
     {!data && !error && <Text style={label}>Loading…</Text>}
     {data?.results.length === 0 && <Text style={label}>No official results have been published yet.</Text>}
-    {data?.results.map((row) => <View key={`${row.announcement_id}-${row.module_offering_id}`} style={card}><Text style={{ ...text, fontSize: 18, fontWeight: "600" }}>{row.module_code} · {row.module_title}</Text><Text style={label}>{row.period_label} · {t("Semester")} {row.semester}</Text><Text style={text}>{t("Total")}: {row.total} / {row.allocation}</Text><Text style={label}>{t("Exact total")}: {row.exact_total}</Text></View>)}
+    {data?.results.map((row) => <View key={`${row.announcement_id}-${row.module_offering_id}`} style={card}><Text style={{ ...text, fontSize: 18, fontWeight: "600" }}>{row.module_code} · {row.module_title} · {row.program_code} {row.section}</Text><Text style={label}>{row.period_label} · {t("Semester")} {row.semester}</Text><Text style={text}>{t("Total")}: {row.total} / {row.allocation}</Text><Text style={label}>{t("Exact total")}: {row.exact_total}</Text></View>)}
     {data && (data.next || data.previous) && <PageNavigation page={page} previous={!!data.previous} next={!!data.next} onChange={changePage} />}
   </View>;
 }

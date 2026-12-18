@@ -193,6 +193,7 @@ export function AcademicSetup() {
           <Text accessibilityRole="header" style={heading}>Workbook guide</Text>
           {["Fill in the calendar and shared lists starting on row 7.",
             "Use permanent login IDs. Enter roll numbers on the term enrollment sheets.",
+            "Use a separate assignment row for each program and section.",
             "Enter placements explicitly. Missing rows never delete records."].map((step, index) =>
             <View key={step} style={{ flexDirection: "row", gap: spacing.md }}>
               <Text style={{ fontWeight: "800", color: palette.action, lineHeight: 21 }}>{index + 1}</Text>

@@ -25,7 +25,7 @@ function label(resource: CatalogResource, row: CatalogRow) {
     return String(row[key] ?? "");
   });
   if (resource === "progression-decisions") values.unshift(row.eligible ? "Eligible" : "Ineligible");
-  return values.join(" · ");
+  return values.filter(Boolean).join(" · ");
 }
 
 function Button({ text, onPress, palette, selected = false, disabled = false, icon }: {
@@ -195,8 +195,9 @@ export function CatalogEditor({ resource, item, palette, close, saved, web }: {
   const readOnlyItem = web?.readOnly || (assessment && item && item.state !== "DRAFT");
   const formFields = isApply ? [
     { key: "target_period_id", label: "Target period", related: "academic-periods" },
-    { key: "target_program_code", label: "Target program", choices: ["CS", "CT"] },
+    { key: "target_program_code", label: "Target program", choices: ["CS", "CT"], optional: true },
     { key: "roll_number", label: "New roll number" },
+    { key: "target_section", label: "Target section (optional)", optional: true },
   ] as const : catalog[resource].fields.filter((field) => !item || (field.edit && !readOnlyItem));
   const [values, setValues] = useState<Record<string, string>>(
     () => Object.fromEntries(formFields.map(({ key }) => [key, String(item?.[key] ?? "")])),
@@ -243,6 +244,7 @@ export function CatalogEditor({ resource, item, palette, close, saved, web }: {
         if (!value && !("optional" in field && field.optional)) {
           throw new Error(isStudentPicker(resource, field.key) ? "Select a student." : `${field.label} is required.`);
         }
+        if (field.key === "target_program_code" && !value) continue;
         const kind = "kind" in field ? field.kind : undefined;
         if (kind === "integer" && !/^\d+$/.test(value)) throw new Error(`${field.label} must be a whole number.`);
         if (kind === "datetime" && !/(Z|[+-]\d\d:\d\d)$/.test(value)) {
@@ -254,6 +256,9 @@ export function CatalogEditor({ resource, item, palette, close, saved, web }: {
       if (resource === "modules" && item && !Object.keys(payload).length) {
         close();
         return;
+      }
+      if (resource === "semester-enrollments" && item) {
+        payload.expected_section = String(item.section ?? "");
       }
       if (isApply && item) await applyDecision(item.id, payload);
       else await saveCatalog(resource, payload, item?.id);
@@ -272,7 +277,7 @@ export function CatalogEditor({ resource, item, palette, close, saved, web }: {
     const choices = resource === "semester-enrollments" && field.key === "program_code"
         ? values.semester
           ? Number(values.semester) <= 2 ? ["CST"] : ["CS", "CT"]
-          : [...new Set(availableModules.map((row) => Number(row.semester) <= 2 ? "CST" : "CS"))]
+          : [...new Set(availableModules.flatMap((row) => Number(row.semester) <= 2 ? ["CST"] : ["CS","CT"]))]
             .flatMap((program) => program === "CS" ? ["CS", "CT"] : ["CST"])
         : resource === "semester-enrollments" && field.key === "semester"
           ? [...new Set(availableModules.map((row) => String(row.semester)).filter((semester) => semester !== "null"))]
@@ -414,16 +419,18 @@ export function CatalogScreen({ sections = resources, title = "Academic manageme
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const [importing, setImporting] = useState(false);
+  const [sectionDraft, setSectionDraft] = useState("");
+  const [sectionFilter, setSectionFilter] = useState("");
   const [error, setError] = useState("");
   useEffect(() => {
     let ignore = false;
-    void listCatalog(resource, page).then((data) => {
+    void listCatalog(resource, page, 20, sectionFilter).then((data) => {
       if (!ignore) setResult(data);
     }).catch((caught: unknown) => {
       if (!ignore) setError(message(caught));
     });
     return () => { ignore = true; };
-  }, [resource, page, version]);
+  }, [resource, page, version, sectionFilter]);
   function changePage(next: number) {
     setResult(undefined);
     setError("");
@@ -511,6 +518,21 @@ export function CatalogScreen({ sections = resources, title = "Academic manageme
           {resource === "semester-enrollments" && <Button palette={palette} text="Bulk import" icon="upload" onPress={() => setImporting(true)} />}
         </View>
       ) : null}
+      {resource === "semester-enrollments" && editing === undefined && !importing && (
+        <View style={{ gap: spacing.sm }}>
+          <Text style={{ color: palette.text }}>Section</Text>
+          <TextInput accessibilityLabel="Section" value={sectionDraft} onChangeText={setSectionDraft}
+            maxLength={12} autoCapitalize="characters" placeholder="A, B, C…"
+            placeholderTextColor={palette.muted}
+            style={{ minHeight: 44, padding: spacing.sm, color: palette.text, borderColor: palette.border, borderWidth: 1 }} />
+          <Text style={{ color: palette.muted }}>Leave empty for all, or use * for unsplit.</Text>
+          <Button palette={palette} text="Apply filters" icon="filter" onPress={() => {
+            setSectionFilter(sectionDraft);
+            changePage(1);
+            setVersion((before) => before + 1);
+          }} />
+        </View>
+      )}
       {editing && recordDetails?.(resource, editing)}
       {error ? (
         <>

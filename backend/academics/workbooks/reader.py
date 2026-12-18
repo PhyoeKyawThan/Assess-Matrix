@@ -19,6 +19,7 @@ from accounts.models import User
 from accounts.serializers import split_account_name
 from curriculum.serializers import CODE
 from enrollments.services import validate_program_semester
+from teaching.cohorts import normalize_section
 
 from .schema import CALENDAR, HEADER_ROW, MAX_BYTES, MAX_ROWS, SHEETS
 
@@ -28,6 +29,7 @@ class Row:
     sheet: str
     number: int
     values: dict[str, str]
+    legacy: bool = False
 
     def __getitem__(self, key: str) -> str:
         return self.values[key]
@@ -134,7 +136,14 @@ def read_workbook(content: bytes, term: int) -> Workbook:
                 raise invalid("Keep all eight sheet names from the academic setup template.")
             for sheet, columns in SHEETS.items():
                 rows = excel.get_sheet_by_name(sheet).to_python(skip_empty_area=False)
-                if len(rows) < HEADER_ROW or rows[HEADER_ROW - 1] != ["", *columns]:
+                header = rows[HEADER_ROW - 1] if len(rows) >= HEADER_ROW else []
+                legacy = False
+                if "section" in columns:
+                    old = columns[:-1] if sheet.endswith("Enrollments") else columns[:2]
+                    if header == ["", *old]:
+                        columns = old
+                        legacy = True
+                if header != ["", *columns]:
                     raise invalid(f"{sheet} needs the original headers in row 6 starting at B.")
                 if sheet.startswith(f"T{3 - term} "):
                     continue
@@ -143,7 +152,7 @@ def read_workbook(content: bytes, term: int) -> Workbook:
                     values = [cell_text(cell) for cell in cells]
                     if not any(values):
                         continue
-                    row = Row(sheet, index, dict(zip(columns, values[1:], strict=True)))
+                    row = Row(sheet, index, dict(zip(columns, values[1:], strict=True)), legacy)
                     if values[0]:
                         source.error(row, "A", "Keep the left margin blank.")
                     data.append(row)
@@ -214,8 +223,16 @@ def validate_rows(book: Workbook) -> None:
         if sheet == CALENDAR:
             continue
         for row in rows:
+            if sheet.endswith(("Enrollments", "Assignments")):
+                try:
+                    row.values["section"] = normalize_section(row.values.get("section", ""))
+                except ValidationError:
+                    row.values["section"] = ""
+                    book.error(
+                        row, "section", "Use a section label of up to 12 letters, digits, _ or -."
+                    )
             for key, value in row.values.items():
-                if not value and key != "email":
+                if not value and key not in ("email", "section"):
                     book.error(row, key, "This value is required.")
             if "semester" in row.values and row["semester"] not in {str(n) for n in range(1, 11)}:
                 book.error(row, "semester", "Use a semester from 1 to 10.")
@@ -261,4 +278,6 @@ def validate_rows(book: Workbook) -> None:
                         row, "program_code", "Use CST for semesters 1–2 and CS or CT for 3–10."
                     )
             else:
-                unique(row, "module_code", sheet)
+                unique(
+                    row, "module_code", sheet, row.values.get("program_code", ""), row["section"]
+                )

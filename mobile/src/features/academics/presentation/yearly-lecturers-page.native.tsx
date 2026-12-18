@@ -1,3 +1,4 @@
+import { assignmentKey, cohortParams } from "../domain/teaching";
 import { useEffect, useMemo, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Picker } from "@react-native-picker/picker";
@@ -22,6 +23,8 @@ export function YearlyLecturersPage() {
   const { palette } = useAppTheme(); const { t } = useI18n();
   const [years, setYears] = useState<AcademicYearsRecord[]>(); const [periods, setPeriods] = useState<AcademicPeriodsRecord[]>([]); const [periodId, setPeriodId] = useState(""); const [catalogModules, setCatalogModules] = useState<ModulesRecord[]>();
   const [year, setYear] = useState(""); const [newYear, setNewYear] = useState(false);
+  const [draft,setDraft]=useState({program:"",section:""});
+  const [group,setGroup]=useState({program:"",section:""});
   const [searchDraft, setSearchDraft] = useState(""); const [semesterDraft, setSemesterDraft] = useState("");
   const [search, setSearch] = useState(""); const [semester, setSemester] = useState("");
   const [page, setPage] = useState(1); const [revision, setRevision] = useState(0);
@@ -35,21 +38,22 @@ export function YearlyLecturersPage() {
   }, []);
   useEffect(() => { if (!periodId) return; let active = true;
     const params = new URLSearchParams({ search, page: String(page) }); if (semester) params.set("semester", semester);
+    cohortParams(params,group.program,group.section);
     void authenticatedFetch(`/academic-periods/${periodId}/module-assignments/?${params}`).then(readJson<ModuleAssignmentPage>)
       .then((result) => { if (active) setData(result); }).catch((caught: unknown) => { if (active) setError(issue(caught)); });
     return () => { active = false; };
-  }, [periodId, search, semester, page, revision]);
+  }, [periodId, search, semester, page, revision, group]);
   const selectedYear = years?.find((row) => row.id === year); const selectedPeriod = periods.find((row) => row.id === periodId && row.academic_year_id === year);
   const styles = makeStyles(palette);
-  function load() { setError(""); setNotice(""); setData(undefined); setSearch(searchDraft.trim()); setSemester(semesterDraft); setPage(1); setRevision((n) => n + 1); }
+  function load() { setError(""); setNotice(""); setData(undefined); setGroup(draft); setSearch(searchDraft.trim()); setSemester(semesterDraft); setPage(1); setRevision((n) => n + 1); }
   function saved(receipt: ModuleAssignmentReceipt) {
-    setData((current) => current && ({ ...current, results: current.results.map((row) => row.module_id === receipt.module_id
+    setData((current) => current && ({ ...current, results: current.results.map((row) => assignmentKey(row) === assignmentKey(receipt)
       ? { ...row, module_offering_id: receipt.module_offering_id, lecturer_id: receipt.lecturer_id, lecturer_label: receipt.lecturer_label } : row) }));
     setEditing(undefined); setNotice(`${receipt.lecturer_label} assigned for Term ${selectedPeriod?.term}.`);
   }
   return <ScrollView style={styles.page} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
     <View style={styles.heading}><View style={styles.headingIcon}><Icon name="teaching" size={22} color={palette.action} /></View><View style={{ flex: 1 }}>
-      <Text style={styles.title}>Module assignments</Text><Text style={styles.muted}>Assign each module to a lecturer for one academic term.</Text></View>
+      <Text style={styles.title}>Module assignments</Text><Text style={styles.muted}>Assign one lecturer to each program and section for this term.</Text></View>
       <Pressable style={styles.outlineButton} onPress={() => { setError(""); setNewYear(true); }}><Icon name="add" color={palette.action} /><Text style={styles.actionText}>New year</Text></Pressable></View>
     {!!error && !editing && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
     {!!notice && <Text accessibilityRole="alert" style={styles.success}>{notice}</Text>}
@@ -59,16 +63,21 @@ export function YearlyLecturersPage() {
     {selectedYear && selectedPeriod && <>
       <View style={styles.card}><Text style={styles.sectionTitle}>Find modules</Text>
         <TextInput style={styles.input} placeholder="Module code or title" value={searchDraft} maxLength={150} onChangeText={setSearchDraft} />
+        <Text style={styles.label}>Program</Text><Picker selectedValue={draft.program} onValueChange={(program)=>setDraft({...draft,program})} style={styles.picker}>
+          <Picker.Item label={t("All programs")} value="" />{["CST","CS","CT"].map(code=><Picker.Item key={code} label={code} value={code}/>)}
+        </Picker>
+        <Text style={styles.label}>Section</Text><TextInput style={styles.input} maxLength={12} value={draft.section} onChangeText={section=>setDraft({...draft,section})}/>
+        <Text style={styles.muted}>Enter a section to plan a class. Leave empty for all, or use * for unsplit.</Text>
         <Text style={styles.label}>Semester</Text><Picker selectedValue={semesterDraft} onValueChange={setSemesterDraft} style={styles.picker}><Picker.Item label="All semesters" value="" />{[...new Set((catalogModules ?? []).map((row) => row.semester))].sort((a,b) => a-b).map((value) => <Picker.Item key={value} label={String(value)} value={String(value)} />)}</Picker>
         <View style={styles.actions}><Pressable style={styles.primaryButton} onPress={load}><Icon name="filter" color={palette.onAction} /><Text style={styles.primaryText}>Apply filters</Text></Pressable>
-          <Pressable style={styles.outlineButton} onPress={() => { setSearchDraft(""); setSemesterDraft(""); setError(""); setData(undefined); setSearch(""); setSemester(""); setPage(1); setRevision((n) => n + 1); }}><Text style={styles.actionText}>Clear</Text></Pressable></View>
+          <Pressable style={styles.outlineButton} onPress={() => { setSearchDraft(""); setSemesterDraft(""); setDraft({program:"",section:""});setGroup({program:"",section:""}); setError(""); setData(undefined); setSearch(""); setSemester(""); setPage(1); setRevision((n) => n + 1); }}><Text style={styles.actionText}>Clear</Text></Pressable></View>
       </View>
       {!data && !error && <Text style={styles.muted}>Loading modules…</Text>}
       {data && <><Text style={styles.muted}>{count(data.count, "module")}</Text>
-        {!data.results.length ? <View style={styles.card}><Text style={styles.muted}>No modules match these filters.</Text></View> : data.results.map((module) => <View key={module.module_id} style={styles.moduleCard}>
-          <View style={styles.moduleTitle}><View style={styles.moduleIcon}><Icon name="modules" color={palette.action} /></View><View style={{ flex: 1 }}><Text style={styles.moduleCode}>{module.code}</Text><Text style={styles.muted}>{module.title}</Text></View></View>
+        {!data.results.length ? <View style={styles.card}><Text style={styles.muted}>No modules match these filters.</Text></View> : data.results.map((module) => <View key={assignmentKey(module)} style={styles.moduleCard}>
+          <View style={styles.moduleTitle}><View style={styles.moduleIcon}><Icon name="modules" color={palette.action} /></View><View style={{ flex: 1 }}><Text style={styles.moduleCode}>{module.code} · {module.program_code} {module.section || (module.program_code === "LEGACY" ? "" : t("Unsplit"))}</Text><Text style={styles.muted}>{module.title}</Text></View></View>
           <View style={styles.moduleFoot}><View style={{ flex: 1 }}><Text style={styles.label}>Assigned lecturer</Text><Text style={[styles.assignment, !module.lecturer_id && { color: palette.warning }]}>{module.lecturer_label ?? "Unassigned"}</Text></View>
-            <Pressable style={styles.outlineButton} onPress={() => { setError(""); setEditing(module); }}><Icon name="edit" color={palette.action} /><Text style={styles.actionText}>{module.lecturer_id ? "Change" : "Assign"}</Text></Pressable></View>
+            <Pressable disabled={module.program_code==="LEGACY"} style={styles.outlineButton} onPress={() => { setError(""); setEditing(module); }}><Icon name="edit" color={palette.action} /><Text style={styles.actionText}>{module.lecturer_id ? "Change" : "Assign"}</Text></Pressable></View>
         </View>)}
         {(data.previous || data.next) && <PageNavigation page={page} previous={!!data.previous} next={!!data.next}
           onChange={(value) => { setData(undefined); setError(""); setPage(value); }} />}
@@ -105,12 +114,12 @@ function LecturerModal({ year, period, module, error, onError, onClose, onSaved 
   }, [query, queryRevision, onError]);
   const selected = useMemo(() => lecturers.find((row) => row.id === selection), [lecturers, selection]);
   async function save() { if (!selected || saving) return; setSaving(true); onError("");
-    try { const response = await authenticatedFetch(`/academic-periods/${period.id}/module-assignments/`, { method: "POST", body: JSON.stringify({ module_id: module.module_id, lecturer_id: selected.id }) }); onSaved(await readJson<ModuleAssignmentReceipt>(response, "lecturer_id")); }
+    try { const response = await authenticatedFetch(`/academic-periods/${period.id}/module-assignments/`, { method: "POST", body: JSON.stringify({ module_id: module.module_id, program_code:module.program_code, section:module.section, lecturer_id: selected.id }) }); onSaved(await readJson<ModuleAssignmentReceipt>(response, "lecturer_id")); }
     catch (caught) { onError(issue(caught)); } finally { setSaving(false); }
   }
   return <Modal visible transparent animationType="slide" onRequestClose={onClose}><View style={s.scrim}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: "flex-end" }}><View style={s.modal}>
     <View style={s.modalHeading}><Text style={s.sectionTitle}>{review ? "Review assignment" : "Choose lecturer"}</Text><Pressable onPress={onClose}><Icon name="close" color={palette.muted} /></Pressable></View>
-    <Text style={s.muted}>{module.code} · {module.title} · {year.name} · Term {period.term}</Text>
+    <Text style={s.muted}>{module.code} · {module.program_code} {module.section} · {module.title} · {year.name} · Term {period.term}</Text>
     {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
     {!review ? <>
       <Text style={s.label}>Lecturer username or email</Text><TextInput style={s.input} value={queryDraft} maxLength={254} onChangeText={setQueryDraft} placeholder="Search active lecturers" />
@@ -118,7 +127,7 @@ function LecturerModal({ year, period, module, error, onError, onClose, onSaved 
       {loading ? <Text style={s.muted}>Loading lecturers…</Text> : <Picker selectedValue={selection} onValueChange={setSelection} style={s.picker}><Picker.Item label={t("Select lecturer")} value="" />{lecturers.map((row) => <Picker.Item key={row.id} value={row.id} label={`${row.username}${row.email ? ` · ${row.email}` : ""}`} />)}</Picker>}
       <View style={s.actions}><Pressable disabled={!selected} style={[s.primaryButton, !selected && s.disabled]} onPress={() => setReview(true)}><Text style={s.primaryText}>Review assignment</Text></Pressable><Pressable style={s.outlineButton} onPress={onClose}><Text style={s.actionText}>Cancel</Text></Pressable></View>
     </> : <>
-      <View style={s.reviewLine}><Text style={s.label}>Academic term</Text><Text style={s.body}>{year.name} · Term {period.term}</Text></View><View style={s.reviewLine}><Text style={s.label}>Module</Text><Text style={s.body}>{module.code} · {module.title}</Text></View>
+      <View style={s.reviewLine}><Text style={s.label}>Academic term</Text><Text style={s.body}>{year.name} · Term {period.term}</Text></View><View style={s.reviewLine}><Text style={s.label}>Module</Text><Text style={s.body}>{module.code} · {module.program_code} {module.section} · {module.title}</Text></View>
       <View style={s.reviewLine}><Text style={s.label}>Current lecturer</Text><Text style={s.body}>{module.lecturer_label ?? "Unassigned"}</Text></View><View style={s.reviewLine}><Text style={s.label}>New lecturer</Text><Text style={s.body}>{selected?.username}</Text></View>
       <Text style={s.muted}>This assignment applies to this term only.</Text>
       <View style={s.actions}><Pressable disabled={saving} style={s.outlineButton} onPress={() => { onError(""); setReview(false); }}><Text style={s.actionText}>Back</Text></Pressable><Pressable disabled={saving} style={s.primaryButton} onPress={() => void save()}><Text style={s.primaryText}>{saving ? "Saving…" : "Save assignment"}</Text></Pressable></View>

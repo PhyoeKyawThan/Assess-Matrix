@@ -32,7 +32,10 @@ class AnnouncementInput(StrictRequestSerializer):
 
 def announcement_record(row: Announcement) -> dict[str, Any]:
     modules = [
-        {key: module[key] for key in ("result_sheet_id", "code", "title", "allocation")}
+        {
+            **{key: module[key] for key in ("code", "title", "allocation")},
+            "result_sheet_ids": module.get("result_sheet_ids") or [module["result_sheet_id"]],
+        }
         for module in row.report["modules"]
     ]
     return {
@@ -41,7 +44,7 @@ def announcement_record(row: Announcement) -> dict[str, Any]:
         "period_label": row.report["period_label"],
         "semester": row.semester,
         "program_code": row.program_code or None,
-        "result_sheet_ids": [module["result_sheet_id"] for module in modules],
+        "result_sheet_ids": [pk for module in modules for pk in module["result_sheet_ids"]],
         "modules": modules,
         "student_count": row.report["student_count"],
         "status": "PUBLISHED" if row.published_at else "DRAFT",
@@ -57,6 +60,7 @@ def student_result(row: PublishedResult) -> dict[str, Any]:
     if announcement.published_at is None:
         raise RuntimeError("Official results must belong to a published announcement.")
     return {
+        "section": "",
         **row.record,
         "announcement_id": str(announcement.pk),
         "period_label": announcement.report["period_label"],

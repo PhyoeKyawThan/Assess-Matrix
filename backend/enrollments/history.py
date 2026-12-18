@@ -53,6 +53,7 @@ class StaffSemesterHistorySerializer(serializers.ModelSerializer[SemesterEnrollm
             "program",
             "semester",
             "roll_number",
+            "section",
             "modules",
         )
 

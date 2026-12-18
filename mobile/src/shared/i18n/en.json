@@ -474,7 +474,6 @@
   "Username or full name": "Username or full name",
   "Enrollment rows as JSON": "Enrollment rows as JSON",
   "Materials and submissions": "Materials and submissions",
-  "Result pages": "Result pages",
   "Selected files": "Selected files",
   "User pages": "User pages",
   "Yearly module lecturers": "Yearly module lecturers",
@@ -607,5 +606,15 @@
   "This semester has a frozen roster.": "This semester has a frozen roster.",
   "Enter this ID on Students or use an existing active login.": "Enter this ID on Students or use an existing active login.",
   "Enter this ID on Lecturers or use an existing active login.": "Enter this ID on Lecturers or use an existing active login.",
-  "Enter this code on Modules or use an existing module.": "Enter this code on Modules or use an existing module."
+  "Enter this code on Modules or use an existing module.": "Enter this code on Modules or use an existing module.",
+  "Section (optional)": "Section (optional)",
+  "Target section (optional)": "Target section (optional)",
+  "Unsplit": "Unsplit",
+  "Change section": "Change section",
+  "Leave empty for all, or use * for unsplit.": "Leave empty for all, or use * for unsplit.",
+  "Enter a section to plan a class. Leave empty for all, or use * for unsplit.": "Enter a section to plan a class. Leave empty for all, or use * for unsplit.",
+  "Assign one lecturer to each program and section for this term.": "Assign one lecturer to each program and section for this term.",
+  "Add a section column for split classes.": "Add a section column for split classes.",
+  "Plan and result records prevent lecturer changes.": "Plan and result records prevent lecturer changes.",
+  "Use a separate assignment row for each program and section.": "Use a separate assignment row for each program and section."
 }

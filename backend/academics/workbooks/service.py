@@ -60,7 +60,10 @@ def persist(plan: Plan) -> None:
             model.objects.bulk_create(rows, batch_size=500)
     User.objects.bulk_update(plan.updates[User], ["first_name", "last_name"], batch_size=500)
     SemesterEnrollment.objects.bulk_update(
-        plan.updates[SemesterEnrollment], ["roll_number"], batch_size=500
+        plan.updates[SemesterEnrollment], ["roll_number", "section"], batch_size=500
+    )
+    ModuleEnrollment.objects.bulk_update(
+        plan.updates[ModuleEnrollment], ["module_offering"], batch_size=500
     )
     TeachingAssignment.objects.bulk_update(
         plan.updates[TeachingAssignment], ["lecturer"], batch_size=500

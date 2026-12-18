@@ -1,7 +1,7 @@
 # Codex handover
 S02 merged into main. The local continuation implements the academic catalog,
 enrollment, assessment planning, private submissions, markbook, result evidence
-review, progress, inbox, and account recovery. OpenAPI 0.19.0 identifies
+review, progress, inbox, and account recovery. OpenAPI 0.40.0 identifies
 implemented operations. Development uses synthetic fixtures and the production
 configuration stages the preserved Django and Expo architecture.
 
@@ -41,9 +41,9 @@ all 18 tests. See [local setup](../backend/README.md#native-local-testing).
 
 ## Current academic setup
 
-Admin and Student Affairs add modules from **Modules** with code, name, and semester. Student placements retain the student's CS/CT/CST identity, but every student in a semester is enrolled in all modules for that semester. Academic periods are date-based. There are no curriculum versions, curriculum mappings, or class sections. See [API contracts](api.md) for request and role rules.
+Admin and Student Affairs add modules from **Modules** with code, name, and semester. Student placements retain the student's CS/CT/CST identity, but every student in a semester is enrolled in all modules for that semester. Academic periods are date-based. An optional section on each placement selects a separate roster within its program. Section decisions are independent for each term. See [API contracts](api.md) for request and role rules.
 
-The UCSH spreadsheet importer is `backend/curriculum/management/commands/import_ucsh_rosters.py`. It reads the first worksheet of the supplied timetable and `All*.xlsx` workbooks per cohort. Run it without `--commit` to review redacted counts. To import accounts and modules use `uv run python manage.py import_ucsh_rosters --commit`; add `--academic-period-id <UUID>` to create semester placements and rosters. New students use username `<roll-prefix>-<three-digit-seat>`, have blank email for later UCSH addresses, and receive the default password `P@ssw0rd` (override with `ASSESS_MATRIX_SEED_PASSWORD`). Existing passwords are not changed. Keep the real roll-call spreadsheets out of Git.
+The UCSH spreadsheet importer is `backend/curriculum/management/commands/import_ucsh_rosters.py`. It reads the first worksheet of the supplied timetable and `All*.xlsx` workbooks per cohort. Run it without `--commit` to review redacted counts. For 2CS and 3CS, use worksheets identifying A or B. An optional `All` sheet must agree with the combined membership. Supply `--lecturer-column N` with the one-based timetable column to flag multiple lecturer names. Verify each login against the official directory. To import accounts and modules use `uv run python manage.py import_ucsh_rosters --commit`; add `--academic-period-id <UUID>` to create semester placements and rosters. New students use username `<roll-prefix>-<three-digit-seat>`, have blank email for later UCSH addresses, and receive the default password `P@ssw0rd` (override with `ASSESS_MATRIX_SEED_PASSWORD`). Existing passwords are not changed. Keep the real roll-call spreadsheets out of Git.
 Run `uv run --python 3.12 --env-file .env python manage.py migrate` from
 `backend/` to apply all pending migrations on an existing local database.
 Run `npm ci` from `mobile/` before restarting Expo.
@@ -188,3 +188,21 @@ OpenAPI 0.34.0 implements the previously drafted publication, export and own-res
 Nine supplied UCSH assessment workbook structures informed the output layout: a cohort summary plus a module worksheet with assessment category contributions and totals. Both XLSX and PDF follow this structure, including exact totals captured by the backend. Workbook mark values are written as literal decimal strings to prevent Excel from losing snapshot precision, and text cells cannot become formulas. No live student data or original assessment workbook was copied into the repository. PDF uses WeasyPrint and installed Myanmar-capable fonts, XLSX uses XlsxWriter. The new dependencies are pinned and locked; native Linux setup and CI install the necessary Pango runtime and fonts.
 
 Local verification: 36 backend tests passed on SQLite, including a full review-to-publication workflow, XLSX content checks, PDF generation, CS/CT cohort isolation, cross-role denial, overlapping publication rollback and idempotency. Ruff and mypy for the changed backend modules, Django checks, migration drift check, OpenAPI validation, and the matching 117-operation Postman inventory passed. Mobile type checking, ESLint, five Vitest tests, and Expo web export passed. A synthetic two-page A4 PDF was rendered and visually inspected, including Burmese student text and module details. The configured MySQL account was denied CREATE DATABASE, so an independent MySQL 8.4.13 instance was initialized in a temporary directory with a private Unix socket. All 36 backend tests passed on that instance, including the full migration chain, and it was stopped after verification. The live academic database was not migrated or used for tests. Apply the new `results.0002` migration with the preceding academic migrations when ready to run against local data. Native Android acceptance and official institutional rounding/non-graded status policies remain open.
+
+## Optional teaching sections · local handover · 18 December 2026
+
+The [seven-phase record](agile/section-aware-teaching-plan.md#local-implementation-record) covers the changes on `feat/core-excel-global-entry`. The [annual workbook guide](academic-workbook.md) and OpenAPI 0.40.0 supersede earlier descriptions of shared semester rosters. No real workbook, account credentials or database backup belongs in Git.
+
+### Migration and recovery
+
+1. Back up the database and private media together. Test the restoration on a separate database. Record counts of placements, offering IDs, rosters, assignments and locked sheets before upgrading.
+2. Apply the enrollment and teaching migrations together with `python manage.py migrate`. An offering with a single roster program takes that program and a blank section. An empty semester 1 or 2 offering is CST. A mixed roster or an empty upper-year offering is marked `LEGACY`. The migration preserves primary keys and existing academic evidence.
+3. Compare the saved counts and IDs. Review the affected offering IDs privately with `ModuleOffering.objects.filter(program_code="LEGACY").values_list("id", flat=True)` in a Django shell after importing the model from `teaching.models`. Mixed classes retain their original assignment and evidence. Reconcile them with the registrar before changing their structure. The importer and assignment forms block automatic splits. Use separate offerings for a new term.
+4. If the release must be rolled back after split data has been written, stop writes and restore the matching application, database and media backup. A reverse migration refuses to collapse named sections or multiple offerings for one module in a period. Preserve any post-upgrade records for separate reconciliation. Never combine locked rows to bypass this guard.
+
+### Readiness and outstanding checks
+
+- Start with a private copy of the current template. Confirm the official student and lecturer login IDs, compare each class against its roll call and check term assignments against the timetable. Do not turn a list of lecturer names into one account. The local parser can flag multiple names for review. Co-teaching policy remains open.
+- Preview each term separately. Resolve every row error before confirming. A changed assignment, roster or section can invalidate the preview. Preview again after a correction. An identical confirmation retry returns the original receipt within the token lifetime.
+- A protected plan, result sheet or related student target blocks an unsafe move. Changes to official evidence require an institutional decision. Matching categories, allocations and exactly one locked row per student and module are required for a combined report.
+- The private source workbooks were unavailable. The local web exercise used a filled copy of the shipped template and synthetic accounts. The Android JavaScript bundle exported successfully. Repeat the enrollment, lecturer, review and student workflows on a device before mobile release.

@@ -10,7 +10,7 @@ Resource inventory (relative paths; CRUD only where lifecycle permits):
 - module-offerings/{id}/result-sheet; result-sheets/{id}/submit, return, verify, lock; announcements (publish, export).
 - me/enrollments, assessments, progress, academic-history, results, performance-targets; analytics/module-offerings/{id}; dashboard.
 - notifications (read, read-all), me/notification-preferences, me/devices; ai/performance-insights (async status), me/ai-insights.
-Current canonical contract is OpenAPI 0.39.0 in `postman/specs/assess-matrix-v1.json`. Modules are classified only by code, title, and semester; student program remains part of placement history. Placement creates rosters for every module matching the semester, and roster synchronization is server-owned. TypeScript types are generated from this contract and contract tests validate actual DRF responses. Postman collection mirrors active operations. Inventory is not a complete contract and must not be treated as one.
+Current canonical contract is OpenAPI 0.40.0 in `postman/specs/assess-matrix-v1.json`. Modules are classified only by code, title, and semester; student program remains part of placement history. The server places each student into exactly one matching roster per semester module using the term, program and optional section. TypeScript types are generated from this contract and contract tests validate actual DRF responses. Postman collection mirrors active operations. Inventory is not a complete contract and must not be treated as one.
 
 S02 approval: OpenAPI 0.6.0 approves only login, refresh, logout, CSRF,
 current-user and administrator user-management operations. See
@@ -233,3 +233,12 @@ to `POST /academic-imports/commit/` within 15 minutes. A stale or mismatched
 preview returns 409. A confirmed import returns its receipt. The latest 20
 receipts are available from `GET /academic-imports/`. See the OpenAPI examples
 and [workbook guide](academic-workbook.md).
+
+## 0.40.0 · Optional teaching sections
+
+- Administrator and Student Affairs placements accept an optional section. Trim outer space, uppercase ASCII, then match `[A-Z0-9][A-Z0-9_-]{0,11}` or use the empty string. Within a period, program and semester, use either named sections or an unsplit cohort. Roll numbers stay unique across sections. Filter omission includes all sections. An empty section filter matches only unsplit rows.
+- PATCH /semester-enrollments/{id}/ accepts only expected_section and section. An identical retry is safe. Stale changes, incompatible cohort modes or existing plans, results and related work block a transfer with 409. The correction moves every applicable module together. Term preparation and progression take target_section independently. Pending choices have no destination.
+- Administrators assign by module_id, program_code, section and lecturer_id within one period. CST is implicit only for semesters 1–2. A legacy offering retains its own ID, assignment and history. No new mixed offerings or automatic splits. Keep unresolved co-teachers for review outside the account list. Neither manual nor Excel changes may replace lecturers after plans or results.
+- A semester 3 module with CS A, CS B and CT unsplit has three offerings. A lecturer assigned CS A and CT sees only those two classes. Two different program cohorts may both use A. Filters and counts apply after authorization.
+- The annual workbook retains eight tabs. New enrollment rows append section. Assignment rows append program_code and section to module_code and lecturer_id. Old assignments require exactly one unambiguous unsplit cohort. An ambiguous preview returns a row issue and no token. The enrollment-only upload also accepts section.
+- Student Affairs selects locked sheets. Each selected module must cover every chosen placement exactly once across all its sheets. Preserve per-row offering and snapshot provenance. The API lists result_sheet_ids per module. Identical category titles, allocations and plan totals can share one report. Return 409 for incompatible structures until a reporting rule is agreed. Existing exports retain their original schema.

@@ -176,6 +176,7 @@ def test_staff_advances_only_to_a_catalog_available_program_semester() -> None:
         "source_enrollment_id": placement["id"],
         "outcome": "PROMOTE",
         "target_program_code": "CT",
+        "target_section": "B",
     }
     payload = {**params, "choices": [choice]}
     assert affairs.post(path, payload, format="json").status_code == 200
@@ -186,6 +187,7 @@ def test_staff_advances_only_to_a_catalog_available_program_semester() -> None:
         "/api/v1/semester-enrollments/", {"academic_period_id": target["id"]}
     ).json()["results"]
     [next_placement] = [row for row in moved if row["student_id"] == str(student.pk)]
+    assert next_placement["section"] == "B"
     assert (next_placement["program_code"], next_placement["semester"]) == ("CT", 3)
 
 
@@ -202,7 +204,7 @@ def test_module_assignment_is_term_scoped_and_supports_multiple_modules_per_lect
         semester=3,
     )
     url = f"/api/v1/academic-periods/{period['academic_period_id']}/module-assignments/"
-    payload = {"module_id": module["id"], "lecturer_id": str(replacement.pk)}
+    payload = {"module_id": module["id"], "lecturer_id": str(replacement.pk), "program_code": "CS"}
     assert second.get(url).status_code == 403
     changed = admin.post(url, payload, format="json")
     assert changed.status_code == 200
@@ -219,7 +221,13 @@ def test_module_assignment_is_term_scoped_and_supports_multiple_modules_per_lect
     assert results.json()["results"][0]["lecturer_id"] == str(replacement.pk)
     second_module = submit(admin, "modules", code="SYN-CS-04", title="Second systems", semester=3)
     second_assignment = admin.post(
-        url, {"module_id": second_module["id"], "lecturer_id": str(replacement.pk)}, format="json"
+        url,
+        {
+            "module_id": second_module["id"],
+            "lecturer_id": str(replacement.pk),
+            "program_code": "CS",
+        },
+        format="json",
     )
     assert second_assignment.status_code == 200
     other_period = submit(
@@ -233,7 +241,9 @@ def test_module_assignment_is_term_scoped_and_supports_multiple_modules_per_lect
     other_url = f"/api/v1/academic-periods/{other_period['id']}/module-assignments/"
     next_lecturer = User.objects.create_user(username="next-term-lecturer", role=User.Role.LECTURER)
     other_assignment = admin.post(
-        other_url, {"module_id": module["id"], "lecturer_id": str(next_lecturer.pk)}, format="json"
+        other_url,
+        {"module_id": module["id"], "lecturer_id": str(next_lecturer.pk), "program_code": "CS"},
+        format="json",
     )
     assert other_assignment.status_code == 200
     other_rows = admin.get(other_url, {"search": "CS systems"}).json()["results"]

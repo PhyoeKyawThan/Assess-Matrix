@@ -5,3 +5,7 @@ The four academic-imports endpoints require ADMIN because a workbook can
 create accounts, schedule periods and assign lecturers. Student Affairs
 retains its separate semester enrollment tools. File upload grants no
 permission to change passwords, roles, existing emails, marks or progression.
+
+## Teaching scope in 0.40.0
+
+Each assignment gives the lecturer access to one offering, identified by term, module, program and optional section. Repeated labels in another term or program confer no access. Blank sections cover only unsplit classes. Lecturer lists, counts, downloads, assessments, result sheets and write operations use the current assignment. Every mark in a batch must belong to the assessment's own roster. Enrollment corrections are available to administrators and Student Affairs. Only administrators can assign lecturers or confirm an annual workbook.

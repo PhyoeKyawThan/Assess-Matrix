@@ -16,6 +16,7 @@ from enrollments.models import SemesterEnrollment
 from enrollments.serializers import SemesterEnrollmentSerializer
 from results.models import ResultSheet
 from submissions.views import SubmissionScope
+from teaching.cohorts import filter_cohort
 from teaching.models import ModuleEnrollment, ModuleOffering
 
 from .models import PerformanceTarget
@@ -69,6 +70,8 @@ class AcademicHistory(SubmissionScope[ModuleEnrollment]):
                     "module_offering_id": str(entry.module_offering_id),
                     "offering_label": str(entry.module_offering),
                     "period_label": str(entry.module_offering.academic_period),
+                    "section": entry.semester_enrollment.section,
+                    "program_code": entry.semester_enrollment.program_code,
                     "progress": module_progress(entry),
                 }
                 for entry in page
@@ -92,7 +95,9 @@ class PeriodAnalytics(SubmissionScope[ModuleOffering]):
 
     def get(self, request: Request, id: UUID) -> Response:
         period = get_object_or_404(AcademicPeriod.objects.select_related("academic_year"), pk=id)
-        offerings = ModuleOffering.objects.filter(academic_period=period)
+        offerings = filter_cohort(
+            ModuleOffering.objects.filter(academic_period=period), request.query_params
+        )
         search = serializers.CharField(max_length=150, allow_blank=True).run_validation(
             request.query_params.get("search", "")
         )
@@ -100,9 +105,9 @@ class PeriodAnalytics(SubmissionScope[ModuleOffering]):
             Q(module__code__icontains=search) | Q(module__title__icontains=search)
         )
         page = self.paginate_queryset(
-            filtered.select_related("module", "teaching_assignment", "resultsheet").order_by(
-                "module__semester", "module__code", "pk"
-            )
+            filtered.select_related(
+                "module", "academic_period__academic_year", "teaching_assignment", "resultsheet"
+            ).order_by("module__semester", "module__code", "pk")
         )
         if page is None:
             raise RuntimeError("Academic term analytics require pagination.")
@@ -111,6 +116,8 @@ class PeriodAnalytics(SubmissionScope[ModuleOffering]):
                 {
                     "analytics": module_analytics(offering),
                     "module_code": offering.module.code,
+                    "program_code": offering.program_code,
+                    "section": offering.section,
                     "semester": offering.module.semester,
                     "lecturer_assigned": hasattr(offering, "teaching_assignment"),
                     "result_status": (
@@ -124,8 +131,8 @@ class PeriodAnalytics(SubmissionScope[ModuleOffering]):
             {
                 "academic_period_id": str(period.pk),
                 "period_label": str(period),
-                "enrolled_student_count": SemesterEnrollment.objects.filter(
-                    academic_period=period
+                "enrolled_student_count": filter_cohort(
+                    SemesterEnrollment.objects.filter(academic_period=period), request.query_params
                 ).count(),
                 "offering_count": offerings.count(),
                 "assigned_offering_count": offerings.filter(

@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Assess-Matrix draft contract",
-    "version": "0.39.0",
-    "description": "OpenAPI 0.38.0 lets administrators enter or edit account full names and returns recorded names in the account directory."
+    "version": "0.40.0",
+    "description": "Term placements and teaching by program and optional section. A blank section is a literal unsplit cohort."
   },
   "servers": [
     {
@@ -199,7 +199,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Admin only. Eight tabs, selected term. Enrollment adds section. Assignment adds program_code and section after lecturer_id. Ambiguous v1 assignments produce row issues at preview. Confirmation requires the same signed plan."
       }
     },
     "/academic-imports/commit/": {
@@ -333,7 +334,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Admin only. Eight tabs, selected term. Enrollment adds section. Assignment adds program_code and section after lecturer_id. Ambiguous v1 assignments produce row issues at preview. Confirmation requires the same signed plan."
       }
     },
     "/academic-imports/": {
@@ -3385,7 +3387,7 @@
             }
           },
           "409": {
-            "description": "Error",
+            "description": "Duplicate offering, shared legacy data, conflicting cohort or assignment protected by plan or results.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3612,7 +3614,7 @@
             }
           },
           "409": {
-            "description": "Error",
+            "description": "Duplicate offering, shared legacy data, conflicting cohort or assignment protected by plan or results.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3787,6 +3789,32 @@
               "maximum": 100,
               "default": 20
             }
+          },
+          {
+            "name": "program_code",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CST",
+                "CS",
+                "CT"
+              ]
+            }
+          },
+          {
+            "name": "section",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "description": "Trim outer whitespace and uppercase ASCII letters. Use 1–12 letters, digits, underscores or hyphens, starting with a letter or digit. Empty means unsplit.",
+              "examples": [
+                " a ",
+                "B",
+                ""
+              ]
+            },
+            "allowEmptyValue": true
           }
         ],
         "description": "Administrators write. Student Affairs reads the institution catalog. Lecturers read only their assigned offerings.Shared offerings require institutional approval. Offering reassignment is blocked once roster entries exist."
@@ -3859,7 +3887,7 @@
             }
           },
           "409": {
-            "description": "Error",
+            "description": "Duplicate offering, shared legacy data, conflicting cohort or assignment protected by plan or results.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4192,6 +4220,20 @@
               "maximum": 10
             },
             "description": "Filter by semester number."
+          },
+          {
+            "name": "section",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "description": "Trim outer whitespace and uppercase ASCII letters. Use 1–12 letters, digits, underscores or hyphens, starting with a letter or digit. Empty means unsplit.",
+              "examples": [
+                " a ",
+                "B",
+                ""
+              ]
+            },
+            "allowEmptyValue": true
           }
         ],
         "description": "Administrators and Student Affairs place students in a program, semester and academic period. The server creates or reuses every module offering and roster entry for the selected semester atomically."
@@ -4220,6 +4262,15 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SemesterEnrollmentsRecord"
+                },
+                "example": {
+                  "id": "41234567-89ab-4cde-8fab-0123456789ab",
+                  "student_id": "01234567-89ab-4cde-8fab-0123456789ab",
+                  "academic_period_id": "01234567-89ab-4cde-8fab-0123456789ab",
+                  "program_code": "CS",
+                  "semester": 3,
+                  "roll_number": "007",
+                  "section": "A"
                 }
               }
             }
@@ -4310,6 +4361,14 @@
                     "roll_number": "SYN-01"
                   }
                 ]
+              },
+              "example": {
+                "student_id": "01234567-89ab-4cde-8fab-0123456789ab",
+                "academic_period_id": "01234567-89ab-4cde-8fab-0123456789ab",
+                "program_code": "CS",
+                "semester": 3,
+                "roll_number": "007",
+                "section": "A"
               }
             }
           }
@@ -4324,6 +4383,7 @@
         "operationId": "getSemesterEnrollmentsById",
         "summary": "GET /semester-enrollments/{id}/",
         "x-roles": [
+          "ADMIN",
           "STUDENT_AFFAIRS"
         ],
         "x-contract-status": "approved-s04",
@@ -4430,6 +4490,133 @@
         ],
         "x-object-scope": "institutional placements for Student Affairs",
         "description": "Student Affairs reads a placement with its program, semester and academic period."
+      },
+      "patch": {
+        "operationId": "correctEnrollmentSection",
+        "summary": "Correct a placement's section atomically",
+        "x-roles": [
+          "ADMIN",
+          "STUDENT_AFFAIRS"
+        ],
+        "x-contract-status": "approved-s04",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": [],
+            "csrf": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SemesterEnrollmentsRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SectionCorrection"
+              },
+              "example": {
+                "expected_section": "A",
+                "section": "B"
+              }
+            }
+          }
+        },
+        "x-object-scope": "administrative catalog or own assignments",
+        "description": "Administrator or Student Affairs. Supply its expected section. Returns 409 for stale placement, a mixed cohort or dependent academic work. Same destination is retry safe."
       }
     },
     "/progression-decisions/": {
@@ -4899,6 +5086,40 @@
               "minimum": 1,
               "maximum": 100,
               "default": 20
+            }
+          },
+          {
+            "name": "program_code",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CST",
+                "CS",
+                "CT"
+              ]
+            }
+          },
+          {
+            "name": "section",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "description": "Trim outer whitespace and uppercase ASCII letters. Use 1–12 letters, digits, underscores or hyphens, starting with a letter or digit. Empty means unsplit.",
+              "examples": [
+                " a ",
+                "B",
+                ""
+              ]
+            },
+            "allowEmptyValue": true
+          },
+          {
+            "name": "module_offering_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -7319,7 +7540,7 @@
           }
         },
         "x-object-scope": "institutional academic period and selected locked module records",
-        "description": "Student Affairs lists or prepares immutable announcement evidence from selected locked module sheets in one period and semester, optionally restricted to a student program. Identical selection is safe to retry.",
+        "description": "Student Affairs selects locked sheets covering each placement once per module. A missing, duplicate, incompatible or already published group returns 409. Each module lists all contributing sheet IDs.",
         "parameters": []
       }
     },
@@ -14090,6 +14311,32 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "name": "program_code",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CST",
+                "CS",
+                "CT"
+              ]
+            }
+          },
+          {
+            "name": "section",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "description": "Trim outer whitespace and uppercase ASCII letters. Use 1–12 letters, digits, underscores or hyphens, starting with a letter or digit. Empty means unsplit.",
+              "examples": [
+                " a ",
+                "B",
+                ""
+              ]
+            },
+            "allowEmptyValue": true
           }
         ],
         "x-object-scope": "assigned lecturer or Student Affairs review, according to role and state",
@@ -14664,6 +14911,32 @@
               ]
             },
             "description": "Filter by saved staff decision or target-term enrollment."
+          },
+          {
+            "name": "program_code",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CST",
+                "CS",
+                "CT"
+              ]
+            }
+          },
+          {
+            "name": "section",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "description": "Trim outer whitespace and uppercase ASCII letters. Use 1–12 letters, digits, underscores or hyphens, starting with a letter or digit. Empty means unsplit.",
+              "examples": [
+                " a ",
+                "B",
+                ""
+              ]
+            },
+            "allowEmptyValue": true
           }
         ],
         "description": "Administrators and Student Affairs preview students from a source period for a later target period. Promotion options are limited to the next semester when the next semester has modules in the catalog. Each advancement remains a manual staff decision; no grade or calendar rule advances students automatically."
@@ -14964,9 +15237,35 @@
               "maximum": 10
             },
             "description": "Filter by semester."
+          },
+          {
+            "name": "program_code",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CST",
+                "CS",
+                "CT"
+              ]
+            }
+          },
+          {
+            "name": "section",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "description": "Trim outer whitespace and uppercase ASCII letters. Use 1–12 letters, digits, underscores or hyphens, starting with a letter or digit. Empty means unsplit.",
+              "examples": [
+                " a ",
+                "B",
+                ""
+              ]
+            },
+            "allowEmptyValue": true
           }
         ],
-        "description": "List module lecturers for the selected academic term."
+        "description": "One row per cohort and module, including unassigned modules. Filter before pagination. Specify a program and section to plan a new class."
       },
       "post": {
         "operationId": "postPeriodModuleAssignment",
@@ -15043,7 +15342,7 @@
             }
           },
           "409": {
-            "description": "Error",
+            "description": "Duplicate offering, shared legacy data, conflicting cohort or assignment protected by plan or results.",
             "content": {
               "application/json": {
                 "schema": {
@@ -15074,7 +15373,7 @@
           }
         },
         "x-object-scope": "selected institutional academic period and module catalog",
-        "description": "Assign or update one active lecturer for a module in the selected academic term. A newly created offering receives matching semester placements. Safe to retry.",
+        "description": "Assign exactly one cohort. A blank section never matches a named class. No lecturer change after a plan or result sheet exists.",
         "requestBody": {
           "required": true,
           "content": {
@@ -15084,7 +15383,9 @@
               },
               "example": {
                 "module_id": "01234567-89ab-4cde-8fab-0123456789ab",
-                "lecturer_id": "01234567-89ab-4cde-8fab-0123456789ab"
+                "lecturer_id": "01234567-89ab-4cde-8fab-0123456789ab",
+                "program_code": "CS",
+                "section": "A"
               }
             }
           }
@@ -15249,6 +15550,32 @@
               "maxLength": 150
             },
             "example": "SYN-101"
+          },
+          {
+            "name": "program_code",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CST",
+                "CS",
+                "CT"
+              ]
+            }
+          },
+          {
+            "name": "section",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "description": "Trim outer whitespace and uppercase ASCII letters. Use 1–12 letters, digits, underscores or hyphens, starting with a letter or digit. Empty means unsplit.",
+              "examples": [
+                " a ",
+                "B",
+                ""
+              ]
+            },
+            "allowEmptyValue": true
           }
         ],
         "x-object-scope": "institutional academic period",
@@ -15397,7 +15724,7 @@
           }
         },
         "x-object-scope": "existing active student accounts selected by username; placement authorized for selected academic period",
-        "description": "The first worksheet must have headers username, program_code, semester, and roll_number. The first non-empty row is the header. Existing active student accounts are matched by username; no user UUID is required in Excel. Rows are validated as one batch and applied atomically. Any invalid row prevents every write. CST is allowed only in semesters 1–2, and CS or CT in semesters 3–10."
+        "description": "One sheet with username, program_code, semester, roll_number and optional section. A missing section means unsplit. Atomic batch."
       }
     }
   },
@@ -15536,7 +15863,7 @@
         ],
         "additionalProperties": false,
         "example": {
-          "academic_year": "2026\u201327",
+          "academic_year": "2026–27",
           "term": 1,
           "summary": [
             {
@@ -15592,7 +15919,7 @@
         ],
         "additionalProperties": false,
         "example": {
-          "academic_year": "2026\u201327",
+          "academic_year": "2026–27",
           "term": 1,
           "summary": [
             {
@@ -16470,6 +16797,24 @@
           "module_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "section": {
+            "type": "string",
+            "description": "Trim outer whitespace and uppercase ASCII letters. Use 1–12 letters, digits, underscores or hyphens, starting with a letter or digit. Empty means unsplit.",
+            "examples": [
+              " a ",
+              "B",
+              ""
+            ]
+          },
+          "program_code": {
+            "type": "string",
+            "enum": [
+              "CST",
+              "CS",
+              "CT"
+            ],
+            "description": "Required from semester 3. Defaults to CST for semesters 1 and 2."
           }
         },
         "required": [
@@ -16504,6 +16849,26 @@
           },
           "module_code": {
             "type": "string"
+          },
+          "program_code": {
+            "type": "string",
+            "enum": [
+              "CST",
+              "CS",
+              "CT",
+              "LEGACY"
+            ],
+            "description": "LEGACY is a preserved shared or unclassified offering, never a new destination."
+          },
+          "section": {
+            "type": "string",
+            "pattern": "^(?:[A-Z0-9][A-Z0-9_-]{0,11})?$",
+            "description": "Canonical section. Empty string denotes unsplit. A filter with no section parameter includes all sections.",
+            "examples": [
+              "A",
+              "B",
+              ""
+            ]
           }
         },
         "required": [
@@ -16511,7 +16876,9 @@
           "academic_period_id",
           "module_id",
           "label",
-          "module_code"
+          "module_code",
+          "program_code",
+          "section"
         ],
         "additionalProperties": false,
         "examples": [
@@ -16585,6 +16952,15 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 32
+          },
+          "section": {
+            "type": "string",
+            "description": "Trim outer whitespace and uppercase ASCII letters. Use 1–12 letters, digits, underscores or hyphens, starting with a letter or digit. Empty means unsplit.",
+            "examples": [
+              " a ",
+              "B",
+              ""
+            ]
           }
         },
         "required": [
@@ -16636,6 +17012,16 @@
           },
           "roll_number": {
             "type": "string"
+          },
+          "section": {
+            "type": "string",
+            "pattern": "^(?:[A-Z0-9][A-Z0-9_-]{0,11})?$",
+            "description": "Canonical section. Empty string denotes unsplit. A filter with no section parameter includes all sections.",
+            "examples": [
+              "A",
+              "B",
+              ""
+            ]
           }
         },
         "required": [
@@ -16644,7 +17030,8 @@
           "academic_period_id",
           "program_code",
           "semester",
-          "roll_number"
+          "roll_number",
+          "section"
         ],
         "additionalProperties": false
       },
@@ -16807,6 +17194,24 @@
           },
           "roll_number": {
             "type": "string"
+          },
+          "program_code": {
+            "type": "string",
+            "enum": [
+              "CST",
+              "CS",
+              "CT"
+            ]
+          },
+          "section": {
+            "type": "string",
+            "pattern": "^(?:[A-Z0-9][A-Z0-9_-]{0,11})?$",
+            "description": "Canonical section. Empty string denotes unsplit. A filter with no section parameter includes all sections.",
+            "examples": [
+              "A",
+              "B",
+              ""
+            ]
           }
         },
         "required": [
@@ -16814,7 +17219,9 @@
           "module_offering_id",
           "semester_enrollment_id",
           "student_name",
-          "roll_number"
+          "roll_number",
+          "program_code",
+          "section"
         ],
         "additionalProperties": false
       },
@@ -17567,8 +17974,14 @@
             "type": "string",
             "maxLength": 254,
             "anyOf": [
-              { "type": "string", "format": "email" },
-              { "type": "string", "const": "" }
+              {
+                "type": "string",
+                "format": "email"
+              },
+              {
+                "type": "string",
+                "const": ""
+              }
             ],
             "description": "Optional institutional email. Omit or leave blank until it is available."
           },
@@ -17966,6 +18379,26 @@
           "return_reason": {
             "type": "string",
             "maxLength": 500
+          },
+          "program_code": {
+            "type": "string",
+            "enum": [
+              "CST",
+              "CS",
+              "CT",
+              "LEGACY"
+            ],
+            "description": "LEGACY is a preserved shared or unclassified offering, never a new destination."
+          },
+          "section": {
+            "type": "string",
+            "pattern": "^(?:[A-Z0-9][A-Z0-9_-]{0,11})?$",
+            "description": "Canonical section. Empty string denotes unsplit. A filter with no section parameter includes all sections.",
+            "examples": [
+              "A",
+              "B",
+              ""
+            ]
           }
         },
         "required": [
@@ -17975,7 +18408,9 @@
           "records",
           "revision",
           "offering_label",
-          "return_reason"
+          "return_reason",
+          "program_code",
+          "section"
         ],
         "additionalProperties": false,
         "examples": [
@@ -18705,6 +19140,15 @@
               "CST"
             ],
             "description": "Required when the source placement is CST semester 2; otherwise it matches the existing program."
+          },
+          "target_section": {
+            "type": "string",
+            "description": "Trim outer whitespace and uppercase ASCII letters. Use 1–12 letters, digits, underscores or hyphens, starting with a letter or digit. Empty means unsplit.",
+            "examples": [
+              " a ",
+              "B",
+              ""
+            ]
           }
         },
         "required": [
@@ -18761,6 +19205,24 @@
           },
           "period_label": {
             "type": "string"
+          },
+          "program_code": {
+            "type": "string",
+            "enum": [
+              "CST",
+              "CS",
+              "CT"
+            ]
+          },
+          "section": {
+            "type": "string",
+            "pattern": "^(?:[A-Z0-9][A-Z0-9_-]{0,11})?$",
+            "description": "Canonical section. Empty string denotes unsplit. A filter with no section parameter includes all sections.",
+            "examples": [
+              "A",
+              "B",
+              ""
+            ]
           }
         },
         "required": [
@@ -18768,7 +19230,9 @@
           "module_offering_id",
           "progress",
           "offering_label",
-          "period_label"
+          "period_label",
+          "program_code",
+          "section"
         ],
         "additionalProperties": false
       },
@@ -18820,6 +19284,16 @@
           "published_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "section": {
+            "type": "string",
+            "pattern": "^(?:[A-Z0-9][A-Z0-9_-]{0,11})?$",
+            "description": "Canonical section. Empty string denotes unsplit. A filter with no section parameter includes all sections.",
+            "examples": [
+              "A",
+              "B",
+              ""
+            ]
           }
         },
         "required": [
@@ -18833,7 +19307,8 @@
           "total",
           "allocation",
           "exact_total",
-          "published_at"
+          "published_at",
+          "section"
         ],
         "additionalProperties": false
       },
@@ -19315,6 +19790,26 @@
           "return_reason": {
             "type": "string",
             "maxLength": 500
+          },
+          "program_code": {
+            "type": "string",
+            "enum": [
+              "CST",
+              "CS",
+              "CT",
+              "LEGACY"
+            ],
+            "description": "LEGACY is a preserved shared or unclassified offering, never a new destination."
+          },
+          "section": {
+            "type": "string",
+            "pattern": "^(?:[A-Z0-9][A-Z0-9_-]{0,11})?$",
+            "description": "Canonical section. Empty string denotes unsplit. A filter with no section parameter includes all sections.",
+            "examples": [
+              "A",
+              "B",
+              ""
+            ]
           }
         },
         "required": [
@@ -19323,7 +19818,9 @@
           "status",
           "revision",
           "offering_label",
-          "return_reason"
+          "return_reason",
+          "program_code",
+          "section"
         ],
         "additionalProperties": false
       },
@@ -19453,8 +19950,14 @@
           "email": {
             "type": "string",
             "anyOf": [
-              { "type": "string", "format": "email" },
-              { "type": "string", "const": "" }
+              {
+                "type": "string",
+                "format": "email"
+              },
+              {
+                "type": "string",
+                "const": ""
+              }
             ],
             "description": "Institutional email when available; may be blank."
           },
@@ -19661,6 +20164,16 @@
             "items": {
               "$ref": "#/components/schemas/HistoryModule"
             }
+          },
+          "section": {
+            "type": "string",
+            "pattern": "^(?:[A-Z0-9][A-Z0-9_-]{0,11})?$",
+            "description": "Canonical section. Empty string denotes unsplit. A filter with no section parameter includes all sections.",
+            "examples": [
+              "A",
+              "B",
+              ""
+            ]
           }
         },
         "required": [
@@ -19670,7 +20183,8 @@
           "program",
           "semester",
           "roll_number",
-          "modules"
+          "modules",
+          "section"
         ],
         "additionalProperties": false
       },
@@ -19757,6 +20271,16 @@
               "null"
             ],
             "format": "uuid"
+          },
+          "section": {
+            "type": "string",
+            "pattern": "^(?:[A-Z0-9][A-Z0-9_-]{0,11})?$",
+            "description": "Canonical section. Empty string denotes unsplit. A filter with no section parameter includes all sections.",
+            "examples": [
+              "A",
+              "B",
+              ""
+            ]
           }
         },
         "required": [
@@ -19768,7 +20292,8 @@
           "roll_number",
           "target_program_options",
           "saved_outcome",
-          "target_enrollment_id"
+          "target_enrollment_id",
+          "section"
         ],
         "additionalProperties": false
       },
@@ -19824,6 +20349,15 @@
             "enum": [
               "CS",
               "CT"
+            ]
+          },
+          "target_section": {
+            "type": "string",
+            "description": "Trim outer whitespace and uppercase ASCII letters. Use 1–12 letters, digits, underscores or hyphens, starting with a letter or digit. Empty means unsplit.",
+            "examples": [
+              " a ",
+              "B",
+              ""
             ]
           }
         },
@@ -19952,6 +20486,16 @@
           },
           "semester": {
             "type": "integer"
+          },
+          "section": {
+            "type": "string",
+            "pattern": "^(?:[A-Z0-9][A-Z0-9_-]{0,11})?$",
+            "description": "Canonical section. Empty string denotes unsplit. A filter with no section parameter includes all sections.",
+            "examples": [
+              "A",
+              "B",
+              ""
+            ]
           }
         },
         "required": [
@@ -19964,7 +20508,8 @@
           "academic_year",
           "term",
           "program_code",
-          "semester"
+          "semester",
+          "section"
         ],
         "additionalProperties": false
       },
@@ -20071,6 +20616,26 @@
               "null"
             ],
             "format": "uuid"
+          },
+          "program_code": {
+            "type": "string",
+            "enum": [
+              "CST",
+              "CS",
+              "CT",
+              "LEGACY"
+            ],
+            "description": "LEGACY is a preserved shared or unclassified offering, never a new destination."
+          },
+          "section": {
+            "type": "string",
+            "pattern": "^(?:[A-Z0-9][A-Z0-9_-]{0,11})?$",
+            "description": "Canonical section. Empty string denotes unsplit. A filter with no section parameter includes all sections.",
+            "examples": [
+              "A",
+              "B",
+              ""
+            ]
           }
         },
         "required": [
@@ -20080,7 +20645,9 @@
           "lecturer_id",
           "lecturer_label",
           "semester",
-          "module_offering_id"
+          "module_offering_id",
+          "program_code",
+          "section"
         ],
         "additionalProperties": false
       },
@@ -20127,6 +20694,24 @@
           "lecturer_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "section": {
+            "type": "string",
+            "description": "Trim outer whitespace and uppercase ASCII letters. Use 1–12 letters, digits, underscores or hyphens, starting with a letter or digit. Empty means unsplit.",
+            "examples": [
+              " a ",
+              "B",
+              ""
+            ]
+          },
+          "program_code": {
+            "type": "string",
+            "enum": [
+              "CST",
+              "CS",
+              "CT"
+            ],
+            "description": "Required from semester 3. Defaults to CST for semesters 1 and 2."
           }
         },
         "required": [
@@ -20159,6 +20744,24 @@
           },
           "created": {
             "type": "boolean"
+          },
+          "program_code": {
+            "type": "string",
+            "enum": [
+              "CST",
+              "CS",
+              "CT"
+            ]
+          },
+          "section": {
+            "type": "string",
+            "pattern": "^(?:[A-Z0-9][A-Z0-9_-]{0,11})?$",
+            "description": "Canonical section. Empty string denotes unsplit. A filter with no section parameter includes all sections.",
+            "examples": [
+              "A",
+              "B",
+              ""
+            ]
           }
         },
         "required": [
@@ -20167,7 +20770,9 @@
           "lecturer_label",
           "module_offering_id",
           "assignment_id",
-          "created"
+          "created",
+          "program_code",
+          "section"
         ],
         "additionalProperties": false
       },
@@ -20201,6 +20806,26 @@
               "LOCKED",
               null
             ]
+          },
+          "program_code": {
+            "type": "string",
+            "enum": [
+              "CST",
+              "CS",
+              "CT",
+              "LEGACY"
+            ],
+            "description": "LEGACY is a preserved shared or unclassified offering, never a new destination."
+          },
+          "section": {
+            "type": "string",
+            "pattern": "^(?:[A-Z0-9][A-Z0-9_-]{0,11})?$",
+            "description": "Canonical section. Empty string denotes unsplit. A filter with no section parameter includes all sections.",
+            "examples": [
+              "A",
+              "B",
+              ""
+            ]
           }
         },
         "required": [
@@ -20208,7 +20833,9 @@
           "module_code",
           "semester",
           "lecturer_assigned",
-          "result_status"
+          "result_status",
+          "program_code",
+          "section"
         ],
         "additionalProperties": false
       },
@@ -20278,10 +20905,6 @@
       "AnnouncementModule": {
         "type": "object",
         "properties": {
-          "result_sheet_id": {
-            "type": "string",
-            "format": "uuid"
-          },
           "code": {
             "type": "string"
           },
@@ -20291,13 +20914,22 @@
           "allocation": {
             "type": "string",
             "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          },
+          "result_sheet_ids": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         },
         "required": [
-          "result_sheet_id",
           "code",
           "title",
-          "allocation"
+          "allocation",
+          "result_sheet_ids"
         ],
         "additionalProperties": false
       },
@@ -20332,6 +20964,34 @@
           "next",
           "previous",
           "results"
+        ],
+        "additionalProperties": false
+      },
+      "SectionCorrection": {
+        "type": "object",
+        "properties": {
+          "expected_section": {
+            "type": "string",
+            "description": "Trim outer whitespace and uppercase ASCII letters. Use 1–12 letters, digits, underscores or hyphens, starting with a letter or digit. Empty means unsplit.",
+            "examples": [
+              " a ",
+              "B",
+              ""
+            ]
+          },
+          "section": {
+            "type": "string",
+            "description": "Trim outer whitespace and uppercase ASCII letters. Use 1–12 letters, digits, underscores or hyphens, starting with a letter or digit. Empty means unsplit.",
+            "examples": [
+              " a ",
+              "B",
+              ""
+            ]
+          }
+        },
+        "required": [
+          "expected_section",
+          "section"
         ],
         "additionalProperties": false
       }
