@@ -2,7 +2,7 @@ from uuid import UUID
 
 from django.db.models import QuerySet
 from django.shortcuts import get_object_or_404
-from rest_framework import generics
+from rest_framework import generics, serializers
 from rest_framework.request import Request
 from rest_framework.response import Response
 
@@ -22,9 +22,7 @@ class ResultSheetScope(SubmissionScope[ResultSheet]):
     serializer_class: type[ResultSheetSummarySerializer] = ResultSheetSerializer
 
     def get_queryset(self) -> QuerySet[ResultSheet]:
-        rows = ResultSheet.objects.select_related(
-            "module_offering__module", "module_offering__section"
-        )
+        rows = ResultSheet.objects.select_related("module_offering__module")
         if self.actor.role == User.Role.LECTURER:
             return rows.filter(module_offering__teaching_assignment__lecturer=self.actor)
         return rows.exclude(status=ResultSheet.State.DRAFT)
@@ -51,14 +49,25 @@ class ResultSheetQueue(ResultSheetScope, generics.ListAPIView[ResultSheet]):
     serializer_class = ResultSheetSummarySerializer
 
     def get_queryset(self) -> QuerySet[ResultSheet]:
-        return (
-            super()
-            .get_queryset()
-            .order_by(
-                "-module_offering__academic_period__starts_at",
-                "module_offering__module__code",
-                "pk",
+        rows = super().get_queryset()
+        params = self.request.query_params
+        if "academic_period_id" in params:
+            period = serializers.UUIDField().run_validation(params["academic_period_id"])
+            rows = rows.filter(module_offering__academic_period_id=period)
+        if "semester" in params:
+            semester = serializers.IntegerField(min_value=1, max_value=10).run_validation(
+                params["semester"]
             )
+            rows = rows.filter(module_offering__module__semester=semester)
+        if "status" in params:
+            status = serializers.ChoiceField(choices=ResultSheet.State.choices).run_validation(
+                params["status"]
+            )
+            rows = rows.filter(status=status)
+        return rows.order_by(
+            "-module_offering__academic_period__starts_at",
+            "module_offering__module__code",
+            "pk",
         )
 
 

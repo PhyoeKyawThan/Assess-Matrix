@@ -1,5 +1,5 @@
-import { RoleSection } from "@/features/shell/presentation/role-section";
+import { StudentsWorkspaceScreen } from "@/features/users/presentation/students-workspace.native";
 
 export default function Route() {
-  return <RoleSection title="Student history" />;
+  return <StudentsWorkspaceScreen />;
 }

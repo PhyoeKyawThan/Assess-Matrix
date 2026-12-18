@@ -5,6 +5,7 @@ import { Platform, Pressable, Switch, View } from "react-native";
 
 import type { Dashboard, NotificationPage, Preferences } from "@/shared/api/generated";
 import { Icon } from "@/shared/components/icon";
+import { PageNavigation } from "@/shared/components/page-navigation";
 import { spacing, type Palette } from "@/shared/theme/tokens";
 
 import { dashboard, inbox, preferences, readNotice, savePreferences } from "../data/inbox-api";
@@ -85,10 +86,8 @@ export function Inbox() {
         <Text style={{ color: palette.muted }}>{new Date(notice.created_at).toLocaleString(undefined, { timeZone: "Asia/Yangon" })}</Text>
         {!notice.read && <Button label="Mark read" palette={palette} run={() => void mark(notice.id)} disabled={busy} />}
       </View>)}
-      {(data.previous || data.next) && <View style={{ flexDirection: "row", gap: spacing.sm }}>
-        <Button label="Previous" palette={palette} run={() => setPage(page - 1)} disabled={!data.previous || busy} />
-        <Button label="Next" palette={palette} run={() => setPage(page + 1)} disabled={!data.next || busy} />
-      </View>}
+      {(data.previous || data.next) && <PageNavigation page={page} previous={!!data.previous} next={!!data.next}
+        onChange={setPage} disabled={busy} />}
     </>}
     {options && <View style={{ gap: spacing.sm }}>
       <Text accessibilityRole="header" style={{ color: palette.text, fontWeight: "700" }}><LocaleText>Notification preferences</LocaleText></Text>

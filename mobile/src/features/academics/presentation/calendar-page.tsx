@@ -11,10 +11,10 @@ export function CalendarPage() {
   const palette = useAppTheme().palette;
   return <View style={{ gap: spacing.lg }}>
     <View style={{ gap: spacing.xs }}>
-      <Text accessibilityRole="header" style={{ color: palette.text, fontSize: 28, fontWeight: "800" }}><LocaleText>Calendar and sections</LocaleText></Text>
-      <Text style={{ color: palette.muted }}><LocaleText>Create the academic year and terms, then open sections against a curriculum.</LocaleText></Text>
+      <Text accessibilityRole="header" style={{ color: palette.text, fontSize: 28, fontWeight: "800" }}><LocaleText>Academic calendar</LocaleText></Text>
+      <Text style={{ color: palette.muted }}><LocaleText>Set academic years and periods. Student rosters are organized by semester.</LocaleText></Text>
     </View>
     <SetupHierarchy active="/admin/calendar" />
-    <CatalogScreen title="Calendar and sections" sections={["academic-years", "academic-periods", "sections"]} />
+    <CatalogScreen title="Academic calendar" sections={["academic-years", "academic-periods"]} />
   </View>;
 }

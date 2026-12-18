@@ -26,21 +26,23 @@ function RoleOptions() {
   ));
 }
 
-function UserEditor({ account, ownId, onCancel, onSaved }: {
+function UserEditor({ account, ownId, fixedRole, onCancel, onSaved }: {
   account: AdminUser | null;
   ownId?: string;
+  fixedRole?: AdminUser["role"];
   onCancel: () => void;
   onSaved: (account: AdminUser) => void;
 }) {
   const [username, setUsername] = useState(account?.username ?? "");
+  const [fullName, setFullName] = useState(account?.name ?? "");
   const [email, setEmail] = useState(account?.email ?? "");
-  const [role, setRole] = useState<AdminUser["role"]>(account?.role ?? "STUDENT");
+  const [role, setRole] = useState<AdminUser["role"]>(account?.role ?? fixedRole ?? "STUDENT");
   const [active, setActive] = useState(account?.is_active ?? true);
   const [password, setPassword] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const ownAccount = !!account && account.id === ownId;
-  const changed = !account || email.trim() !== account.email || role !== account.role ||
+  const changed = !account || fullName.trim() !== account.name || email.trim() !== account.email || role !== account.role ||
     active !== account.is_active || password.length > 0;
 
   async function save(event: FormEvent) {
@@ -51,11 +53,18 @@ function UserEditor({ account, ownId, onCancel, onSaved }: {
     setError("");
     try {
       if (!account) {
-        onSaved(await createUser({ username: username.trim(), email: email.trim(), role, password }));
+        onSaved(await createUser({
+          username: username.trim(),
+          full_name: fullName.trim(),
+          ...(fixedRole ? {} : { email: email.trim() }),
+          role,
+          password,
+        }));
         return;
       }
       const changes: UserPatchWritable = {};
-      if (email.trim() !== account.email) changes.email = email.trim();
+      if (fullName.trim() !== account.name) changes.full_name = fullName.trim();
+      if (!fixedRole && email.trim() !== account.email) changes.email = email.trim();
       if (role !== account.role) changes.role = role;
       if (active !== account.is_active) changes.is_active = active;
       if (password) changes.password = password;
@@ -68,27 +77,32 @@ function UserEditor({ account, ownId, onCancel, onSaved }: {
   }
 
   return (
-    <section className="users-card" aria-labelledby="user-editor-title">
+    <section className="users-card users-dialog" role="dialog" aria-modal="true" aria-labelledby="user-editor-title">
       <h2 id="user-editor-title">{account ? `Edit ${account.username}` : "Add user"}</h2>
       <form onSubmit={(event) => void save(event)}>
         <div className="users-fields">
           <div className="users-field">
-            <label htmlFor="user-name"><LocaleText>Username</LocaleText></label>
+            <label htmlFor="user-full-name"><LocaleText>Full name</LocaleText></label>
+            <LocalizedInput id="user-full-name" autoComplete="name" value={fullName} maxLength={301}
+              disabled={saving} onChange={(event) => setFullName(event.target.value)} />
+          </div>
+          <div className="users-field">
+            <label htmlFor="user-name"><LocaleText>{fixedRole === "STUDENT" ? "Username / roll number" : "Username"}</LocaleText></label>
             <LocalizedInput id="user-name" autoComplete="off" value={username} required maxLength={150}
               disabled={saving} readOnly={!!account} onChange={(event) => setUsername(event.target.value)} />
           </div>
-          <div className="users-field">
+          {!fixedRole && <div className="users-field">
             <label htmlFor="user-email"><LocaleText>Email</LocaleText></label>
             <LocalizedInput id="user-email" type="email" autoComplete="off" value={email} required maxLength={254}
               disabled={saving} onChange={(event) => setEmail(event.target.value)} />
-          </div>
-          <div className="users-field">
+          </div>}
+          {!fixedRole && <div className="users-field">
             <label htmlFor="user-role"><LocaleText>Role</LocaleText></label>
             <select id="user-role" value={role} disabled={saving || ownAccount}
               onChange={(event) => setRole(event.target.value as AdminUser["role"])}>
               <RoleOptions />
             </select>
-          </div>
+          </div>}
           {account && <div className="users-field">
             <label htmlFor="user-status"><LocaleText>Account status</LocaleText></label>
             <select id="user-status" value={String(active)} disabled={saving || ownAccount}
@@ -119,34 +133,38 @@ function UserEditor({ account, ownId, onCancel, onSaved }: {
   );
 }
 
-export function UsersScreen() {
+export function UsersScreen({ fixedRole }: { fixedRole?: AdminUser["role"] } = {}) {
   const { t } = useI18n();
   const palette = useAppTheme().palette;
   const { user } = useAuth();
-  const [draftFilters, setDraftFilters] = useState(emptyFilters);
-  const [filters, setFilters] = useState(emptyFilters);
+  const scopedEmptyFilters: UserFilters = { ...emptyFilters, role: fixedRole ?? "" };
+  const [draftFilters, setDraftFilters] = useState(scopedEmptyFilters);
+  const [filters, setFilters] = useState(scopedEmptyFilters);
   const [page, setPage] = useState(1);
   const [revision, setRevision] = useState(0);
   const [directory, setDirectory] = useState<UserPage>();
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [editor, setEditor] = useState<AdminUser | null>();
+  const [deactivating, setDeactivating] = useState<AdminUser>();
+  const [actionBusy, setActionBusy] = useState(false);
 
   useEffect(() => {
     let active = true;
-    void listUsers(filters, page).then((data) => {
+    void listUsers({ ...filters, role: fixedRole ?? filters.role }, page).then((data) => {
       if (active) setDirectory(data);
     }).catch((error: unknown) => {
       if (active) setError(message(error));
     });
     return () => { active = false; };
-  }, [filters, page, revision]);
+  }, [filters, fixedRole, page, revision]);
 
   function load(nextPage: number, nextFilters = filters) {
+    const scopedFilters: UserFilters = { ...nextFilters, role: fixedRole ?? nextFilters.role };
     setDirectory(undefined);
     setError("");
     setPage(nextPage);
-    setFilters(nextFilters);
+    setFilters(scopedFilters);
     setRevision((value) => value + 1);
   }
 
@@ -154,6 +172,22 @@ export function UsersScreen() {
     setNotice(editor ? `Updated ${account.username}.` : `Created ${account.username}.`);
     setEditor(undefined);
     load(1);
+  }
+
+  async function setAccountActive(account: AdminUser, isActive: boolean) {
+    if (actionBusy) return;
+    setActionBusy(true);
+    setError("");
+    try {
+      await updateUser(account.id, { is_active: isActive });
+      setNotice(t(isActive ? "Activated {name}." : "Deactivated {name}.", { name: account.username }));
+      setDeactivating(undefined);
+      load(1);
+    } catch (caught) {
+      setError(message(caught));
+    } finally {
+      setActionBusy(false);
+    }
   }
 
   const theme = {
@@ -170,26 +204,28 @@ export function UsersScreen() {
     <div className="users-screen" style={theme}>
       <style>{styles}</style>
       <div className="users-header">
-        <h1><LocaleText>Users</LocaleText></h1>
+        <h1><LocaleText>{fixedRole === "STUDENT" ? "Students" : "Users"}</LocaleText></h1>
         <button type="button" className="users-primary" disabled={editor !== undefined}
-          onClick={() => { setNotice(""); setEditor(null); }}><Icon name="add" size={17} />{" "}<LocaleText>Add user</LocaleText></button>
+          onClick={() => { setNotice(""); setEditor(null); }}><Icon name="add" size={17} />{" "}<LocaleText>{fixedRole === "STUDENT" ? "Add student" : "Add user"}</LocaleText></button>
       </div>
       <p className="users-notice" role="status">{notice}</p>
-      {editor !== undefined && <UserEditor key={editor?.id ?? "new"} account={editor}
-        ownId={user?.id} onCancel={() => setEditor(undefined)} onSaved={saved} />}
-      <form className="users-card users-filters" aria-label={t("Filter users")}
+      {editor !== undefined && <div className="users-dialog-backdrop">
+        <UserEditor key={editor?.id ?? "new"} account={editor} fixedRole={fixedRole}
+          ownId={user?.id} onCancel={() => setEditor(undefined)} onSaved={saved} />
+      </div>}
+      <form className="users-card users-filters" aria-label={t(fixedRole === "STUDENT" ? "Filter student accounts" : "Filter users")}
         onSubmit={(event) => { event.preventDefault(); load(1, draftFilters); }}>
         <div className="users-field">
-          <label htmlFor="users-search"><LocaleText>Search users</LocaleText></label>
-          <LocalizedInput id="users-search" type="search" placeholder="Username or email" maxLength={254}
+          <label htmlFor="users-search"><LocaleText>{fixedRole === "STUDENT" ? "Search by name or username / roll number" : "Search users"}</LocaleText></label>
+          <LocalizedInput id="users-search" type="search" placeholder={fixedRole === "STUDENT" ? "Name or username / roll number" : "Username or email"} maxLength={301}
             value={draftFilters.search} onChange={(event) => setDraftFilters({ ...draftFilters, search: event.target.value })} />
         </div>
         <div className="users-field">
           <label htmlFor="users-role-filter"><LocaleText>Filter by role</LocaleText></label>
-          <select id="users-role-filter" value={draftFilters.role}
+          {!fixedRole && <select id="users-role-filter" value={draftFilters.role}
             onChange={(event) => setDraftFilters({ ...draftFilters, role: event.target.value as UserFilters["role"] })}>
             <option value=""><LocaleText>All roles</LocaleText></option><RoleOptions />
-          </select>
+          </select>}
         </div>
         <div className="users-field">
           <label htmlFor="users-status-filter"><LocaleText>Filter by status</LocaleText></label>
@@ -202,7 +238,7 @@ export function UsersScreen() {
         </div>
         <div className="users-actions">
           <button type="submit"><Icon name="filter" size={16} />{" "}<LocaleText>Apply filters</LocaleText></button>
-          <button type="button" onClick={() => { setDraftFilters(emptyFilters); load(1, emptyFilters); }}><Icon name="close" size={16} />{" "}<LocaleText>Clear filters</LocaleText></button>
+          <button type="button" onClick={() => { setDraftFilters(scopedEmptyFilters); load(1, scopedEmptyFilters); }}><Icon name="close" size={16} />{" "}<LocaleText>Clear filters</LocaleText></button>
         </div>
       </form>
       {error ? <div className="users-card">
@@ -210,29 +246,50 @@ export function UsersScreen() {
         <button type="button" onClick={() => load(page)}><LocaleText>Retry</LocaleText></button>
       </div> : !directory ? <p role="status"><LocaleText>Loading users…</LocaleText></p> : <>
         <p className="users-count" role="status">
-          {directory.count === 0 ? t("No users match these filters.") : t(directory.count === 1 ? "{count} user" : "{count} users", { count: directory.count })}
+          {directory.count === 0 ? t(fixedRole === "STUDENT" ? "No students match these filters." : "No users match these filters.")
+            : fixedRole === "STUDENT" ? t(directory.count === 1 ? "{count} student account" : "{count} student accounts", { count: directory.count })
+              : t(directory.count === 1 ? "{count} user" : "{count} users", { count: directory.count })}
         </p>
         {directory.results.length > 0 && <div className="am-table-wrap">
           <table className="am-table" role="table" aria-label={t("User accounts")}>
-            <thead><tr><th scope="col"><LocaleText>Account</LocaleText></th><th scope="col"><LocaleText>Role</LocaleText></th><th scope="col"><LocaleText>Status</LocaleText></th><th scope="col"><LocaleText>Actions</LocaleText></th></tr></thead>
+            <thead><tr><th scope="col"><LocaleText>{fixedRole === "STUDENT" ? "Student name and roll number" : "Account"}</LocaleText></th>{!fixedRole && <th scope="col"><LocaleText>Role</LocaleText></th>}<th scope="col"><LocaleText>Status</LocaleText></th><th scope="col"><LocaleText>Actions</LocaleText></th></tr></thead>
             <tbody>{directory.results.map((account) => <tr key={account.id}>
-              <th scope="row">{account.username}<div className="am-meta">{account.email || "No email"}</div></th>
-              <td data-label={t("Role")}>{t(roles[account.role])}</td>
+              <th scope="row">{fixedRole === "STUDENT" && account.name ? <>{account.name}<div className="am-meta">{account.username}</div></>
+                : <>{account.username}{!fixedRole && <div className="am-meta">{account.email || t("No email")}</div>}</>}</th>
+              {!fixedRole && <td data-label={t("Role")}>{t(roles[account.role])}</td>}
               <td data-label={t("Status")}><span className={`am-badge ${account.is_active ? "am-good" : "am-warn"}`}>
                 {account.is_active ? "Active" : "Inactive"}</span>
                 {!account.has_usable_password && <div className="am-meta"><LocaleText>Password not set</LocaleText></div>}
               </td>
-              <td data-label={t("Actions")}><IconButton name="edit" label={t("Edit {name}", { name: account.username })} palette={palette}
-                disabled={editor !== undefined} onPress={() => { setNotice(""); setEditor(account); }} /></td>
+              <td data-label={t("Actions")}><div className="users-actions">
+                <IconButton name="edit" label={t("Edit {name}", { name: account.username })} palette={palette}
+                  disabled={editor !== undefined || actionBusy} onPress={() => { setNotice(""); setEditor(account); }} />
+                {fixedRole === "STUDENT" && <IconButton name={account.is_active ? "delete" : "check"}
+                  label={t(account.is_active ? "Deactivate {name}" : "Activate {name}", { name: account.username })}
+                  palette={palette} disabled={actionBusy}
+                  onPress={() => account.is_active ? setDeactivating(account) : void setAccountActive(account, true)} />}
+              </div></td>
             </tr>)}</tbody>
           </table>
         </div>}
-        {(directory.previous || directory.next) && <nav className="users-actions" aria-label="User pages">
-          <button type="button" onClick={() => load(page - 1)} disabled={!directory.previous}><LocaleText>Previous</LocaleText></button>
-          <span>Page {page}</span>
-          <button type="button" onClick={() => load(page + 1)} disabled={!directory.next}><LocaleText>Next</LocaleText></button>
+        {(directory.previous || directory.next) && <nav className="am-pager" aria-label={t("Result pages")}>
+          <button className="am-button" type="button" aria-label={t("Previous page")} onClick={() => load(page - 1)} disabled={!directory.previous}><LocaleText>Previous</LocaleText></button>
+          <span className="am-pager-status" role="status" aria-live="polite"><LocaleText>Page</LocaleText> {page}</span>
+          <button className="am-button" type="button" aria-label={t("Next page")} onClick={() => load(page + 1)} disabled={!directory.next}><LocaleText>Next</LocaleText></button>
         </nav>}
       </>}
+      {deactivating && <div className="users-dialog-backdrop">
+        <section className="users-card users-dialog" role="dialog" aria-modal="true" aria-labelledby="deactivate-student-title">
+          <h2 id="deactivate-student-title"><LocaleText>Deactivate student account?</LocaleText></h2>
+          <p><LocaleText>This prevents sign-in and preserves the student’s enrollment and academic history.</LocaleText></p>
+          {error && <p className="users-error" role="alert">{error}</p>}
+          <div className="users-actions">
+            <button type="button" className="users-primary" disabled={actionBusy}
+              onClick={() => void setAccountActive(deactivating, false)}><LocaleText>Deactivate account</LocaleText></button>
+            <button type="button" disabled={actionBusy} onClick={() => { setDeactivating(undefined); setError(""); }}><LocaleText>Cancel</LocaleText></button>
+          </div>
+        </section>
+      </div>}
     </div>
   );
 }
@@ -262,6 +319,8 @@ const styles = `
   .users-screen small, .users-muted, .users-count, .users-notice { color: var(--users-muted); font-weight: 400; overflow-wrap: anywhere; }
   .users-notice:empty { display: none; }
   .users-screen .users-error { color: var(--users-error); white-space: pre-line; margin-bottom: 10px; }
+  .users-dialog-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; background: #071c2dbb; }
+  .users-dialog { width: min(100%, 560px); max-height: min(88vh, 760px); overflow-y: auto; }
   .users-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
   .users-record { display: grid; align-items: center; gap: 12px; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; overflow-wrap: anywhere; }
   @media(max-width: 650px) { .users-record { grid-template-columns: minmax(0, 1fr) auto; } }

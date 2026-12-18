@@ -5,10 +5,11 @@ import { Pressable, View } from "react-native";
 
 import { listCatalog } from "@/features/academics/data/catalog-api";
 import { Icon } from "@/shared/components/icon";
+import { PageNavigation } from "@/shared/components/page-navigation";
 import type { ClassAnalytics, HistoryPage, Progress } from "@/shared/api/generated";
 import { spacing, type Palette } from "@/shared/theme/tokens";
 
-import { history, offeringAnalytics, progress, sectionAnalytics, setTarget } from "../data/analytics-api";
+import { history, offeringAnalytics, progress, setTarget } from "../data/analytics-api";
 
 const percent = (value: string | null) => value === null ? "Unavailable" : `${value}%`;
 const failure = (error: unknown) => error instanceof Error ? error.message : "The request failed.";
@@ -113,10 +114,7 @@ export function StudentProgress() {
       {data?.results.map((entry) => <Button key={entry.module_offering_id} palette={palette}
         label={`${entry.offering_label} · ${entry.period_label}`} run={() => setSelected(entry.progress)} />)}
       {data?.results.length === 0 && <Text style={{ color: palette.muted }}><LocaleText>No module enrollments yet.</LocaleText></Text>}
-      {data && (data.previous || data.next) && <View style={{ flexDirection: "row", gap: spacing.sm }}>
-        <Button label="Previous" palette={palette} run={() => reload(page - 1)} disabled={!data.previous} />
-        <Button label="Next" palette={palette} run={() => reload(page + 1)} disabled={!data.next} />
-      </View>}
+      {data && (data.previous || data.next) && <PageNavigation page={page} previous={!!data.previous} next={!!data.next} onChange={reload} />}
     </>}
   </View>;
 }
@@ -132,12 +130,11 @@ export function CohortAnalytics({ lecturer = false }: { lecturer?: boolean } = {
   useEffect(() => {
     let active = true;
     if (selected) {
-      const command = lecturer ? offeringAnalytics(selected).then((row) => [row])
-        : sectionAnalytics(selected).then((row) => row.offerings);
+      const command = offeringAnalytics(selected).then((row) => [row]);
       void command.then((loaded) => { if (active) setReports(loaded); })
         .catch((caught: unknown) => { if (active) setError(failure(caught)); });
     } else {
-      void listCatalog(lecturer ? "module-offerings" : "sections", page)
+      void listCatalog("module-offerings", page)
         .then((loaded) => { if (active) setData(loaded); })
         .catch((caught: unknown) => { if (active) setError(failure(caught)); });
     }
@@ -149,10 +146,10 @@ export function CohortAnalytics({ lecturer = false }: { lecturer?: boolean } = {
     {error && <><Text accessibilityRole="alert" style={{ color: palette.error }}>{error}</Text>
       <Button label="Retry" palette={palette} run={() => { clear(); setRevision((before) => before + 1); }} /></>}
     {selected ? <>
-      <Button label={lecturer ? "Back to modules" : "Back to sections"} palette={palette}
+      <Button label="Back to modules" palette={palette}
         run={() => { clear(); setSelected(undefined); }} />
       {!reports && !error && <Text style={{ color: palette.muted }}><LocaleText>Loading…</LocaleText></Text>}
-      {reports?.length === 0 && <Text style={{ color: palette.muted }}><LocaleText>This section has no module offerings.</LocaleText></Text>}
+      {reports?.length === 0 && <Text style={{ color: palette.muted }}><LocaleText>No module offerings are available.</LocaleText></Text>}
       {reports?.map((entry) => <View key={entry.scope_id} style={{ gap: spacing.sm }}>
         <Text accessibilityRole="header" style={{ color: palette.text, fontWeight: "700" }}>{entry.offering_label}</Text>
         <Text style={{ color: palette.muted }}>{entry.graded_count} of {entry.student_count} students have comparable released marks across {entry.comparable_item_count} items.</Text>
@@ -164,12 +161,10 @@ export function CohortAnalytics({ lecturer = false }: { lecturer?: boolean } = {
     </> : <>
       {!data && !error && <Text style={{ color: palette.muted }}><LocaleText>Loading…</LocaleText></Text>}
       {data?.results.map((row) => <Button key={row.id} palette={palette}
-        label={String(lecturer ? row.label : row.name)} run={() => { clear(); setSelected(row.id); }} />)}
+        label={String(row.label)} run={() => { clear(); setSelected(row.id); }} />)}
       {data?.results.length === 0 && <Text style={{ color: palette.muted }}><LocaleText>No records available.</LocaleText></Text>}
-      {data && (data.previous || data.next) && <View style={{ flexDirection: "row", gap: spacing.sm }}>
-        <Button label="Previous" palette={palette} run={() => { setData(undefined); setPage(page - 1); }} disabled={!data.previous} />
-        <Button label="Next" palette={palette} run={() => { setData(undefined); setPage(page + 1); }} disabled={!data.next} />
-      </View>}
+      {data && (data.previous || data.next) && <PageNavigation page={page} previous={!!data.previous} next={!!data.next}
+        onChange={(value) => { setData(undefined); setPage(value); }} />}
     </>}
   </View>;
 }

@@ -5,6 +5,7 @@ import { Pressable, View } from "react-native";
 
 import type { MarkInput, MarkbookRow } from "@/shared/api/generated";
 import { spacing, type Palette } from "@/shared/theme/tokens";
+import { PageNavigation } from "@/shared/components/page-navigation";
 
 import { loadFeedback, markbook, saveFeedback, saveMarks, transition } from "../data/marking-api";
 
@@ -141,9 +142,7 @@ export function Markbook({ itemId, itemState }: { itemId: string; itemState: str
       label={`${row.roll_number} · ${row.student_name} · ${row.mark?.raw_mark ?? row.mark?.status ?? "Unrecorded"}${row.mark?.awaiting_release ? " · Draft" : ""}`}
       onPress={() => setSelected(row)} />)}
     {data?.data.results.length === 0 && <Text style={{ color: palette.muted }}><LocaleText>This offering has no roster entries.</LocaleText></Text>}
-    {data && (data.data.next || data.data.previous) && <View style={{ flexDirection: "row", gap: spacing.sm }}>
-      <Button label="Previous" palette={palette} disabled={!data.data.previous} onPress={() => { reload(); setPage(page - 1); }} />
-      <Button label="Next" palette={palette} disabled={!data.data.next} onPress={() => { reload(); setPage(page + 1); }} />
-    </View>}
+    {data && (data.data.next || data.data.previous) && <PageNavigation page={page} previous={!!data.data.previous} next={!!data.data.next}
+      onChange={(value) => { reload(); setPage(value); }} />}
   </View>;
 }

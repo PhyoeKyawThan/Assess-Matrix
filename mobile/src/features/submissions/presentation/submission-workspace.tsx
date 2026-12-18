@@ -2,6 +2,7 @@ import { LocaleText, Text, TextInput } from "@/shared/i18n/localized-text";
 import { getDocumentAsync } from "expo-document-picker";
 import { useEffect, useState } from "react";
 import { useAppTheme } from "@/shared/theme/theme-provider";
+import { PageNavigation } from "@/shared/components/page-navigation";
 import { Pressable, View } from "react-native";
 
 import type { FileRecord, StudentItem, SubmissionRecord } from "@/shared/api/generated";
@@ -35,10 +36,8 @@ function PageControls<T>({ state, palette }: { state: ReturnType<typeof usePage<
   </View>;
   if (!state.data) return <Text style={{ color: palette.muted }}><LocaleText>Loading…</LocaleText></Text>;
   if (!state.data.previous && !state.data.next) return null;
-  return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-    <Action label="Previous" palette={palette} disabled={!state.data.previous} run={() => state.changePage(state.page - 1)} />
-    <Action label="Next" palette={palette} disabled={!state.data.next} run={() => state.changePage(state.page + 1)} />
-  </View>;
+  return <PageNavigation page={state.page} previous={!!state.data.previous} next={!!state.data.next}
+    onChange={state.changePage} />;
 }
 
 function FileList({ files, palette }: { files: FileRecord[]; palette: Palette }) {

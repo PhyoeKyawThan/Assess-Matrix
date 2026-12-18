@@ -7,9 +7,9 @@ import { useAppTheme } from "@/shared/theme/theme-provider";
 import { spacing } from "@/shared/theme/tokens";
 
 const steps = [
-  { href: "/admin/curriculum", label: "Curriculum", detail: "Programs, semesters and modules", icon: "academics" },
-  { href: "/admin/calendar", label: "Calendar and sections", detail: "Years, terms and class sections", icon: "calendar" },
-  { href: "/admin/yearly-lecturers", label: "Yearly lecturer assignments", detail: "Assign lecturers after setup", icon: "teaching" },
+  { href: "/admin/modules", label: "Modules", detail: "Maintain modules by semester", icon: "modules" },
+  { href: "/admin/calendar", label: "Academic calendar", detail: "Set academic years and periods", icon: "calendar" },
+  { href: "/admin/yearly-lecturers", label: "Module assignments", detail: "Assign lecturers by academic term", icon: "teaching" },
 ] as const;
 
 export function SetupHierarchy({ active }: { active: (typeof steps)[number]["href"] }) {

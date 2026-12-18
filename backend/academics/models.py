@@ -40,23 +40,3 @@ class AcademicPeriod(models.Model):
 
     def __str__(self) -> str:
         return f"{self.academic_year} · Term {self.term}"
-
-
-class Section(models.Model):
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    academic_period = models.ForeignKey(AcademicPeriod, on_delete=models.PROTECT)
-    curriculum_semester = models.ForeignKey(
-        "curriculum.CurriculumSemester", on_delete=models.PROTECT
-    )
-    name = models.CharField(max_length=150)
-
-    class Meta:
-        constraints = [
-            models.UniqueConstraint(
-                fields=["academic_period", "curriculum_semester", "name"],
-                name="section_period_stage_name",
-            )
-        ]
-
-    def __str__(self) -> str:
-        return self.name

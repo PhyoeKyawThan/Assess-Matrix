@@ -2,10 +2,10 @@ from typing import Any
 
 from rest_framework import serializers
 
-from academics.models import AcademicPeriod, Section
+from academics.models import AcademicPeriod
 from accounts.models import User
 from common.api import StrictCatalogSerializer, StrictRequestSerializer
-from curriculum.models import CurriculumSemester
+from curriculum.models import ModuleProgram
 
 from .models import ProgressionDecision, SemesterEnrollment
 from .services import place_student
@@ -30,12 +30,8 @@ class SemesterEnrollmentSerializer(StrictCatalogSerializer[SemesterEnrollment]):
     academic_period_id = serializers.PrimaryKeyRelatedField(
         source="academic_period", queryset=AcademicPeriod.objects.all()
     )
-    curriculum_semester_id = serializers.PrimaryKeyRelatedField(
-        source="curriculum_semester", queryset=CurriculumSemester.objects.all()
-    )
-    section_id = serializers.PrimaryKeyRelatedField(
-        source="section", queryset=Section.objects.all()
-    )
+    program_code = serializers.ChoiceField(choices=ModuleProgram.choices)
+    semester = serializers.IntegerField(min_value=1, max_value=10)
 
     class Meta:
         model = SemesterEnrollment
@@ -43,10 +39,19 @@ class SemesterEnrollmentSerializer(StrictCatalogSerializer[SemesterEnrollment]):
             "id",
             "student_id",
             "academic_period_id",
-            "curriculum_semester_id",
-            "section_id",
+            "program_code",
+            "semester",
             "roll_number",
         ]
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        program = attrs.get("program_code", getattr(self.instance, "program_code", None))
+        semester = attrs.get("semester", getattr(self.instance, "semester", None))
+        if (semester <= 2) != (program == ModuleProgram.CST):
+            raise serializers.ValidationError(
+                {"program_code": "CST is for semesters 1 and 2; CS or CT from semester 3."}
+            )
+        return attrs
 
     def create(self, validated_data: dict[str, Any]) -> SemesterEnrollment:
         return place_student(**validated_data)
@@ -65,11 +70,6 @@ class EnrollmentDirectorySerializer(SemesterEnrollmentSerializer):
         source="academic_period.academic_year.name", read_only=True
     )
     term = serializers.IntegerField(source="academic_period.term", read_only=True)
-    program_code = serializers.CharField(
-        source="curriculum_semester.curriculum.program.code", read_only=True
-    )
-    semester = serializers.IntegerField(source="curriculum_semester.number", read_only=True)
-    section_name = serializers.CharField(source="section.name", read_only=True)
 
     class Meta(SemesterEnrollmentSerializer.Meta):
         fields = [
@@ -78,9 +78,6 @@ class EnrollmentDirectorySerializer(SemesterEnrollmentSerializer):
             "student_name",
             "academic_year",
             "term",
-            "program_code",
-            "semester",
-            "section_name",
         ]
 
 
@@ -98,10 +95,7 @@ class ProgressionApplySerializer(StrictRequestSerializer):
     target_period_id = serializers.PrimaryKeyRelatedField(
         source="target_period", queryset=AcademicPeriod.objects.all()
     )
-    target_stage_id = serializers.PrimaryKeyRelatedField(
-        source="target_stage", queryset=CurriculumSemester.objects.all()
-    )
-    target_section_id = serializers.PrimaryKeyRelatedField(
-        source="target_section", queryset=Section.objects.all()
+    target_program_code = serializers.ChoiceField(
+        choices=ModuleProgram.choices, required=False
     )
     roll_number = serializers.CharField(max_length=32)

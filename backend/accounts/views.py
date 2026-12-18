@@ -2,7 +2,8 @@ from typing import Any, Literal, cast
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Q, QuerySet
+from django.db.models import Q, QuerySet, Value
+from django.db.models.functions import Concat
 from django.middleware.csrf import rotate_token
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -186,7 +187,13 @@ class UserListCreateView(generics.ListCreateAPIView[User]):
         filters.is_valid(raise_exception=True)
         values = filters.validated_data
         if search := values.get("search"):
-            queryset = queryset.filter(Q(username__icontains=search) | Q(email__icontains=search))
+            queryset = queryset.alias(
+                full_name=Concat("first_name", Value(" "), "last_name")
+            ).filter(
+                Q(username__icontains=search)
+                | Q(email__icontains=search)
+                | Q(full_name__icontains=search)
+            )
         if role := values.get("role"):
             queryset = queryset.filter(role=role)
         if "is_active" in values:

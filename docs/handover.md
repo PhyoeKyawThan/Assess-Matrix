@@ -41,11 +41,9 @@ all 18 tests. See [local setup](../backend/README.md#native-local-testing).
 
 ## Current academic setup
 
-Admin and Student Affairs can add standalone modules from **Modules** with a
-code, name, semester, and program. The form and API require CST in Semesters
-1–2 and CS or CT in Semesters 3–10. Earlier entries retain their data, including
-unassigned programs. Teaching can use a standalone module in a section with the
-same semester number. See [API contracts](api.md) for the request and role rules.
+Admin and Student Affairs add modules from **Modules** with code, name, and semester. Student placements retain the student's CS/CT/CST identity, but every student in a semester is enrolled in all modules for that semester. Academic periods are date-based. There are no curriculum versions, curriculum mappings, or class sections. See [API contracts](api.md) for request and role rules.
+
+The UCSH spreadsheet importer is `backend/curriculum/management/commands/import_ucsh_rosters.py`. It reads the first worksheet of the supplied timetable and `All*.xlsx` workbooks per cohort. Run it without `--commit` to review redacted counts. To import accounts and modules use `uv run python manage.py import_ucsh_rosters --commit`; add `--academic-period-id <UUID>` to create semester placements and rosters. New students use username `<roll-prefix>-<three-digit-seat>`, have blank email for later UCSH addresses, and receive the default password `P@ssw0rd` (override with `ASSESS_MATRIX_SEED_PASSWORD`). Existing passwords are not changed. Keep the real roll-call spreadsheets out of Git.
 Run `uv run --python 3.12 --env-file .env python manage.py migrate` from
 `backend/` to apply all pending migrations on an existing local database.
 Run `npm ci` from `mobile/` before restarting Expo.
@@ -64,7 +62,7 @@ Verification, and Progress pages were tested at 320, 768, and 1280 CSS pixels.
 The navigation fits at each width, and axe reported no WCAG A or AA violations
 on those pages after navigation. This pass covered sign-in and navigation.
 
-### Four-role coursework walkthrough
+### Historical four-role coursework walkthrough (December 14)
 
 On December 14, 2026, the browser workflow passed on `main` at `c5b29f1`.
 The Expo web export used real browser sessions against a local Django server
@@ -81,6 +79,21 @@ Each role was redirected away from another role's home page and signed out
 successfully. This walkthrough covered text submissions and internal result
 review. Native Android acceptance and official publication and reporting
 remain open.
+
+### Native feature coverage update — December 16, 2026
+
+The native app now includes an Admin user directory with server-side search,
+role and status filters, pagination, and account create/edit flows. Admin and
+Student Affairs can search students and review recorded placements and released
+marks. Admin can create academic years, search and filter yearly module
+assignments, find active lecturers, review a default assignment, and save it.
+Student Affairs can choose source and target terms, review students, set
+promotion or repeat decisions and destinations, and confirm enrollments. These
+screens use the existing authenticated endpoints and generated API types; no
+API contract or backend changes were needed. Type checking and lint pass. Device
+acceptance is still pending and should be done by the user with the EAS build.
+
+The curriculum and section models have been removed from the active workflow and schema by forward migrations. The December 18 publication update below supersedes the previous implementation status.
 
 ### Browser uploads with live ClamAV
 
@@ -118,8 +131,7 @@ and a student totals table with exact values. Return, verify, and lock each
 require confirmation against the reviewed revision. Locked sheets remain
 available for read-only review.
 
-**Reports** lists sections by academic term and displays module coverage,
-mean, and median based on comparable released marks.
+**Reports** lists module offerings by academic period and displays mean and median based on comparable released marks.
 
 ## Student web workspaces
 
@@ -131,14 +143,48 @@ supports the text, link, and file types enabled for each assessment.
 of released graded contributions. It displays released raw marks and feedback
 alongside those contributions and links back to the corresponding task.
 
+## Semester-only enrollment and term placement
+
+OpenAPI 0.31.0 is implemented with program-and-semester placements and a semester-only module catalog, with no curriculum or section links. Admin and Student Affairs can use the
+semester enrollment directory and manually prepare a later term. The server
+offers promotion only when that next semester has a module catalog entry;
+CST semester 2 requires an explicit CS or CT choice. Decisions are audited and
+never inferred from marks or dates. Semester-only module offerings create roster
+entries for every placement in the module semester, regardless of program.
+
+The supplied live roster was not copied into fixtures or source control. See the dated implementation status below for the latest local verification and database availability.
+
 ## Next phases
 
 1. **S11 local acceptance and hardening.** Verify native Android navigation and
    pickers with the EAS build when it is available.
 2. **Institutional policy review.** Confirm rounding, non-graded statuses, late
-   windows, shared offerings, publication, Excel templates, and the post-lock
+   windows, shared offerings, report acceptance, and the post-lock
    correction workflow with UCSH. Finish policy-dependent work against the
    approved rules. AI data use and retention require separate approval.
 3. **S12 release readiness.** After local acceptance and approval to stage, verify
    Firebase and Resend using university test accounts, repeat the backup and restore
    drill on staging, and record deployment and rollback evidence.
+
+
+## Semester-only workflow implementation — December 18, 2026
+
+The semester-only workflow is implemented in the active API contract, backend services, Expo screens, and documentation. Forward migrations remove the curriculum version/stage/mapping tables and Section model, backfill placement semesters from old links, enforce one module offering per period, and prevent ambiguous semester history from being silently discarded. Module creation synchronizes current-period rosters by semester; closed periods and released results remain unchanged. The current academic period is determined by calendar timestamps, and overlapping periods stop synchronization with a conflict. OpenAPI 0.31.0 removes the module-level program field. The runtime spreadsheet importer lives at `backend/curriculum/management/commands/import_ucsh_rosters.py`.
+
+Local verification for the roster import and semester-only catalog: 34 backend tests passed on SQLite; Ruff passed; migration consistency reported no model drift; OpenAPI validator passed; mobile typecheck, ESLint, and 5 Vitest tests passed. The provided workbook files parsed into 42 modules and 334 accounts. An in-memory SQLite commit and rerun verified password hashing and idempotency. Local MySQL was unavailable during migration history checks (`Can't create TCP/IP socket`), so the migrations have not been applied to the user's MySQL database.
+
+## Academic term reports and assignment hardening — December 18, 2026
+
+OpenAPI 0.33.0 adds an operational academic term report for Student Affairs. The report uses the selected academic period and includes enrolled students, offering count, lecturer assignment coverage, locked result-sheet count, and searchable, paginated module analytics. The web view uses a responsive table and the native view uses cards. The same report calculations and permission checks serve both platforms. Mean and median reuse the existing comparable released-mark calculation; unavailable values remain null. University approval is still needed for official results publication, report templates and assessment policies, and AI processing.
+
+The term assignment workflow now populates the matching semester roster when the assignment creates an offering, reuses existing assignment IDs on repeat requests, and clears the selected term when the year changes. Module semester editing no longer refers to the removed yearly-assignment model. The assignment receipt example and Postman descriptions now match the active term endpoint.
+
+Verification: 35 backend tests passed on SQLite, including term isolation, empty-term reports, report pagination/search, role denial, unpublished mark exclusion, exact released-mark analytics, locked-sheet counts, and term assignment roster creation and retry. Ruff passed, Django system checks and the migration drift check passed, and mypy passed for the changed API modules. The OpenAPI validator passed and all 117 operations matched the Postman inventory. Mobile type checking, ESLint, five Vitest tests and the Expo web export passed. Live MySQL migration application and manual Android/device acceptance remain outstanding.
+
+## Official cohort result publication and reports — December 18, 2026
+
+OpenAPI 0.34.0 implements the previously drafted publication, export and own-result operations. Student Affairs selects an academic term, semester, explicit program (or all programs), and locked module sheets. The placement program selects CS, CT or CST students independently of the semester-only module catalog. Preparing a publication freezes the reviewed evidence, and explicit confirmation creates one official result per module enrollment and an inbox event for the eligible students. A student sees only their published results. Duplicate selections and publish retries reuse the existing publication; overlapping publications return 409. The existing locked mark and progression rules continue to apply.
+
+Nine supplied UCSH assessment workbook structures informed the output layout: a cohort summary plus a module worksheet with assessment category contributions and totals. Both XLSX and PDF follow this structure, including exact totals captured by the backend. Workbook mark values are written as literal decimal strings to prevent Excel from losing snapshot precision, and text cells cannot become formulas. No live student data or original assessment workbook was copied into the repository. PDF uses WeasyPrint and installed Myanmar-capable fonts, XLSX uses XlsxWriter. The new dependencies are pinned and locked; native Linux setup and CI install the necessary Pango runtime and fonts.
+
+Local verification: 36 backend tests passed on SQLite, including a full review-to-publication workflow, XLSX content checks, PDF generation, CS/CT cohort isolation, cross-role denial, overlapping publication rollback and idempotency. Ruff and mypy for the changed backend modules, Django checks, migration drift check, OpenAPI validation, and the matching 117-operation Postman inventory passed. Mobile type checking, ESLint, five Vitest tests, and Expo web export passed. A synthetic two-page A4 PDF was rendered and visually inspected, including Burmese student text and module details. The configured MySQL account was denied CREATE DATABASE, so an independent MySQL 8.4.13 instance was initialized in a temporary directory with a private Unix socket. All 36 backend tests passed on that instance, including the full migration chain, and it was stopped after verification. The live academic database was not migrated or used for tests. Apply the new `results.0002` migration with the preceding academic migrations when ready to run against local data. Native Android acceptance and official institutional rounding/non-graded status policies remain open.

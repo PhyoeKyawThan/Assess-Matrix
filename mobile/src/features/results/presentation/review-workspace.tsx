@@ -4,6 +4,7 @@ import { useAppTheme } from "@/shared/theme/theme-provider";
 import { Pressable, View } from "react-native";
 
 import { listCatalog } from "@/features/academics/data/catalog-api";
+import { PageNavigation } from "@/shared/components/page-navigation";
 import type { ResultSheet } from "@/shared/api/generated";
 import { spacing, type Palette } from "@/shared/theme/tokens";
 
@@ -127,10 +128,7 @@ export function ReviewWorkspace({ lecturer = false }: { lecturer?: boolean } = {
       {listing?.rows.length === 0 && <Text style={{ color: palette.muted }}>
         {lecturer ? "No assigned offerings." : "No result sheets awaiting review."}
       </Text>}
-      {listing && (listing.previous || listing.next) && <View style={{ flexDirection: "row", gap: spacing.sm }}>
-        <Button label="Previous" palette={palette} onPress={() => refresh(page - 1)} disabled={!listing.previous} />
-        <Button label="Next" palette={palette} onPress={() => refresh(page + 1)} disabled={!listing.next} />
-      </View>}
+      {listing && (listing.previous || listing.next) && <PageNavigation page={page} previous={!!listing.previous} next={!!listing.next} onChange={refresh} />}
     </>}
   </View>;
 }

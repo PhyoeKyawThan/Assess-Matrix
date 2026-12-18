@@ -1,7 +1,7 @@
 import { LocaleText, Text } from "@/shared/i18n/localized-text";
 import { useState, type PropsWithChildren } from "react";
 import { useAppTheme } from "@/shared/theme/theme-provider";
-import { Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Link, usePathname } from "expo-router";
 
 import { useAuth } from "@/features/auth/application/auth-context";
@@ -38,7 +38,7 @@ export function AppShell({
   const { colorScheme, palette } = useAppTheme();
   const styles = colorScheme === "dark" ? darkStyles : lightStyles;
   const [logoutError, setLogoutError] = useState(false);
-  const items = NAV_BY_ROLE[role].filter((item) => !item.webOnly || Platform.OS === "web");
+  const items = NAV_BY_ROLE[role];
   const headerItem = isMobile ? items.find((item) => item.mobileHeader) : undefined;
   const activeItem = items.find((item) => pathname === item.href ||
     (item.href.split("/").length > 2 && pathname.startsWith(item.href)));
@@ -167,7 +167,7 @@ const createStyles = (color: Palette) => StyleSheet.create({
   },
   navItemSelected: { backgroundColor: color.brandTint },
   navText: { color: color.muted, fontSize: 13, fontWeight: "600" },
-  navTextSelected: { color: color.onBrand },
+  navTextSelected: { color: color.onBrandTint },
   signOut: { minHeight: touchTarget, justifyContent: "center" },
   signOutText: { color: color.action, fontWeight: "700" },
   error: { color: color.error, padding: spacing.lg },

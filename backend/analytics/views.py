@@ -3,17 +3,18 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from django.db.models import QuerySet
+from django.db.models import Q, QuerySet
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, serializers
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from academics.models import Section
+from academics.models import AcademicPeriod
 from accounts.models import User
 from common.api import StrictCatalogSerializer, save_catalog
 from enrollments.models import SemesterEnrollment
 from enrollments.serializers import SemesterEnrollmentSerializer
+from results.models import ResultSheet
 from submissions.views import SubmissionScope
 from teaching.models import ModuleEnrollment, ModuleOffering
 
@@ -24,7 +25,6 @@ from .services import module_analytics, module_progress
 def own_modules(actor: User) -> QuerySet[ModuleEnrollment]:
     return ModuleEnrollment.objects.filter(semester_enrollment__student=actor).select_related(
         "module_offering__module",
-        "module_offering__section",
         "module_offering__academic_period__academic_year",
         "semester_enrollment",
     )
@@ -77,31 +77,66 @@ class AcademicHistory(SubmissionScope[ModuleEnrollment]):
 
 
 class ClassAnalytics(SubmissionScope[ModuleOffering]):
-    read_roles = (User.Role.LECTURER,)
+    read_roles = (User.Role.LECTURER, User.Role.STUDENT_AFFAIRS)
 
     def get(self, request: Request, id: UUID) -> Response:
-        offering = get_object_or_404(
-            ModuleOffering.objects.select_related("module", "section"),
-            pk=id,
-            teaching_assignment__lecturer=self.actor,
-        )
+        queryset = ModuleOffering.objects.select_related("module")
+        if self.actor.role == User.Role.LECTURER:
+            queryset = queryset.filter(teaching_assignment__lecturer=self.actor)
+        offering = get_object_or_404(queryset, pk=id)
         return Response(module_analytics(offering))
 
 
-class SectionAnalytics(SubmissionScope[Section]):
+class PeriodAnalytics(SubmissionScope[ModuleOffering]):
     read_roles = (User.Role.STUDENT_AFFAIRS,)
 
     def get(self, request: Request, id: UUID) -> Response:
-        section = get_object_or_404(Section, pk=id)
-        offerings = section.moduleoffering_set.select_related("module", "section").order_by(
-            "module__code", "pk"
+        period = get_object_or_404(AcademicPeriod.objects.select_related("academic_year"), pk=id)
+        offerings = ModuleOffering.objects.filter(academic_period=period)
+        search = serializers.CharField(max_length=150, allow_blank=True).run_validation(
+            request.query_params.get("search", "")
         )
-        return Response(
+        filtered = offerings.filter(
+            Q(module__code__icontains=search) | Q(module__title__icontains=search)
+        )
+        page = self.paginate_queryset(
+            filtered.select_related("module", "teaching_assignment", "resultsheet").order_by(
+                "module__semester", "module__code", "pk"
+            )
+        )
+        if page is None:
+            raise RuntimeError("Academic term analytics require pagination.")
+        response = self.get_paginated_response(
+            [
+                {
+                    "analytics": module_analytics(offering),
+                    "module_code": offering.module.code,
+                    "semester": offering.module.semester,
+                    "lecturer_assigned": hasattr(offering, "teaching_assignment"),
+                    "result_status": (
+                        offering.resultsheet.status if hasattr(offering, "resultsheet") else None
+                    ),
+                }
+                for offering in page
+            ]
+        )
+        response.data.update(
             {
-                "scope_id": str(section.pk),
-                "offerings": [module_analytics(offering) for offering in offerings],
+                "academic_period_id": str(period.pk),
+                "period_label": str(period),
+                "enrolled_student_count": SemesterEnrollment.objects.filter(
+                    academic_period=period
+                ).count(),
+                "offering_count": offerings.count(),
+                "assigned_offering_count": offerings.filter(
+                    teaching_assignment__isnull=False
+                ).count(),
+                "locked_offering_count": offerings.filter(
+                    resultsheet__status=ResultSheet.State.LOCKED
+                ).count(),
             }
         )
+        return response
 
 
 class PercentageField(serializers.DecimalField):

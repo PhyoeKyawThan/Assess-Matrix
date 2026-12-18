@@ -5,9 +5,8 @@ from zoneinfo import ZoneInfo
 from rest_framework import serializers
 
 from common.api import StateConflict, StrictCatalogSerializer
-from curriculum.models import PROGRAM_STAGE_ERROR, CurriculumSemester
 
-from .models import AcademicPeriod, AcademicYear, Section
+from .models import AcademicPeriod, AcademicYear
 
 YANGON = ZoneInfo("Asia/Yangon")
 
@@ -83,31 +82,4 @@ class AcademicPeriodSerializer(StrictCatalogSerializer[AcademicPeriod]):
             overlaps = overlaps.exclude(pk=old.pk)
         if overlaps.exists():
             raise StateConflict("Academic periods in the same year cannot overlap.")
-        return attrs
-
-
-class SectionSerializer(StrictCatalogSerializer[Section]):
-    immutable = ("academic_period_id", "curriculum_semester_id")
-    academic_period_id = serializers.PrimaryKeyRelatedField(
-        source="academic_period", queryset=AcademicPeriod.objects.all()
-    )
-    curriculum_semester_id = serializers.PrimaryKeyRelatedField(
-        source="curriculum_semester", queryset=CurriculumSemester.objects.all()
-    )
-
-    class Meta:
-        model = Section
-        fields = ["id", "academic_period_id", "curriculum_semester_id", "name"]
-
-    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
-        if self.instance is None:
-            period, stage = attrs["academic_period"], attrs["curriculum_semester"]
-            if not stage.curriculum.is_frozen:
-                raise StateConflict("Freeze the curriculum version before creating a section.")
-            if not stage.matches_program:
-                raise serializers.ValidationError({"curriculum_semester_id": PROGRAM_STAGE_ERROR})
-            if period.term != stage.term:
-                raise serializers.ValidationError(
-                    {"curriculum_semester_id": "Select a stage with the same term as the period."}
-                )
         return attrs

@@ -1,14 +1,8 @@
 import { expect, it } from "vitest";
 
-import { moduleProgramsForSemester } from "./catalog";
+import { catalog } from "./catalog";
 
-it.each([
-  [NaN, []],
-  [1, ["CST"]],
-  [2, ["CST"]],
-  [3, ["CS", "CT"]],
-  [10, ["CS", "CT"]],
-  [11, []],
-])("provides the applicable programs for semester %s", (semester, programs) => {
-  expect(moduleProgramsForSemester(semester)).toEqual(programs);
+it("keeps modules directly classified by code, title, and semester", () => {
+  expect(catalog.modules.display).toEqual(["code", "title", "semester"]);
+  expect(catalog.modules.fields.map((field) => field.key)).toEqual(["code", "title", "semester"]);
 });

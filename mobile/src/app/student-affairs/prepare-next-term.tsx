@@ -1,5 +1,5 @@
-import { RoleSection } from "@/features/shell/presentation/role-section";
+import { PrepareNextTerm } from "@/features/academics/presentation/prepare-next-term";
 
 export default function Route() {
-  return <RoleSection title="Prepare Next Term" />;
+  return <PrepareNextTerm />;
 }

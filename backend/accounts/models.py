@@ -26,7 +26,7 @@ class User(AbstractUser):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     role = models.CharField(max_length=24, choices=Role.choices)
-    email = models.EmailField()
+    email = models.EmailField(blank=True)
     token_version = models.PositiveIntegerField(default=0, editable=False)
     REQUIRED_FIELDS = ["email", "role"]
 

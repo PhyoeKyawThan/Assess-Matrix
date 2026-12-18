@@ -69,3 +69,9 @@ Theme mode follows the device by default and can be switched between light and d
 The interface supports English and Myanmar through `mobile/src/shared/i18n/en.json` and `my.json`. The language selector is available before and after sign-in; the selected language is saved on the device and applies to navigation, page text, forms, filters, tables/cards, and shared status messages. New user-facing strings should be added to both locale files.
 
 Web directories show semantic tables on desktop and convert each row into a labeled card at phone widths. Native directories use the same card hierarchy. Shared UCSH color tokens, keyboard focus treatment, 44px action targets, and a consistent inline icon set are used for forms, filters, navigation, status, and row actions.
+
+## Shared component rules
+
+All web role shells load the shared `workspace-styles.ts` component layer. Form controls, labels, validation, fieldsets, disabled states, buttons, dialogs, table/card views, alerts, and pagination use the same theme variables and responsive rules. On phones, page actions wrap, filters stack, dialogs become bottom sheets, and pagination keeps previous/status/next controls visible without horizontal page scrolling. Motion is reduced when the operating system requests reduced motion.
+
+Native screens derive their surfaces, text, actions, semantic statuses, and selected navigation states from `tokens.ts`. Light and dark palettes must provide their own brand tint and status colors rather than inheriting light-only values. New native controls should follow the existing 44px touch target, 46px field, and shared spacing scale.

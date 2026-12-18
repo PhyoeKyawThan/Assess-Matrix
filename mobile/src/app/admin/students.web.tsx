@@ -1,5 +1,5 @@
-import { StudentHistoryScreen } from "@/features/student-history/presentation/student-history";
+import { StudentsWorkspaceScreen } from "@/features/users/presentation/students-workspace.web";
 
 export default function Route() {
-  return <StudentHistoryScreen />;
+  return <StudentsWorkspaceScreen />;
 }

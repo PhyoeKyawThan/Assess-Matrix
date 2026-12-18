@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { authenticatedFetch } from "@/features/auth/data/authenticated-fetch";
 import { readJson } from "@/shared/api/client";
 import { Icon } from "@/shared/components/icon";
+import { useI18n } from "@/shared/i18n/i18n-provider";
 import type { EnrollmentStudentOption, EnrollmentStudentOptionPage, StudentHistoryPage } from "@/shared/api/generated";
 import { useAppTheme } from "@/shared/theme/theme-provider";
 
@@ -15,13 +16,15 @@ function studentLabel(student: EnrollmentStudentOption) {
   return student.name ? `${student.name} (${student.username})` : student.username;
 }
 
-function PageButtons({ previous, next, change }: {
-  previous: string | null; next: string | null; change: (offset: number) => void;
+function PageButtons({ page, previous, next, change }: {
+  page: number; previous: string | null; next: string | null; change: (offset: number) => void;
 }) {
+  const { t } = useI18n();
   return previous || next ? (
-    <nav className="history-actions" aria-label="Pages">
-      <button type="button" disabled={!previous} onClick={() => change(-1)}><LocaleText>Previous</LocaleText></button>
-      <button type="button" disabled={!next} onClick={() => change(1)}><LocaleText>Next</LocaleText></button>
+    <nav className="am-pager" aria-label={t("Result pages")}>
+      <button className="am-button" type="button" aria-label={t("Previous page")} disabled={!previous} onClick={() => change(-1)}><LocaleText>Previous</LocaleText></button>
+      <span className="am-pager-status" role="status" aria-live="polite"><LocaleText>Page</LocaleText> {page}</span>
+      <button className="am-button" type="button" aria-label={t("Next page")} disabled={!next} onClick={() => change(1)}><LocaleText>Next</LocaleText></button>
     </nav>
   ) : null;
 }
@@ -47,7 +50,7 @@ function StudentPlacements({ student }: { student: EnrollmentStudentOption }) {
         {data.results.map((semester) => (
           <section key={semester.id} className="history-semester">
             <h3>{semester.academic_year} · Term {semester.term} · {semester.program} Semester {semester.semester}</h3>
-            <p>{semester.section} · Roll number {semester.roll_number}</p>
+            <p>Roll number {semester.roll_number}</p>
             {!semester.modules.length ? <p><LocaleText>No module enrollments recorded.</LocaleText></p> : (
               <div className="history-table am-table-wrap">
                 <table className="am-table" aria-label={`${semester.program} Semester ${semester.semester} modules`}>
@@ -70,7 +73,7 @@ function StudentPlacements({ student }: { student: EnrollmentStudentOption }) {
             )}
           </section>
         ))}
-        <PageButtons previous={data.previous} next={data.next} change={(offset) => {
+        <PageButtons page={page} previous={data.previous} next={data.next} change={(offset) => {
           setData(undefined);
           setPage((current) => current + offset);
         }} />
@@ -127,7 +130,7 @@ export function StudentHistoryScreen() {
               onClick={() => setSelected(student)}>{studentLabel(student)}</button></li>
           ))}
         </ul>
-        <PageButtons previous={matches.previous} next={matches.next} change={(offset) => {
+        <PageButtons page={query?.page ?? 1} previous={matches.previous} next={matches.next} change={(offset) => {
           if (!query) return;
           setMatches(undefined);
           setSelected(undefined);

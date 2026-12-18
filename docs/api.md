@@ -2,25 +2,20 @@
 Base /api/v1/; UUID, snake_case, UTC ISO timestamps, Asia/Yangon display, decimal strings, JSON/multipart, page size 20 max 100. Error {code,detail,fields,request_id}; 400 validation, 401 unauthenticated, 403 denied, 404 hidden/missing, 409 state conflict, 413 size, 415 type, 429 rate, 503 unavailable. Explicit transition actions, atomic bulk operations, idempotency for retries and concurrency control. Native bearer vs browser cookie/CSRF documented separately.
 Resource inventory (relative paths; CRUD only where lifecycle permits):
 - auth/login, refresh, logout, password-reset, password-reset/confirm; me; users.
-- academic-years, academic-periods, programs, curricula (editor), curriculum-semesters, modules, semester-modules, curriculum-semester-modules, sections.
+- academic-years, academic-periods, modules (direct catalog: code, title, semester).
 - semester-enrollments (bulk), progression-decisions (apply), module-offerings, teaching-assignments, module-enrollments.
 - assessment-plans (publish, revise), assessment-categories, assessment-items (publish, close, complete, attachments).
 - assessment-items/{id}/submissions, submissions/{id}/versions, assessment-extensions, files/{id}/download.
 - assessment-items/{id}/markbook, marks/bulk, release-marks; assessment-marks/{id}/feedback.
 - module-offerings/{id}/result-sheet; result-sheets/{id}/submit, return, verify, lock; announcements (publish, export).
-- me/enrollments, assessments, progress, academic-history, results, performance-targets; analytics/module-offerings/{id}, analytics/sections/{id}; dashboard.
+- me/enrollments, assessments, progress, academic-history, results, performance-targets; analytics/module-offerings/{id}; dashboard.
 - notifications (read, read-all), me/notification-preferences, me/devices; ai/performance-insights (async status), me/ai-insights.
-Before implementation, author OpenAPI 3.1 operation IDs, exact methods, request/response schemas, examples, status codes, security, object scope, state constraints and pagination/filtering. Canonical spec under postman/specs; generated TS types and Postman collection derived from it. Validate schema and contract tests in CI, reject drift. Inventory is not a complete contract and must not be treated as one.
+Current canonical contract is OpenAPI 0.38.0 in `postman/specs/assess-matrix-v1.json`. Modules are classified only by code, title, and semester; student program remains part of placement history. Placement creates rosters for every module matching the semester, and roster synchronization is server-owned. TypeScript types are generated from this contract and contract tests validate actual DRF responses. Postman collection mirrors active operations. Inventory is not a complete contract and must not be treated as one.
 
 S02 approval: OpenAPI 0.6.0 approves only login, refresh, logout, CSRF,
 current-user and administrator user-management operations. See
 `engineering-foundation.md` for transport, permission and session decisions.
-S03 extends the canonical catalog with academic years, periods, programs,
-curriculum versions, stages, modules, stage-to-module mappings, and sections.
-Administrators manage the catalog. Student Affairs can read it for placement.
-Curriculum freeze is irreversible, and section creation requires a frozen
-curriculum stage with a matching term. Later-sprint operations remain feature
-gates.
+The historical OpenAPI change log below records the contract as it evolved. Curriculum versions, stages, mappings, and section operations described in older entries are superseded by OpenAPI 0.30.0 and are removed from the current schema and API. Module program classification described in 0.18.0–0.30.0 is superseded by OpenAPI 0.31.0.
 
 S04 adds semester placements, atomic bulk enrollment, external progression
 decisions, offerings, lecturer assignments, and roster creation. Student
@@ -142,3 +137,88 @@ OpenAPI 0.28.0 adds `DELETE /semester-modules/{id}/` for Administrators and
 Student Affairs. A standalone module can be deleted only while it has no
 curriculum mappings, teaching offerings, or yearly lecturer assignments. A
 referenced module returns HTTP 409; a successful delete returns HTTP 204.
+
+OpenAPI 0.29.0 allows semester placements without section assignment. The
+request supplies `program_code` and semester number (1–10); a curriculum-stage
+ID remains optional for legacy callers and existing history. Student Affairs
+and Administrators can place one student or submit an atomic batch of up to 100.
+The server ensures the matching module offerings and roster entries for the
+semester, regardless of program. A delivery offering can have no section; existing
+section-linked offerings and placements remain readable. Directory and history
+responses return nullable section and curriculum-stage IDs where a placement
+was created without them.
+
+The term-preparation preview and confirmation operations are available to
+Student Affairs and Administrators. Promotion is a manual per-student action;
+the server derives the next semester and does not use marks, pass/fail rules,
+or calendar dates to advance students. A promotion option is available only
+when the next semester has modules in the standalone module catalog. CST
+semester 2 requires an explicit CS or CT destination. Pending decisions create
+no placement. Confirmation keeps the source and actor in the audit record and
+accepts an identical retry. Enrollment directory filters include program and
+semester; legacy section filtering remains available for existing placements.
+
+Module offerings can omit `section_ids` or send an empty list for delivery to a
+whole program-semester cohort. An offering can be unsectioned only while its
+roster and assessment state permit the change. Section assignment remains
+available for later institution-approved class structures.
+
+
+## OpenAPI 0.31.0 — semester-only module catalog and roster import
+
+- Modules contain only `code`, `title`, and `semester`; module program classification has been removed. Students retain CS/CT/CST on placement records.
+- Placement creates/reuses every module offering for the selected semester, independent of student program. Adding a module synchronizes current-period students in that semester.
+- `python manage.py import_ucsh_rosters` reads the first timetable worksheet and each cohort's `All*.xlsx` workbook. It creates modules and student accounts with a hashed default password (`P@ssw0rd` unless `ASSESS_MATRIX_SEED_PASSWORD` is set). Emails are left blank. Dry-run is the default; `--commit` writes, and `--academic-period-id` additionally creates semester placements and module rosters.
+- The importer prints counts only and does not include student names in output. It does not reset passwords on existing accounts. Student workbooks remain runtime inputs and are not part of application fixtures.
+
+## OpenAPI 0.30.0 — semester-only academic setup (superseded module classification)
+
+- Modules are created and maintained directly with `code`, `title`, `semester`, and `program_name`; no curriculum version or academic-year input is used. CST is valid for semesters 1–2, while CS and CT are valid for semesters 3–10.
+- A semester placement stores academic period, program code, semester, roll number, and student. A student has one placement per academic period. There are no section or curriculum-stage fields.
+- Placement creates/reuses all module offerings matching its program and semester in that period, then creates the corresponding roster entries. Adding a module synchronizes currently active period placements only.
+- Current period uses the Asia/Yangon-aware instant within `starts_at <= now < ends_at`; overlapping active periods return 409 and stop synchronization. Closed periods and result history are not changed by catalog edits.
+- Promotions remain explicit staff decisions. The target period is selected; semester advances one step, and CST semester 2 requires a staff choice of CS or CT. The system does not use marks or dates to make progression decisions.
+- Module offerings are unique by academic period and module. Module roster writes are read-only through the API; enrollment synchronization is backend-owned.
+- Module assignments are selected by academic year and term, then filter modules by semester. Student Affairs can view offering analytics; lecturers remain scoped to assigned offerings.
+
+Forward migrations remove curriculum and section schema while backfilling placement semesters from the old links. Conflicting semester assignments, missing placement stages, or duplicate offerings with dependent history stop the migration with a reconciliation error. Older migration files remain unchanged.
+
+
+## OpenAPI 0.32.0 — term-specific module assignments
+
+- Administrators select an academic year and one of its terms, then assign a lecturer to each module for that term. The same lecturer can receive multiple modules, and a module can have a different lecturer in another term.
+- The former `/academic-years/{id}/module-lecturers/` endpoint and `AcademicYearLecturer` model are removed. The migration drops only the obsolete year-level default records and reference. Per-term `TeachingAssignment` rows attached to module offerings are preserved.
+
+## OpenAPI 0.33.0 — academic term operational report
+
+`GET /analytics/academic-periods/{id}/` provides Student Affairs with a paginated, searchable report for the selected academic period. Summary counts cover all enrollments and offerings in that period, including assigned offerings and locked result sheets. Module rows include assignment presence, result-sheet state and existing comparable released-mark analytics. Search matches only module code or title. Missing result sheets and unavailable statistics are represented by null values. No cross-module grade or official publication rule is introduced.
+
+The term assignment endpoint populates the matching semester roster when it creates a new offering. Retrying a successful assignment reuses the offering and teaching assignment IDs.
+
+## OpenAPI 0.34.0 — official result publication and report export
+
+Student Affairs prepares an announcement with `POST /announcements/` using one academic period, semester, explicit student program (`CS`, `CT`, `CST`, or null for the entire semester), and selected locked `result_sheet_ids`. The server validates term/semester compatibility and requires a locked snapshot record for every selected student in each chosen module. A retry of the same selection returns the original announcement. Program filtering uses the student's recorded placement, not an inferred module classification.
+
+`GET /result-sheets/` supports `academic_period_id`, `semester`, and `status` filters. The prepared announcement records immutable cohort, module, category and grade evidence. Staff review its metadata and explicitly confirm using `POST /announcements/{id}/publish/`. The action is atomic and idempotent; one module enrollment may have only one published result. An overlapping publication returns 409 without adding any records. Students receive an inbox notice without marks and read their own paginated official results at `GET /me/results/`.
+
+`GET /announcements/{id}/export/?file_format=xlsx` or `pdf` returns the published report to Student Affairs only. Excel is the default. Both formats contain the UCSH-inspired cohort summary and module-level category allocations and contributions, exact total, and locked decimal totals. Excel uses literal decimal text to preserve values beyond its numeric precision; PDF paginates and repeats identity columns for wide tables. Values are derived from the frozen assessment snapshot. No new rounding or non-graded status policy is inferred, and no final examination marks, GPA or automatic progression are introduced.
+
+## OpenAPI 0.35.0 — semester placement Excel import
+
+`POST /semester-enrollments/import/` accepts multipart fields `academic_period_id`
+and `file`. Staff select one academic period, then upload an `.xlsx` or `.xls`
+workbook (maximum 5 MiB). The first worksheet's first non-empty row must contain
+`username`, `program_code`, `semester`, and `roll_number`. Each username is
+resolved to an existing active student account; workbook users never need to
+enter internal account UUIDs. The import accepts up to 100 data rows and applies
+the full batch atomically. Workbook or row validation errors identify the
+worksheet row, and no placement is written when any row is invalid.
+
+## OpenAPI 0.38.0 — editable account names
+
+The institution's available student identifier is the username, which may be
+the student's roll number. Account records can contain first and last names,
+returned as `name` in user-management responses and searchable in the directory.
+Administrators can optionally submit `full_name` when creating an account and
+update it later; institutional email can remain blank until supplied by the
+university.

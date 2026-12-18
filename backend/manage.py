@@ -4,7 +4,15 @@ import sys
 
 
 def main() -> None:
-    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.development")
+    from config.environment import load_environment
+
+    environment = load_environment()
+    os.environ.setdefault(
+        "DJANGO_SETTINGS_MODULE",
+        "config.settings.development"
+        if environment == "development"
+        else "config.settings.production",
+    )
     from django.core.management import execute_from_command_line
 
     execute_from_command_line(sys.argv)

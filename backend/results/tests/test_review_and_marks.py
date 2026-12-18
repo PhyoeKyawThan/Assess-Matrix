@@ -1,9 +1,11 @@
 from datetime import UTC, datetime
+from io import BytesIO
 from unittest.mock import patch
 
 import pytest
+from python_calamine import CalamineWorkbook
 
-from academics.test_catalog import client_for, submit
+from academics.test_catalog import client_for, submit, validate_response
 from accounts.models import User
 from results.models import ResultSheet
 from teaching.models import ModuleEnrollment
@@ -13,15 +15,15 @@ pytestmark = pytest.mark.django_db
 
 
 def test_review_exact_evidence_and_released_values() -> None:
-    lecturer, offering, section = assigned_offering()
+    lecturer, offering, period = assigned_offering()
     affairs = client_for(User.Role.STUDENT_AFFAIRS)
     student = client_for(User.Role.STUDENT)
     user = User.objects.get(username=User.Role.STUDENT)
     placement = {
         "student_id": str(user.pk),
-        "academic_period_id": section["academic_period_id"],
-        "curriculum_semester_id": section["curriculum_semester_id"],
-        "section_id": section["id"],
+        "academic_period_id": period["academic_period_id"],
+        "program_code": "CST",
+        "semester": 1,
         "roll_number": "SYN-01",
     }
     submit(affairs, "semester-enrollments", **placement)
@@ -49,6 +51,7 @@ def test_review_exact_evidence_and_released_values() -> None:
         ends_at="2027-06-02T03:00:00Z",
     )
     offering_url = f"/api/v1/module-offerings/{offering['id']}/result-sheet/"
+    report_url = f"/api/v1/analytics/academic-periods/{period['academic_period_id']}/"
     item_url = f"/api/v1/assessment-items/{item['id']}/"
     plan_url = f"/api/v1/assessment-plans/{plan['id']}/"
     assert lecturer.post(plan_url + "publish/", {}, format="json").status_code == 200
@@ -66,6 +69,9 @@ def test_review_exact_evidence_and_released_values() -> None:
         first = lecturer.post(bulk, entries, format="json", HTTP_IF_MATCH=etag)
         assert first.status_code == 200, first.data
         assert first.json()["results"][0]["contribution"].startswith("3.333333")
+        before_release = affairs.get(report_url).json()["results"][0]["analytics"]
+        assert before_release["graded_count"] == 0
+        assert before_release["mean"] is None
         assert lecturer.post(bulk, entries, format="json", HTTP_IF_MATCH=etag).status_code == 409
         complete = lecturer.post(
             item_url + "complete/", {}, format="json", HTTP_IF_MATCH=first["ETag"]
@@ -109,3 +115,53 @@ def test_review_exact_evidence_and_released_values() -> None:
         assert locked.status_code == 200
         assert locked.json()["status"] == "LOCKED"
         assert ResultSheet.objects.get(pk=draft.json()["id"]).snapshots.count() == 1
+        report = affairs.get(report_url)
+        assert report.status_code == 200
+        validate_response("/analytics/academic-periods/{id}/", report.json())
+        evidence = report.json()
+        assert evidence["enrolled_student_count"] == 1
+        assert evidence["locked_offering_count"] == 1
+        [row] = evidence["results"]
+        assert row["result_status"] == "LOCKED"
+        assert row["analytics"]["mean"] == row["analytics"]["median"] == "33.33"
+        assert student.get("/api/v1/me/results/").json()["results"] == []
+        payload = {
+            "academic_period_id": period["academic_period_id"],
+            "semester": 1,
+            "program_code": "CST",
+            "result_sheet_ids": [draft.json()["id"]],
+        }
+        created = affairs.post("/api/v1/announcements/", payload, format="json")
+        assert created.status_code == 201, created.data
+        validate_response("/announcements/", created.json(), "post", "201")
+        announcement = f"/api/v1/announcements/{created.json()['id']}/"
+        assert affairs.get(announcement + "export/").status_code == 409
+        assert student.get(announcement).status_code == 403
+        assert affairs.post("/api/v1/announcements/", payload, format="json").status_code == 200
+        assert student.get("/api/v1/me/results/").json()["results"] == []
+        published = affairs.post(announcement + "publish/", {}, format="json")
+        assert published.status_code == 200, published.data
+        validate_response("/announcements/{id}/publish/", published.json(), "post")
+        assert published.json()["status"] == "PUBLISHED"
+        assert affairs.post(announcement + "publish/", {}, format="json").json() == published.json()
+        results = student.get("/api/v1/me/results/")
+        validate_response("/me/results/", results.json())
+        [result] = results.json()["results"]
+        assert result["exact_total"] == "10/3"
+        assert result["total"] == locked.json()["records"][0]["total"]
+        assert affairs.get("/api/v1/me/results/").status_code == 403
+        assert lecturer.get(announcement + "export/").status_code == 403
+        assert student.get(announcement + "export/").status_code == 403
+        excel = affairs.get(announcement + "export/", {"file_format": "xlsx"})
+        assert excel.status_code == 200
+        assert "private" in excel["Cache-Control"] and "no-store" in excel["Cache-Control"]
+        workbook = CalamineWorkbook.from_filelike(BytesIO(excel.content))
+        assert workbook.sheet_names == ["Summary", "1 SYN-CST-01"]
+        detail = workbook.get_sheet_by_index(1).to_python()
+        assert detail[4][-1] == "10/3"
+        assert detail[4][-2] == result["total"]
+        pdf = affairs.get(announcement + "export/", {"file_format": "pdf"})
+        assert pdf.status_code == 200
+        assert pdf["Content-Type"] == "application/pdf"
+        assert pdf.content.startswith(b"%PDF-")
+        assert affairs.get(announcement + "export/", {"file_format": "csv"}).status_code == 400

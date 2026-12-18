@@ -3,29 +3,14 @@ from typing import Any
 from django.db import transaction
 from rest_framework import serializers
 
-from academics.models import AcademicPeriod, Section
+from academics.models import AcademicPeriod
 from accounts.models import User
 from common.api import StrictCatalogSerializer
 from curriculum.models import Module
 from enrollments.models import SemesterEnrollment
 
 from .models import ModuleEnrollment, ModuleOffering, TeachingAssignment
-from .services import change_offering_section, create_offering
-
-
-class SectionIdsField(serializers.Field[Any, Any, Any, Any]):
-    default_error_messages = {"count": "Select exactly one section.", "unknown": "Unknown section."}
-
-    def to_internal_value(self, data: Any) -> Section:
-        if not isinstance(data, list) or len(data) != 1:
-            self.fail("count")
-        try:
-            return Section.objects.get(pk=serializers.UUIDField().run_validation(data[0]))
-        except Section.DoesNotExist as exc:
-            raise serializers.ValidationError(self.error_messages["unknown"]) from exc
-
-    def to_representation(self, value: Section) -> list[str]:
-        return [str(value.pk)]
+from .services import create_offering
 
 
 class ModuleOfferingSerializer(StrictCatalogSerializer[ModuleOffering]):
@@ -34,28 +19,20 @@ class ModuleOfferingSerializer(StrictCatalogSerializer[ModuleOffering]):
         source="academic_period", queryset=AcademicPeriod.objects.all()
     )
     module_id = serializers.PrimaryKeyRelatedField(source="module", queryset=Module.objects.all())
-    section_ids = SectionIdsField(source="section")
     label: Any = serializers.SerializerMethodField()
     module_code = serializers.CharField(source="module.code", read_only=True)
 
     class Meta:
         model = ModuleOffering
-        fields = ["id", "academic_period_id", "module_id", "section_ids", "label", "module_code"]
+        fields = ["id", "academic_period_id", "module_id", "label", "module_code"]
 
     def get_label(self, instance: ModuleOffering) -> str:
         return str(instance)
 
     def create(self, validated_data: dict[str, Any]) -> ModuleOffering:
         return create_offering(
-            **{
-                "period": validated_data["academic_period"],
-                "module": validated_data["module"],
-                "section": validated_data["section"],
-            }
+            period=validated_data["academic_period"], module=validated_data["module"]
         )
-
-    def update(self, instance: ModuleOffering, validated_data: dict[str, Any]) -> ModuleOffering:
-        return change_offering_section(instance, validated_data["section"])
 
 
 class TeachingAssignmentSerializer(StrictCatalogSerializer[TeachingAssignment]):
@@ -82,7 +59,7 @@ class TeachingAssignmentSerializer(StrictCatalogSerializer[TeachingAssignment]):
         self, instance: TeachingAssignment, validated_data: dict[str, Any]
     ) -> TeachingAssignment:
         ModuleOffering.objects.select_for_update().get(pk=instance.module_offering_id)
-        return super().update(instance, {**validated_data, "yearly_assignment": None})
+        return super().update(instance, validated_data)
 
 
 class ModuleEnrollmentSerializer(StrictCatalogSerializer[ModuleEnrollment]):

@@ -11,8 +11,7 @@ import { catalog, type CatalogResource } from "../domain/catalog";
 const names: Record<string, string> = {
   name: "Name", code: "Code", title: "Name", version: "Version", term: "Term",
   starts_on: "Start date", ends_on: "End date", starts_at: "Starts", ends_at: "Ends",
-  program_code: "Program", curriculum_version: "Curriculum", study_year: "Study year",
-  semester: "Semester", program_name: "Program", is_frozen: "Status", state: "Status",
+  program_code: "Program", semester: "Semester", program_name: "Program", state: "Status",
   label: "Details", roll_number: "Roll number", student_name: "Student", reason: "Reason",
   revision: "Revision", allocated_mark: "Allocated marks", module_offering_id: "Module offering",
 };
@@ -24,9 +23,7 @@ function columnName(resource: CatalogResource, key: string, t: (key: string, par
 
 function value(row: CatalogRow, key: string, t: (key: string, params?: Record<string, string | number>) => string) {
   const raw = row[key];
-  if (key === "is_frozen") return t(raw ? "Frozen" : "Editable");
   if (key === "term") return t("Term {number}", { number: String(raw) });
-  if (key === "study_year") return t("Year {number}", { number: String(raw) });
   if (raw === null || raw === undefined || raw === "") return "—";
   if (typeof raw === "boolean") return raw ? "Yes" : "No";
   if (Array.isArray(raw)) return raw.join(", ");
@@ -50,10 +47,7 @@ export function CatalogDirectory({ resource, rows, palette, readOnly, onEdit }: 
         {actions && <th scope="col" role="columnheader"><LocaleText>Actions</LocaleText></th>}
       </tr></thead>
       <tbody role="rowgroup">{rows.map((row) => <tr key={row.id} role="row">
-        {fields.map((key) => <td key={key} role="cell" data-label={columnName(resource, key, t)}>
-          {key === "is_frozen" ? <span className={`am-badge ${row.is_frozen ? "am-good" : "am-warn"}`}>{value(row, key, t)}</span>
-            : key === fields[0] && resource === "curricula" && row.program_code ? `${row.program_code} · ${value(row, key, t)}` : value(row, key, t)}
-        </td>)}
+        {fields.map((key) => <td key={key} role="cell" data-label={columnName(resource, key, t)}>{value(row, key, t)}</td>)}
         {actions && <td role="cell" data-label={t("Actions")}><IconButton name="edit" label={t("Edit {name}", { name: labelFor(resource, row, t) })}
           palette={palette} onPress={() => onEdit(row)} /></td>}
       </tr>)}</tbody>
@@ -77,10 +71,5 @@ export function CatalogDirectory({ resource, rows, palette, readOnly, onEdit }: 
 function labelFor(resource: CatalogResource, row: CatalogRow, t: (key: string, params?: Record<string, string | number>) => string) {
   const first = catalog[resource].display[0];
   if (!first) return t(catalog[resource].label);
-  if (resource === "curricula" && row.program_code) return `${row.program_code} · ${value(row, first, t)}`;
-  if (resource === "curriculum-semesters") return t("{program} · {curriculum} · Semester {semester}", {
-    program: String(row.program_code), curriculum: String(row.curriculum_version),
-    semester: (Number(row.study_year) - 1) * 2 + Number(row.term),
-  });
   return value(row, first, t);
 }

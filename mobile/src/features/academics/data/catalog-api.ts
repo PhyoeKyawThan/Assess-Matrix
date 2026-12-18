@@ -1,5 +1,5 @@
 import { authenticatedFetch } from "@/features/auth/data/authenticated-fetch";
-import type { CurriculumEditorRecord, EnrollmentStudentOptionPage, TransitionReceipt } from "@/shared/api/generated";
+import type { EnrollmentStudentOptionPage, TransitionReceipt } from "@/shared/api/generated";
 
 import type { CatalogResource } from "../domain/catalog";
 
@@ -52,7 +52,7 @@ export function saveCatalog<T = CatalogRow>(
 
 
 export async function deleteSemesterModule(id: string): Promise<void> {
-  const response = await authenticatedFetch(`/semester-modules/${id}/`, { method: "DELETE" });
+  const response = await authenticatedFetch(`/modules/${id}/`, { method: "DELETE" });
   if (response.status === 204) return;
   const data = await response.json();
   const fieldErrors = Object.entries(data.fields ?? {})
@@ -64,26 +64,6 @@ export function applyDecision(id: string, payload: CatalogPayload): Promise<Cata
   return request(`/progression-decisions/${id}/apply/`, {
     method: "POST",
     body: JSON.stringify(payload),
-  });
-}
-
-export function importPlacements(enrollments: CatalogPayload[]): Promise<Page<CatalogRow>> {
-  return request("/semester-enrollments/bulk/", {
-    method: "POST",
-    body: JSON.stringify({ enrollments }),
-  });
-}
-
-export function getCurriculumEditor(id: string): Promise<CurriculumEditorRecord> {
-  return request(`/curricula/${id}/editor/`);
-}
-
-export function addSemesterModule(
-  semesterId: string, module: { module_id: string } | { new_module: { code: string; title: string } },
-): Promise<unknown> {
-  return request("/curriculum-semester-modules/", {
-    method: "POST",
-    body: JSON.stringify({ curriculum_semester_id: semesterId, ...module }),
   });
 }
 

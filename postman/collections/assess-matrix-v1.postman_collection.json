@@ -2,7 +2,7 @@
   "info": {
     "name": "Assess-Matrix v1 contract smoke requests",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Derived from OpenAPI 0.27.0. Run synthetic examples against an isolated environment only."
+    "description": "Derived from OpenAPI 0.38.0. Use synthetic records when running saved requests."
   },
   "auth": {
     "type": "bearer",
@@ -676,7 +676,7 @@
               }
             ],
             "url": "{{base_url}}/me/results/",
-            "description": "Draft contract operation getMeResults; roles: STUDENT"
+            "description": "Paginated official published results for the authenticated student only."
           },
           "event": [
             {
@@ -1092,7 +1092,7 @@
           ]
         },
         {
-          "name": "getAcademicYearModuleLecturers",
+          "name": "getPeriodModuleAssignments",
           "request": {
             "method": "GET",
             "header": [
@@ -1101,8 +1101,8 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/academic-years/{{resource_id}}/module-lecturers/",
-            "description": "List catalog modules and their year-level lecturers. Search by module code or title and optionally filter by curriculum semester."
+            "url": "{{base_url}}/academic-periods/{{resource_id}}/module-assignments/",
+            "description": "List module lecturers for the selected academic term."
           },
           "event": [
             {
@@ -1119,7 +1119,7 @@
           ]
         },
         {
-          "name": "postAcademicYearModuleLecturer",
+          "name": "postPeriodModuleAssignment",
           "request": {
             "method": "POST",
             "header": [
@@ -1132,8 +1132,8 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/academic-years/{{resource_id}}/module-lecturers/",
-            "description": "Assign or update one active lecturer for a module in an academic year. Automatically staff eligible existing and new offerings. Preserve explicit offering assignments, ended terms and offerings with assessment plans or result sheets. Safe to retry.",
+            "url": "{{base_url}}/academic-periods/{{resource_id}}/module-assignments/",
+            "description": "Assign or update one active lecturer for a module in the selected academic term. A newly created offering receives matching semester placements. Safe to retry.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"module_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"lecturer_id\": \"01234567-89ab-4cde-8fab-0123456789ab\"\n}"
@@ -1295,450 +1295,6 @@
       ]
     },
     {
-      "name": "programs",
-      "item": [
-        {
-          "name": "getPrograms",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/programs/",
-            "description": "Program codes are canonical uppercase identifiers and cannot be edited. Administrators and Student Affairs may read."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
-                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
-                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "postPrograms",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/programs/",
-            "description": "Use program code CST for the common first year. CST has an implicit one-year scope and omits duration_years. CS and CT are the upper-year tracks. Other program codes retain their existing behavior.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"code\": \"CS\",\n  \"name\": \"Computer Science\",\n  \"duration_years\": 4\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,429,503]).to.include(pm.response.code));",
-                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
-                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "getProgramsById",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/programs/{{resource_id}}/",
-            "description": "Program codes are canonical uppercase identifiers and cannot be edited. Administrators and Student Affairs may read."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
-                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
-                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "patchProgramsById",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/programs/{{resource_id}}/",
-            "description": "Update the program name or set the duration of a program once. CST has an implicit one-year scope and cannot set a duration.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Computer Science\",\n  \"duration_years\": 4\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
-                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
-                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "curricula",
-      "item": [
-        {
-          "name": "getCurricula",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/curricula/",
-            "description": "Version is unique per program. PATCH with is_frozen=true freezes the version permanently. A version must have at least one stage, with at least one module per stage. Administrators and Student Affairs may read."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
-                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
-                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "postCurricula",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/curricula/",
-            "description": "CST versions generate semesters 1 and 2. CS and CT versions with a duration generate semester 3 onward up to that duration. Other programs with a duration generate all their semesters.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"program_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"version\": \"2027\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,429,503]).to.include(pm.response.code));",
-                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
-                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "getCurriculaById",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/curricula/{{resource_id}}/",
-            "description": "Version is unique per program. PATCH with is_frozen=true freezes the version permanently. A version must have at least one stage, with at least one module per stage. Administrators and Student Affairs may read."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
-                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
-                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "patchCurriculaById",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/curricula/{{resource_id}}/",
-            "description": "Freeze when every applicable semester has a module. CST covers semesters 1 and 2. CS and CT cover semesters 3 onward.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"is_frozen\": true\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
-                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
-                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "getCurriculaByIdEditor",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/curricula/{{resource_id}}/editor/",
-            "description": "Read the applicable program semesters and their module lists. CST covers semesters 1 and 2. CS and CT cover semesters 3 onward."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
-                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
-                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "curriculum-semesters",
-      "item": [
-        {
-          "name": "getCurriculumSemesters",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/curriculum-semesters/",
-            "description": "Study year and term are unique per version. Stages may be added or changed only while the version is editable. Administrators and Student Affairs may read."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
-                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
-                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "postCurriculumSemesters",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/curriculum-semesters/",
-            "description": "Manual semester creation is available for programs with no specified duration.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"curriculum_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"study_year\": 1,\n  \"term\": 1\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,429,503]).to.include(pm.response.code));",
-                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
-                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "getCurriculumSemestersById",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/curriculum-semesters/{{resource_id}}/",
-            "description": "Study year and term are unique per version. Stages may be added or changed only while the version is editable. Administrators and Student Affairs may read."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
-                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
-                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "patchCurriculumSemestersById",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/curriculum-semesters/{{resource_id}}/",
-            "description": "Manual semester changes are available for programs with no specified duration and an editable curriculum.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"study_year\": 1,\n  \"term\": 1\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
-                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
-                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
       "name": "modules",
       "item": [
         {
@@ -1752,7 +1308,7 @@
               }
             ],
             "url": "{{base_url}}/modules/",
-            "description": "Module codes are canonical uppercase identifiers. A title linked to any frozen version is preserved; use a new module code for a replacement. Administrators and Student Affairs may read."
+            "description": "Administrators and Student Affairs list semester catalog modules."
           },
           "event": [
             {
@@ -1783,10 +1339,10 @@
               }
             ],
             "url": "{{base_url}}/modules/",
-            "description": "Module codes are canonical uppercase identifiers. A title linked to any frozen version is preserved; use a new module code for a replacement. Administrators may write. Web clients require CSRF.",
+            "description": "Administrators and Student Affairs create a module by code, name and semester. Adding it updates matching rosters in the current academic period.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"code\": \"CS101\",\n  \"title\": \"Programming Fundamentals\"\n}",
+              "raw": "{\n  \"code\": \"SYN-101\",\n  \"title\": \"Programming Fundamentals\",\n  \"semester\": 1\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1802,33 +1358,6 @@
                 "exec": [
                   "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,429,503]).to.include(pm.response.code));",
                   "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
-                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "getModulesById",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/modules/{{resource_id}}/",
-            "description": "Module codes are canonical uppercase identifiers. A title linked to any frozen version is preserved; use a new module code for a replacement. Administrators and Student Affairs may read."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
-                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
                   "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
                 ]
               }
@@ -1850,10 +1379,10 @@
               }
             ],
             "url": "{{base_url}}/modules/{{resource_id}}/",
-            "description": "Module codes are canonical uppercase identifiers. A title linked to any frozen version is preserved; use a new module code for a replacement. Administrators may write. Web clients require CSRF.",
+            "description": "Edit a module name or semester. Module code is immutable.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Programming Fundamentals\"\n}",
+              "raw": "{\n  \"title\": \"Programming Foundations\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1874,64 +1403,19 @@
               }
             }
           ]
-        }
-      ]
-    },
-    {
-      "name": "sections",
-      "item": [
-        {
-          "name": "getSections",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/sections/",
-            "description": "Names are unique within a period and stage. Sections require a frozen curriculum version and matching academic-period and curriculum-stage terms. Administrators and Student Affairs may read."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
-                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
-                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
-                ]
-              }
-            }
-          ]
         },
         {
-          "name": "postSections",
+          "name": "deleteModulesById",
           "request": {
-            "method": "POST",
+            "method": "DELETE",
             "header": [
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/sections/",
-            "description": "Create a teaching group in a matching term with a frozen curriculum stage. CST is required for semesters 1 and 2 and CS or CT for later semesters in those tracks.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"academic_period_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"curriculum_semester_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"name\": \"Section A\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
+            "url": "{{base_url}}/modules/{{resource_id}}/",
+            "description": "Delete a module only when it has no offerings, assessments, or result history."
           },
           "event": [
             {
@@ -1939,75 +1423,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,429,503]).to.include(pm.response.code));",
-                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
-                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "getSectionsById",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/sections/{{resource_id}}/",
-            "description": "Names are unique within a period and stage. Sections require a frozen curriculum version and matching academic-period and curriculum-stage terms. Administrators and Student Affairs may read."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
-                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
-                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "patchSectionsById",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/sections/{{resource_id}}/",
-            "description": "Names are unique within a period and stage. Sections require a frozen curriculum version and matching academic-period and curriculum-stage terms. Administrators may write. Web clients require CSRF.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Section A\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
-                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
+                  "pm.test(\"Documented response status\", () => pm.expect([204,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"204\")));",
                   "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
                 ]
               }
@@ -2169,7 +1586,7 @@
               }
             ],
             "url": "{{base_url}}/module-offerings/",
-            "description": "Administrators write. Student Affairs reads the institution catalog. Lecturers read only their assigned offerings. The selected section must match the period. A standalone module is available to sections at its stored semester, and a legacy module is available where mapped to the section's curriculum stage. Shared offerings require institutional approval. Offering reassignment is blocked once roster entries exist."
+            "description": "Administrators and Student Affairs read module offerings for an academic period. Lecturers read only assigned offerings."
           },
           "event": [
             {
@@ -2200,10 +1617,10 @@
               }
             ],
             "url": "{{base_url}}/module-offerings/",
-            "description": "A CST, CS, or CT offering must use a module mapped to the section’s frozen curriculum stage. Sections scope delivery and rosters. Other programs retain their existing module eligibility rules.",
+            "description": "Create one offering for a module in an academic period. Student placements and module catalog changes maintain matching rosters automatically.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"academic_period_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"module_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"section_ids\": [\n    \"01234567-89ab-4cde-8fab-0123456789ab\"\n  ]\n}",
+              "raw": "{\n  \"academic_period_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"module_id\": \"01234567-89ab-4cde-8fab-0123456789ab\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2236,47 +1653,7 @@
               }
             ],
             "url": "{{base_url}}/module-offerings/{{resource_id}}/",
-            "description": "Administrators write. Student Affairs reads the institution catalog. Lecturers read only their assigned offerings. The selected section must match the period. A standalone module is available to sections at its stored semester, and a legacy module is available where mapped to the section's curriculum stage. Shared offerings require institutional approval. Offering reassignment is blocked once roster entries exist."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
-                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
-                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "patchModuleOfferingsById",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/module-offerings/{{resource_id}}/",
-            "description": "Change the section for an empty offering without an assessment plan. The destination must satisfy the same module eligibility rules as offering creation.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"section_ids\": [\n    \"01234567-89ab-4cde-8fab-0123456789ab\"\n  ]\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
+            "description": "Read an academic-period module offering. Lecturers can read only offerings assigned to them."
           },
           "event": [
             {
@@ -2330,7 +1707,7 @@
               }
             ],
             "url": "{{base_url}}/result-sheets/",
-            "description": "Student Affairs reviews submitted, returned, verified, and locked evidence sheets."
+            "description": "Student Affairs reviews submitted, returned, verified, and locked evidence sheets. Optional academic period, semester and status filters apply before pagination."
           },
           "event": [
             {
@@ -2389,7 +1766,7 @@
               }
             ],
             "url": "{{base_url}}/semester-enrollments/",
-            "description": "List enrollments for Student Affairs. Filter by academic period, section, or student ID, or search by student name, username, or roll number."
+            "description": "List student placements with program, semester, academic period and optional legacy semester cohort. Search and filters apply before pagination."
           },
           "event": [
             {
@@ -2420,10 +1797,10 @@
               }
             ],
             "url": "{{base_url}}/semester-enrollments/",
-            "description": "Student Affairs records a placement in a matching period and stage. For CST semesters 1–2 and CS/CT semesters 3 onward, the frozen curriculum stage determines modules. Placement ensures section-specific offerings and roster entries for those modules. Sections scope teaching and rosters. Other program codes retain their existing placement behavior.",
+            "description": "Place a student in a program, semester and academic period. The server adds all matching modules.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"student_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"academic_period_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"curriculum_semester_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"section_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"roll_number\": \"SYN-01\"\n}",
+              "raw": "{\n  \"student_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"academic_period_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"program_code\": \"CS\",\n  \"semester\": 3,\n  \"roll_number\": \"SYN-01\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2487,10 +1864,10 @@
               }
             ],
             "url": "{{base_url}}/semester-enrollments/bulk/",
-            "description": "Apply the same curriculum-based placement rules as single enrollment in an atomic batch.",
+            "description": "Apply the same semester-only placement rules as single enrollment in an atomic batch of up to 100 rows. A validation failure rolls back the entire batch.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"enrollments\": [\n    {\n      \"student_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n      \"academic_period_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n      \"curriculum_semester_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n      \"section_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n      \"roll_number\": \"SYN-01\"\n    }\n  ]\n}",
+              "raw": "{\n  \"enrollments\": [\n    {\n      \"student_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n      \"academic_period_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n      \"program_code\": \"CS\",\n      \"semester\": 3,\n      \"roll_number\": \"SYN-01\"\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2513,6 +1890,48 @@
           ]
         },
         {
+          "name": "postSemesterEnrollmentsImport",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/semester-enrollments/import/",
+            "description": "Import up to 100 placements atomically. Select one academic period. Workbook columns are username, program_code, semester, and roll_number. User UUIDs are resolved by username.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "academic_period_id",
+                  "value": "01234567-89ab-4cde-8fab-0123456789ab",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,409,413,415,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
+                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "getEnrollmentStudentOptions",
           "request": {
             "method": "GET",
@@ -2523,7 +1942,7 @@
               }
             ],
             "url": "{{base_url}}/semester-enrollments/student-options/",
-            "description": "Student Affairs searches active student accounts by case-insensitive username or full-name substring. Only the enrollment ID, username and full name are returned."
+            "description": "Administrators and Student Affairs search active student accounts by case-insensitive username or full-name substring. Only the account ID, username and full name are returned."
           },
           "event": [
             {
@@ -2622,7 +2041,7 @@
               }
             ],
             "url": "{{base_url}}/term-preparation/",
-            "description": "Preview active students in the selected source period and compatible sections in a later target period. Suggestions use recorded progression decisions. Previous reviews and existing target enrollments are shown. Search by student name, username, or roll number and filter by review status."
+            "description": "Administrators and Student Affairs preview students from a source period for a later target period. Promotion options are limited to the next semester when the next semester has modules in the catalog. Each advancement remains a manual staff decision; no grade or calendar rule advances students automatically."
           },
           "event": [
             {
@@ -2662,10 +2081,10 @@
               }
             ],
             "url": "{{base_url}}/term-preparation/",
-            "description": "Student Affairs confirms up to 100 reviewed students atomically. Promote applies an existing eligible progression decision. Repeat places the same semester if a compatible section was selected, or records a deferred repeat. Pending records the review without placement. Successfully enrolled rows accept identical retries only.",
+            "description": "Administrators and Student Affairs manually advance up to 100 reviewed students atomically. The next semester is derived by the server and must have modules in the catalog; CST semester 2 requires choosing CS or CT. Pending rows remain in the source period. Successful identical retries return the existing placement.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"source_period_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"target_period_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"choices\": [\n    {\n      \"source_enrollment_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n      \"outcome\": \"PENDING\"\n    }\n  ]\n}"
+              "raw": "{\n  \"source_period_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"target_period_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"choices\": [\n    {\n      \"source_enrollment_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n      \"outcome\": \"PROMOTE\"\n    }\n  ]\n}"
             }
           },
           "event": [
@@ -2796,10 +2215,10 @@
               }
             ],
             "url": "{{base_url}}/progression-decisions/{{resource_id}}/apply/",
-            "description": "Apply an approved external decision in a later period. Continue in the same program or explicitly choose CS or CT Semester 3 for a student who completed CST Semester 2. The destination curriculum determines module assignment. For CST, CS and CT, approved promotion advances exactly one semester. Repeat placements use enrollment.",
+            "description": "Apply a staff-approved progression decision to the next semester available in the module catalog. CST semester 2 requires a CS or CT choice.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"target_period_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"target_stage_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"target_section_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"roll_number\": \"SYN-02\"\n}",
+              "raw": "{\n  \"target_period_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"roll_number\": \"SYN-02\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2854,46 +2273,6 @@
           ]
         },
         {
-          "name": "postModuleEnrollments",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/module-enrollments/",
-            "description": "Ensure a roster entry for a placement in the offering’s delivery group. For CST, CS and CT the module must be in the placement’s curriculum semester. Existing roster entries remain readable.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"module_offering_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"semester_enrollment_id\": \"01234567-89ab-4cde-8fab-0123456789ab\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,429,503]).to.include(pm.response.code));",
-                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
-                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
-                ]
-              }
-            }
-          ]
-        },
-        {
           "name": "getModuleEnrollmentsById",
           "request": {
             "method": "GET",
@@ -2905,46 +2284,6 @@
             ],
             "url": "{{base_url}}/module-enrollments/{{resource_id}}/",
             "description": "Draft contract operation getModuleEnrollmentsById; roles: ADMIN, LECTURER, STUDENT_AFFAIRS"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
-                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
-                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "patchModuleEnrollmentsById",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/module-enrollments/{{resource_id}}/",
-            "description": "Draft contract operation patchModuleEnrollmentsById; roles: ADMIN",
-            "body": {
-              "mode": "raw",
-              "raw": "{}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
           },
           "event": [
             {
@@ -3918,7 +3257,7 @@
               }
             ],
             "url": "{{base_url}}/announcements/",
-            "description": "Draft contract operation getAnnouncements; roles: STUDENT_AFFAIRS"
+            "description": "Student Affairs lists or prepares immutable announcement evidence from selected locked module sheets in one period and semester, optionally restricted to a student program. Identical selection is safe to retry."
           },
           "event": [
             {
@@ -3949,15 +3288,10 @@
               }
             ],
             "url": "{{base_url}}/announcements/",
-            "description": "Draft contract operation postAnnouncements; roles: STUDENT_AFFAIRS",
+            "description": "Student Affairs lists or prepares immutable announcement evidence from selected locked module sheets in one period and semester, optionally restricted to a student program. Identical selection is safe to retry.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"section_id\": \"00000000-0000-4000-8000-000000000001\",\n  \"result_sheet_ids\": [\n    \"00000000-0000-4000-8000-000000000001\"\n  ]\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"academic_period_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"semester\": 4,\n  \"program_code\": \"CS\",\n  \"result_sheet_ids\": [\n    \"11234567-89ab-4cde-8fab-0123456789ab\"\n  ]\n}"
             }
           },
           "event": [
@@ -3966,7 +3300,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Documented response status\", () => pm.expect([200,201,400,401,403,404,409,415,429,503]).to.include(pm.response.code));",
                   "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
                   "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
                 ]
@@ -3985,7 +3319,7 @@
               }
             ],
             "url": "{{base_url}}/announcements/{{resource_id}}/",
-            "description": "Draft contract operation getAnnouncementsById; roles: STUDENT_AFFAIRS"
+            "description": "Student Affairs reads a prepared or published announcement."
           },
           "event": [
             {
@@ -4009,10 +3343,18 @@
               {
                 "key": "Accept",
                 "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
             "url": "{{base_url}}/announcements/{{resource_id}}/publish/",
-            "description": "Draft contract operation postAnnouncementsByIdPublish; roles: STUDENT_AFFAIRS"
+            "description": "Atomically publish the selected evidence. Students see only their own records. Retry returns the same publication. Previously published module enrollment results cannot be republished in another announcement.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
           },
           "event": [
             {
@@ -4020,7 +3362,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
+                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,415,429,503]).to.include(pm.response.code));",
                   "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
                   "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
                 ]
@@ -4039,7 +3381,7 @@
               }
             ],
             "url": "{{base_url}}/announcements/{{resource_id}}/export/",
-            "description": "Draft contract operation getAnnouncementsByIdExport; roles: STUDENT_AFFAIRS"
+            "description": "Student Affairs downloads a published cohort summary and per-module category marks from frozen evidence in Excel or PDF. Draft exports return 409. Append ?file_format=pdf for PDF."
           },
           "event": [
             {
@@ -4623,7 +3965,7 @@
               }
             ],
             "url": "{{base_url}}/analytics/module-offerings/{{resource_id}}/",
-            "description": "Show statistics for one assigned module. Mean and median compare students with released graded marks for every published item in that module."
+            "description": "Student Affairs can view an offering report. Lecturers are limited to assigned modules. Mean and median use comparable released graded marks."
           },
           "event": [
             {
@@ -4640,7 +3982,7 @@
           ]
         },
         {
-          "name": "getAnalyticsSectionsById",
+          "name": "getAnalyticsAcademicPeriodsById",
           "request": {
             "method": "GET",
             "header": [
@@ -4649,8 +3991,8 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/analytics/sections/{{resource_id}}/",
-            "description": "Show per-module comparable cohort analytics for one section. Cross-module weighting is pending university policy."
+            "url": "{{base_url}}/analytics/academic-periods/{{resource_id}}/",
+            "description": "Read semester enrollment and offering assignment/verification counts for one academic term, with paginated per-module statistics calculated from comparable released graded marks. Counts cover the entire term and no cross-module grade is calculated. A null result status indicates no result sheet. Optional search matches module code or title before pagination. The summary counts cover all offerings in the selected term."
           },
           "event": [
             {
@@ -4692,232 +4034,6 @@
                 "exec": [
                   "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
                   "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
-                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "curriculum-semester-modules",
-      "item": [
-        {
-          "name": "getCurriculumSemesterModules",
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/curriculum-semester-modules/",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "description": "A module can be mapped once per stage. Mapping writes require an editable curriculum version. Administrators and Student Affairs may read."
-          }
-        },
-        {
-          "name": "postCurriculumSemesterModules",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/curriculum-semester-modules/",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "description": "Assign an existing module, or create and assign a new module atomically, in the specified draft semester only. Duplicate codes and assignments return 409. A standalone module can only be mapped to its assigned semester number.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"curriculum_semester_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"new_module\": {\n    \"code\": \"CS101\",\n    \"title\": \"Programming Fundamentals\"\n  }\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "getCurriculumSemesterModulesById",
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/curriculum-semester-modules/{{resource_id}}/",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "description": "A module can be mapped once per stage. Mapping writes require an editable curriculum version. Administrators and Student Affairs may read."
-          }
-        },
-        {
-          "name": "patchCurriculumSemesterModulesById",
-          "request": {
-            "method": "PATCH",
-            "url": "{{base_url}}/curriculum-semester-modules/{{resource_id}}/",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "description": "A module can be mapped once per stage. Mapping writes require an editable curriculum version. Administrators may write. Web clients require CSRF. A standalone module can only be mapped to its assigned semester number.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"module_id\": \"01234567-89ab-4cde-8fab-0123456789ab\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        }
-      ]
-    },
-    {
-      "name": "semester-modules",
-      "item": [
-        {
-          "name": "getSemesterModules",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/semester-modules/",
-            "description": "Administrators and Student Affairs can list standalone modules, ordered by semester and code."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
-                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
-                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "postSemesterModules",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/semester-modules/",
-            "description": "Administrators and Student Affairs can add a module by code, title, semester number (1–10) and program_name. Semesters 1–2 require CST (common first year). Semesters 3–10 require CS or CT. The code is unique across the module catalog. The module can be offered in a section at that semester. Web clients require CSRF.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"code\": \"SYN-101\",\n  \"title\": \"Programming Fundamentals\",\n  \"semester\": 1,\n  \"program_name\": \"CST\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,429,503]).to.include(pm.response.code));",
-                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
-                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "patchSemesterModulesById",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/semester-modules/{{resource_id}}/",
-            "description": "Administrators and Student Affairs can edit the module name, semester or program. Module codes are immutable. Changing semester or program validates the resulting pair. Semester and program changes conflict with curriculum mappings, teaching offerings or yearly lecturer assignments. Title changes conflict with frozen curriculum mappings. Web clients require CSRF.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"title\": \"Programming Foundations\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
-                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
-                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "deleteSemesterModulesById",
-          "request": {
-            "method": "DELETE",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/semester-modules/{{resource_id}}/",
-            "description": "Administrators and Student Affairs can delete unused standalone modules. Referenced modules return HTTP 409. Browser sessions require CSRF."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Documented response status\", () => pm.expect([204,401,403,404,409,429,503]).to.include(pm.response.code));",
-                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"204\")));",
                   "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
                 ]
               }

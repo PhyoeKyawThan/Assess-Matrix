@@ -19,7 +19,7 @@ pytestmark = pytest.mark.django_db
 
 def test_versions_retry_deadline_and_private_media(settings, tmp_path: Path) -> None:
     settings.MEDIA_ROOT = tmp_path
-    lecturer, offering, section = assigned_offering()
+    lecturer, offering, period = assigned_offering()
     affairs = client_for(User.Role.STUDENT_AFFAIRS)
     student = client_for(User.Role.STUDENT)
     owner = User.objects.get(username=User.Role.STUDENT)
@@ -27,9 +27,9 @@ def test_versions_retry_deadline_and_private_media(settings, tmp_path: Path) -> 
         affairs,
         "semester-enrollments",
         student_id=str(owner.pk),
-        academic_period_id=section["academic_period_id"],
-        curriculum_semester_id=section["curriculum_semester_id"],
-        section_id=section["id"],
+        academic_period_id=period["academic_period_id"],
+        program_code="CST",
+        semester=1,
         roll_number="SYN-01",
     )
     plan = submit(
@@ -132,9 +132,9 @@ def test_versions_retry_deadline_and_private_media(settings, tmp_path: Path) -> 
             affairs,
             "semester-enrollments",
             student_id=str(participant.pk),
-            academic_period_id=section["academic_period_id"],
-            curriculum_semester_id=section["curriculum_semester_id"],
-            section_id=section["id"],
+            academic_period_id=period["academic_period_id"],
+            program_code="CST",
+            semester=1,
             roll_number=username,
         )
     extended = ModuleEnrollment.objects.get(

@@ -5,8 +5,8 @@ import { YearlyLecturers } from "./yearly-lecturers";
 export function YearlyLecturersPage() {
   return <div className="am-flow">
     <header className="am-page-head"><div>
-      <h1><LocaleText>Yearly lecturer assignments</LocaleText></h1>
-      <p><LocaleText>Set each module’s default lecturer after the curriculum and calendar are in place.</LocaleText></p>
+      <h1><LocaleText>Module assignments</LocaleText></h1>
+      <p><LocaleText>Assign each module to a lecturer for one academic term.</LocaleText></p>
     </div></header>
     <SetupHierarchy active="/admin/yearly-lecturers" />
     <YearlyLecturers />

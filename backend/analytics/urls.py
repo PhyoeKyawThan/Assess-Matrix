@@ -5,7 +5,7 @@ from .views import (
     ClassAnalytics,
     OwnEnrollments,
     OwnProgress,
-    SectionAnalytics,
+    PeriodAnalytics,
     TargetDetail,
     TargetList,
 )
@@ -17,5 +17,5 @@ urlpatterns = [
     path("me/performance-targets/", TargetList.as_view()),
     path("me/performance-targets/<uuid:id>/", TargetDetail.as_view()),
     path("analytics/module-offerings/<uuid:id>/", ClassAnalytics.as_view()),
-    path("analytics/sections/<uuid:id>/", SectionAnalytics.as_view()),
+    path("analytics/academic-periods/<uuid:id>/", PeriodAnalytics.as_view()),
 ]

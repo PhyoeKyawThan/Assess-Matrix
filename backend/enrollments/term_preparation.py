@@ -9,12 +9,13 @@ from rest_framework import serializers
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from academics.models import AcademicPeriod, Section
+from academics.models import AcademicPeriod
 from accounts.models import User
 from common.api import StateConflict, StrictRequestSerializer
+from curriculum.models import Module, ModuleProgram
 
 from .models import SemesterEnrollment, TermPlacementReview
-from .services import apply_progression, place_student, promotion_program_matches
+from .services import place_student
 from .views import EnrollmentSearch, StudentAffairsScope, search_placements
 
 Outcome = TermPlacementReview.Outcome
@@ -22,8 +23,7 @@ Outcome = TermPlacementReview.Outcome
 
 class TermReviewFilters(EnrollmentSearch):
     status = serializers.ChoiceField(
-        choices=["APPROVED", "UNREVIEWED", Outcome.PENDING, Outcome.REPEAT, "ENROLLED"],
-        required=False,
+        choices=["UNREVIEWED", Outcome.PROMOTE, Outcome.PENDING, "ENROLLED"], required=False
     )
 
 
@@ -43,16 +43,14 @@ class TermPeriods(StrictRequestSerializer):
 
 class TermChoice(StrictRequestSerializer):
     source_enrollment_id = serializers.UUIDField()
-    outcome = serializers.ChoiceField(choices=Outcome.choices)
-    section_id = serializers.UUIDField(required=False)
-    roll_number = serializers.CharField(required=False, max_length=32)
+    outcome = serializers.ChoiceField(choices=[Outcome.PROMOTE, Outcome.PENDING])
+    target_program_code = serializers.ChoiceField(
+        choices=[ModuleProgram.CS, ModuleProgram.CT], required=False
+    )
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
-        has_section, has_roll = "section_id" in attrs, "roll_number" in attrs
-        if has_section != has_roll or (attrs["outcome"] == Outcome.PROMOTE and not has_section):
-            raise serializers.ValidationError("Select a section and enter a roll number.")
-        if attrs["outcome"] == Outcome.PENDING and has_section:
-            raise serializers.ValidationError("Pending reviews do not create placements.")
+        if attrs["outcome"] == Outcome.PENDING and "target_program_code" in attrs:
+            raise serializers.ValidationError("Pending reviews do not include a target program.")
         return attrs
 
 
@@ -80,13 +78,7 @@ def term_candidates(source: AcademicPeriod, target: AcademicPeriod) -> QuerySet[
             academic_period=source, student__role=User.Role.STUDENT, student__is_active=True
         )
         .filter(~Exists(intervening))
-        .select_related(
-            "student",
-            "program_enrollment",
-            "curriculum_semester__curriculum__program",
-            "section",
-            "progressiondecision__applied_enrollment",
-        )
+        .select_related("student")
         .order_by("student__username", "pk")
     )
 
@@ -103,74 +95,43 @@ def filter_candidates(
         return rows.filter(enrolled)
     rows = rows.filter(~enrolled)
     reviews = TermPlacementReview.objects.filter(target_period=target, source_id=OuterRef("pk"))
-    if status == "APPROVED":
-        return rows.filter(
-            progressiondecision__eligible=True, progressiondecision__applied_enrollment__isnull=True
-        )
     if status == "UNREVIEWED":
         return rows.filter(~Exists(reviews))
     return rows.filter(Exists(reviews.filter(outcome=status)))
 
 
-def term_sections(target: AcademicPeriod) -> list[Section]:
+def target_program_options(row: SemesterEnrollment) -> list[str]:
+    target_semester = row.semester + 1
+    if target_semester > 10:
+        return []
+    current_program = row.program_code
+    candidates: list[str]
+    if row.semester == 2 and current_program == ModuleProgram.CST:
+        candidates = [ModuleProgram.CS, ModuleProgram.CT]
+    elif target_semester <= 2:
+        candidates = [ModuleProgram.CST]
+    else:
+        candidates = [current_program]
     return [
-        section
-        for section in Section.objects.filter(
-            academic_period=target, curriculum_semester__curriculum__is_frozen=True
-        )
-        .select_related("curriculum_semester__curriculum__program")
-        .order_by("name", "pk")
-        if section.curriculum_semester.matches_program
-        and section.curriculum_semester.term == target.term
+        code
+        for code in candidates
+        if Module.objects.filter(semester=target_semester).exists()
     ]
-
-
-def matches_placement(source: SemesterEnrollment, section: Section, outcome: str) -> bool:
-    stage = section.curriculum_semester
-    current = source.curriculum_semester.number
-    if outcome == Outcome.PROMOTE:
-        return stage.number == current + 1 and promotion_program_matches(source, stage)
-    return (
-        stage.number == current
-        and source.program_enrollment.program_id == stage.curriculum.program_id
-    )
-
-
-def section_option(section: Section) -> dict[str, str]:
-    stage = section.curriculum_semester
-    return {
-        "id": str(section.pk),
-        "label": (
-            f"{stage.curriculum.program.code} · Semester {stage.number} · "
-            f"{section.name} · {stage.curriculum.version}"
-        ),
-    }
 
 
 def preview_row(
     row: SemesterEnrollment,
-    sections: list[Section],
     review: TermPlacementReview | None,
     enrollment: UUID | None,
 ) -> dict[str, Any]:
-    decision = getattr(row, "progressiondecision", None)
-    has_approval = bool(decision and decision.eligible and not decision.applied_enrollment_id)
     return {
         "source_enrollment_id": str(row.pk),
         "student_name": row.student.get_full_name() or row.student.username,
         "username": row.student.username,
-        "program": row.curriculum_semester.curriculum.program.code,
-        "semester": row.curriculum_semester.number,
-        "section": row.section.name,
+        "program": row.program_code,
+        "semester": row.semester,
         "roll_number": row.roll_number,
-        "approved": has_approval,
-        "decision_reason": decision.reason if decision else None,
-        "promotion_sections": [
-            section_option(s) for s in sections if matches_placement(row, s, Outcome.PROMOTE)
-        ],
-        "repeat_sections": [
-            section_option(s) for s in sections if matches_placement(row, s, Outcome.REPEAT)
-        ],
+        "target_program_options": target_program_options(row),
         "saved_outcome": review.outcome if review else None,
         "target_enrollment_id": str(enrollment) if enrollment else None,
     }
@@ -179,55 +140,58 @@ def preview_row(
 def confirm_choice(
     row: SemesterEnrollment,
     target: AcademicPeriod,
-    sections: dict[UUID, Section],
     choice: dict[str, Any],
     actor: User,
 ) -> TermPlacementReview:
     outcome = choice["outcome"]
-    section = sections.get(choice["section_id"]) if "section_id" in choice else None
-    roll = choice.get("roll_number")
+    current_program = row.program_code
+    next_semester = row.semester + 1
+    selected_program = choice.get("target_program_code", current_program)
+    options = target_program_options(row)
+    if outcome == Outcome.PROMOTE and (next_semester > 10 or selected_program not in options):
+        raise serializers.ValidationError("Choose a valid available next semester and program.")
+    if outcome == Outcome.PROMOTE and (
+        (next_semester <= 2) != (selected_program == ModuleProgram.CST)
+    ):
+        raise serializers.ValidationError(
+            "CST is used for semesters 1 and 2; CS or CT from semester 3."
+        )
+
     review = (
         TermPlacementReview.objects.select_related("enrollment")
         .filter(source=row, target_period=target)
         .first()
     )
     if review and review.enrollment:
-        if (review.outcome, review.enrollment.section_id, review.enrollment.roll_number) != (
-            outcome,
-            choice.get("section_id"),
-            roll,
+        prior = review.enrollment
+        if (
+            review.outcome != outcome
+            or outcome != Outcome.PROMOTE
+            or prior.semester != next_semester
+            or prior.program_code != selected_program
         ):
             raise StateConflict("This student already has a confirmed placement.")
         return review
-    if SemesterEnrollment.objects.filter(
+    existing = SemesterEnrollment.objects.filter(
         student_id=row.student_id, academic_period=target
-    ).exists():
-        raise StateConflict("This student already has an enrollment in the target term.")
-    if "section_id" in choice and (section is None or not matches_placement(row, section, outcome)):
-        raise serializers.ValidationError("Select a compatible section for the chosen placement.")
-    enrollment = None
-    if outcome == Outcome.PROMOTE:
-        decision = getattr(row, "progressiondecision", None)
-        if not decision or not decision.eligible:
-            raise serializers.ValidationError("Record an eligible progression decision first.")
-        if not section or not roll:
-            raise serializers.ValidationError("Select a section and enter a roll number.")
-        enrollment = apply_progression(
-            decision,
-            target_period=target,
-            target_stage=section.curriculum_semester,
-            target_section=section,
-            roll_number=roll,
-            actor=actor,
-        )
-    elif outcome == Outcome.REPEAT and section and roll:
+    ).first()
+    if existing:
+        if outcome == Outcome.PROMOTE and (
+            existing.semester != next_semester
+            or existing.program_code != selected_program
+        ):
+            raise StateConflict("The student already has a different placement in the target term.")
+        enrollment = existing if outcome == Outcome.PROMOTE else None
+    elif outcome == Outcome.PROMOTE:
         enrollment = place_student(
             student=row.student,
             academic_period=target,
-            curriculum_semester=section.curriculum_semester,
-            section=section,
-            roll_number=roll,
+            program_code=selected_program,
+            semester=next_semester,
+            roll_number=row.roll_number,
         )
+    else:
+        enrollment = None
     saved, _ = TermPlacementReview.objects.update_or_create(
         source=row,
         target_period=target,
@@ -243,7 +207,6 @@ def confirm_terms(
     target = AcademicPeriod.objects.select_for_update().get(pk=target.pk)
     if target.starts_at < source.ends_at:
         raise serializers.ValidationError({"target_period_id": "Select a later academic term."})
-    sections = {section.pk: section for section in term_sections(target)}
     rows = {
         row.pk: row
         for row in term_candidates(source, target).filter(
@@ -256,7 +219,7 @@ def confirm_terms(
         try:
             if key not in rows:
                 raise serializers.ValidationError("This source placement is no longer eligible.")
-            review = confirm_choice(rows[key], target, sections, choice, actor)
+            review = confirm_choice(rows[key], target, choice, actor)
         except serializers.ValidationError as exc:
             raise serializers.ValidationError({"choices": {str(key): exc.detail}}) from exc
         results.append(
@@ -271,6 +234,9 @@ def confirm_terms(
 
 @method_decorator(never_cache, name="dispatch")
 class TermPreparation(StudentAffairsScope[SemesterEnrollment]):
+    read_roles = (User.Role.ADMIN, User.Role.STUDENT_AFFAIRS)
+    write_roles = read_roles
+
     def get(self, request: Request) -> Response:
         params = TermPeriods(
             data={
@@ -291,7 +257,6 @@ class TermPreparation(StudentAffairsScope[SemesterEnrollment]):
         )
         if page is None:
             raise RuntimeError("Term preparation requires pagination.")
-        sections = term_sections(target)
         reviews = {
             review.source_id: review
             for review in TermPlacementReview.objects.filter(
@@ -304,10 +269,7 @@ class TermPreparation(StudentAffairsScope[SemesterEnrollment]):
             ).values_list("student_id", "pk")
         )
         return self.get_paginated_response(
-            [
-                preview_row(row, sections, reviews.get(row.pk), enrollments.get(row.student_id))
-                for row in page
-            ]
+            [preview_row(row, reviews.get(row.pk), enrollments.get(row.student_id)) for row in page]
         )
 
     def post(self, request: Request) -> Response:
@@ -322,7 +284,5 @@ class TermPreparation(StudentAffairsScope[SemesterEnrollment]):
                 cast(User, request.user),
             )
         except IntegrityError as exc:
-            raise StateConflict(
-                "An enrollment or roll number already exists. No reviews were saved."
-            ) from exc
+            raise StateConflict("An enrollment already exists. No reviews were saved.") from exc
         return Response({"results": results})

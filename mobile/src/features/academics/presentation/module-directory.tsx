@@ -16,14 +16,13 @@ export function ModuleDirectory({ rows, palette, edit, remove }: {
     <table className="am-table" role="table" aria-label={t("Modules")}>
       <thead role="rowgroup"><tr role="row">
         <th scope="col" role="columnheader"><LocaleText>Module code</LocaleText></th><th scope="col" role="columnheader"><LocaleText>Module name</LocaleText></th>
-        <th scope="col" role="columnheader"><LocaleText>Semester</LocaleText></th><th scope="col" role="columnheader"><LocaleText>Program</LocaleText></th>
+        <th scope="col" role="columnheader"><LocaleText>Semester</LocaleText></th>
         {actions && <th scope="col" role="columnheader"><LocaleText>Actions</LocaleText></th>}
       </tr></thead>
       <tbody role="rowgroup">{rows.map((row) => <tr key={row.id} role="row">
         <th scope="row" role="rowheader">{row.code}</th>
         <td role="cell" data-label={t("Module name")}>{row.title}</td>
         <td role="cell" data-label={t("Semester")}>{row.semester}</td>
-        <td role="cell" data-label={t("Program")}><span className="am-badge">{row.program_name ?? t("Unassigned")}</span></td>
         {actions && <td role="cell" data-label="Actions"><div className="am-icon-actions">
           {edit && <IconButton name="edit" label={t("Edit {name}", { name: String(row.code ?? "") })} palette={palette} onPress={() => edit(row)} />}
           {remove && <IconButton name="delete" label={t("Delete {name}", { name: String(row.code ?? "") })} palette={palette} danger onPress={() => remove(row)} />}
@@ -42,8 +41,8 @@ export function ModuleDirectory({ rows, palette, edit, remove }: {
           <Text style={{ color: palette.text, fontSize: 17, fontWeight: "700" }}>{row.title}</Text>
           <Text style={{ color: palette.muted, fontWeight: "600" }}>{row.code}</Text>
         </View>
-        <Text style={{ color: palette.onBrand, backgroundColor: palette.brandTint, overflow: "hidden", paddingHorizontal: 10,
-          paddingVertical: 5, borderRadius: 20, fontSize: 12, fontWeight: "700" }}>{row.program_name ?? "Unassigned"}</Text>
+        <Text style={{ color: palette.onBrandTint, backgroundColor: palette.brandTint, overflow: "hidden", paddingHorizontal: 10,
+          paddingVertical: 5, borderRadius: 20, fontSize: 12, fontWeight: "700" }}>Semester {row.semester}</Text>
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: spacing.sm,
         borderTopWidth: 1, borderColor: palette.border }}>

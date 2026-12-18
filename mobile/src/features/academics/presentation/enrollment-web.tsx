@@ -1,26 +1,22 @@
 import { LocaleText, LocalizedInput } from "@/shared/i18n/localized-text";
 import { useEffect, useState, type FormEvent } from "react";
-import { useAppTheme } from "@/shared/theme/theme-provider";
 
 import { authenticatedFetch } from "@/features/auth/data/authenticated-fetch";
 import { readJson } from "@/shared/api/client";
 import type {
-  CurriculumSemestersRecord, EnrollmentDirectoryPage, EnrollmentStudentOption, EnrollmentStudentOptionPage,
-  SectionsRecord, SemesterEnrollmentsInput, SemesterEnrollmentsRecord,
+  EnrollmentDirectoryPage, EnrollmentStudentOption, EnrollmentStudentOptionPage,
+  ModulesRecord, SemesterEnrollmentsInput, SemesterEnrollmentsRecord,
 } from "@/shared/api/generated";
 
 import { listChoices, saveCatalog } from "../data/catalog-api";
-import { ImportEditor } from "./catalog-screen";
+import { EnrollmentExcelImport } from "./enrollment-excel-import";
 import { Pager, Steps, problem, useAcademicTerms } from "./web-placement";
 
-const blankFilters = { search: "", academic_period_id: "", section_id: "" };
+const blankFilters = { search: "", academic_period_id: "", program_code: "", semester: "" };
 const studentLabel = (student: EnrollmentStudentOption) => student.name
   ? `${student.name} (${student.username})` : student.username;
-const stageLabel = (stage: CurriculumSemestersRecord) =>
-  `${stage.program_code} · Semester ${(stage.study_year - 1) * 2 + stage.term} · ${stage.curriculum_version}`;
-
-function EnrollmentWizard({ sections, periods, close, onSaved }: {
-  sections: SectionsRecord[]; periods: NonNullable<ReturnType<typeof useAcademicTerms>["periods"]>;
+function EnrollmentWizard({ periods, close, onSaved }: {
+  periods: NonNullable<ReturnType<typeof useAcademicTerms>["periods"]>;
   close: () => void; onSaved: (student: EnrollmentStudentOption) => void;
 }) {
   const [step, setStep] = useState(1);
@@ -28,21 +24,22 @@ function EnrollmentWizard({ sections, periods, close, onSaved }: {
   const [lookup, setLookup] = useState<{search: string; page: number}>();
   const [result, setResult] = useState<EnrollmentStudentOptionPage>();
   const [student, setStudent] = useState<EnrollmentStudentOption>();
-  const [stages, setStages] = useState<CurriculumSemestersRecord[]>([]);
+  const [modules, setModules] = useState<ModulesRecord[]>([]);
   const [period, setPeriod] = useState("");
-  const [stage, setStage] = useState("");
-  const [section, setSection] = useState("");
+  const [programCode, setProgramCode] = useState("");
+  const [semester, setSemester] = useState("");
   const [roll, setRoll] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const periodSections = sections.filter((row) => row.academic_period_id === period);
-  const stageOptions = stages.filter((row) => periodSections.some((group) => group.curriculum_semester_id === row.id));
-  const sectionOptions = periodSections.filter((row) => row.curriculum_semester_id === stage);
+  const programOptions = semester ? Number(semester) <= 2 ? ["CST"] : ["CS", "CT"]
+    : [...new Set(modules.flatMap((row) => row.semester !== null && row.semester <= 2 ? ["CST"] : ["CS", "CT"]))];
+  const semesterOptions = [...new Set(modules.map((row) => row.semester)
+    .filter((value): value is number => value !== null && (programCode === "CST" ? value <= 2 : value >= 3)))].sort((a, b) => a - b);
 
   useEffect(() => {
     let active = true;
-    void listChoices<CurriculumSemestersRecord>("curriculum-semesters")
-      .then((rows) => { if (active) setStages(rows); })
+    void listChoices<ModulesRecord>("modules")
+      .then((rows) => { if (active) setModules(rows); })
       .catch((caught: unknown) => { if (active) setError(problem(caught)); });
     return () => { active = false; };
   }, []);
@@ -67,13 +64,13 @@ function EnrollmentWizard({ sections, periods, close, onSaved }: {
   }
 
   async function save() {
-    if (!student || !section || !stage || !period || !roll.trim()) return;
+    if (!student || !programCode || !semester || !period || !roll.trim()) return;
     setBusy(true);
     setError("");
     try {
       const input: SemesterEnrollmentsInput = {
-        student_id: student.id, academic_period_id: period, curriculum_semester_id: stage,
-        section_id: section, roll_number: roll.trim(),
+        student_id: student.id, academic_period_id: period, program_code: programCode as "CS" | "CT" | "CST",
+        semester: Number(semester), roll_number: roll.trim(),
       };
       await saveCatalog<SemesterEnrollmentsRecord>("semester-enrollments", input);
       onSaved(student);
@@ -115,42 +112,41 @@ function EnrollmentWizard({ sections, periods, close, onSaved }: {
         <div className="am-form-grid">
           <div className="am-field"><label htmlFor="enroll-term"><LocaleText>Academic term</LocaleText></label>
             <select id="enroll-term" value={period} required onChange={(event) => {
-              setPeriod(event.target.value); setStage(""); setSection("");
+              setPeriod(event.target.value);
             }}>
               <option value=""><LocaleText>Choose a term</LocaleText></option>
               {periods.map((row) => <option key={row.id} value={row.id}>{row.label}</option>)}
             </select>
           </div>
-          <div className="am-field"><label htmlFor="enroll-stage"><LocaleText>Curriculum semester</LocaleText></label>
-            <select id="enroll-stage" disabled={!period} value={stage} required onChange={(event) => {
-              setStage(event.target.value); setSection("");
+          <div className="am-field"><label htmlFor="enroll-program"><LocaleText>Program</LocaleText></label>
+            <select id="enroll-program" value={programCode} required onChange={(event) => {
+              setProgramCode(event.target.value); setSemester("");
             }}>
-              <option value=""><LocaleText>Choose a semester</LocaleText></option>
-              {stageOptions.map((row) => <option key={row.id} value={row.id}>{stageLabel(row)}</option>)}
+              <option value="">Choose a program</option>
+              {programOptions.map((program) => <option key={program} value={program}>{program}</option>)}
             </select>
           </div>
-          <div className="am-field"><label htmlFor="enroll-section"><LocaleText>Section</LocaleText></label>
-            <select id="enroll-section" disabled={!stage} value={section} required onChange={(event) => setSection(event.target.value)}>
-              <option value=""><LocaleText>Choose a section</LocaleText></option>
-              {sectionOptions.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
+          <div className="am-field"><label htmlFor="enroll-semester"><LocaleText>Available semester</LocaleText></label>
+            <select id="enroll-semester" disabled={!programCode} value={semester} required onChange={(event) => setSemester(event.target.value)}>
+              <option value="">Choose a semester</option>
+              {semesterOptions.map((value) => <option key={value} value={value}>Semester {value}</option>)}
             </select>
           </div>
           <div className="am-field"><label htmlFor="enroll-roll"><LocaleText>Roll number</LocaleText></label>
             <LocalizedInput id="enroll-roll" value={roll} maxLength={32} required onChange={(event) => setRoll(event.target.value)} />
           </div>
         </div>
-        {period && !periodSections.length && <p><LocaleText>No sections are set up for this term.</LocaleText></p>}
+        {!modules.length && <p><LocaleText>No modules define available programs and semesters.</LocaleText></p>}
         <div className="am-actions">
           <button className="am-button" type="button" onClick={() => setStep(1)}><LocaleText>Back to student</LocaleText></button>
-          <button className="am-button am-primary" type="submit" disabled={!period || !stage || !section || !roll.trim()}><LocaleText>Review enrollment</LocaleText></button>
+          <button className="am-button am-primary" type="submit" disabled={!period || !programCode || !semester || !roll.trim()}><LocaleText>Review enrollment</LocaleText></button>
         </div>
       </form>}
       {step === 3 && <>
         <dl className="am-review-list">
           <div><dt><LocaleText>Student</LocaleText></dt><dd>{student && studentLabel(student)}</dd></div>
           <div><dt><LocaleText>Term</LocaleText></dt><dd>{periods.find((row) => row.id === period)?.label}</dd></div>
-          <div><dt><LocaleText>Curriculum</LocaleText></dt><dd>{stageOptions.filter((row) => row.id === stage).map(stageLabel)}</dd></div>
-          <div><dt><LocaleText>Section</LocaleText></dt><dd>{sectionOptions.find((row) => row.id === section)?.name}</dd></div>
+          <div><dt><LocaleText>Program and semester</LocaleText></dt><dd>{programCode} · Semester {semester}</dd></div>
           <div><dt><LocaleText>Roll number</LocaleText></dt><dd>{roll.trim()}</dd></div>
         </dl>
         <div className="am-actions">
@@ -167,24 +163,14 @@ function EnrollmentWizard({ sections, periods, close, onSaved }: {
 
 export function EnrollmentWorkspace() {
   const { periods, error: termsError } = useAcademicTerms();
-  const palette = useAppTheme().palette;
-  const [sections, setSections] = useState<SectionsRecord[]>([]);
   const [filters, setFilters] = useState(blankFilters);
   const [applied, setApplied] = useState(blankFilters);
   const [page, setPage] = useState(1);
   const [revision, setRevision] = useState(0);
   const [data, setData] = useState<EnrollmentDirectoryPage>();
   const [error, setError] = useState("");
-  const [catalogError, setCatalogError] = useState("");
   const [notice, setNotice] = useState("");
   const [mode, setMode] = useState<"directory" | "add" | "import">("directory");
-
-  useEffect(() => {
-    let active = true;
-    void listChoices<SectionsRecord>("sections").then((rows) => { if (active) setSections(rows); })
-      .catch((caught: unknown) => { if (active) setCatalogError(problem(caught)); });
-    return () => { active = false; };
-  }, []);
 
   useEffect(() => {
     let active = true;
@@ -204,29 +190,27 @@ export function EnrollmentWorkspace() {
   }
 
   const close = () => setMode("directory");
-  const controlSections = filters.academic_period_id
-    ? sections.filter((row) => row.academic_period_id === filters.academic_period_id) : sections;
   return (
     <div className="am-flow">
       <header className="am-page-head">
         <div><h1><LocaleText>Enrollment</LocaleText></h1><p><LocaleText>Find students and place them in an academic term.</LocaleText></p></div>
         {mode === "directory" && <div className="am-actions">
           <button className="am-button" type="button" onClick={() => { setNotice(""); setMode("import"); }}><LocaleText>Bulk import</LocaleText></button>
-          <button className="am-button am-primary" type="button" disabled={!periods || !!catalogError}
+          <button className="am-button am-primary" type="button" disabled={!periods}
             onClick={() => { setNotice(""); setMode("add"); }}><LocaleText>Enroll student</LocaleText></button>
         </div>}
       </header>
-      {(termsError || catalogError) && <p role="alert" className="am-message am-error">{termsError || catalogError}</p>}
+      {termsError && <p role="alert" className="am-message am-error">{termsError}</p>}
       {notice && <p role="status" className="am-message am-good">{notice}</p>}
-      {mode === "add" && periods && <EnrollmentWizard periods={periods} sections={sections} close={close}
+      {mode === "add" && periods && <EnrollmentWizard periods={periods} close={close}
         onSaved={(student) => {
           const next = { ...blankFilters, search: student.username };
           setFilters(next); apply(next); setNotice(`Enrolled ${studentLabel(student)}.`); close();
         }} />}
       {mode === "import" && <section className="am-panel">
         <h2><LocaleText>Bulk import placements</LocaleText></h2>
-        <ImportEditor palette={palette} close={close} saved={() => {
-          setRevision((current) => current + 1); setNotice("Placements imported."); close();
+        <EnrollmentExcelImport onClose={close} onSaved={(count) => {
+          setRevision((current) => current + 1); setNotice(`Imported ${count} placement${count === 1 ? "" : "s"}.`); close();
         }} />
       </section>}
       {mode === "directory" && <section className="am-panel">
@@ -237,16 +221,23 @@ export function EnrollmentWorkspace() {
           </div>
           <div className="am-field"><label htmlFor="enrolled-term"><LocaleText>Academic term</LocaleText></label>
             <select id="enrolled-term" value={filters.academic_period_id}
-              onChange={(event) => setFilters({ ...filters, academic_period_id: event.target.value, section_id: "" })}>
+              onChange={(event) => setFilters({ ...filters, academic_period_id: event.target.value })}>
               <option value=""><LocaleText>All terms</LocaleText></option>
               {periods?.map((row) => <option key={row.id} value={row.id}>{row.label}</option>)}
             </select>
           </div>
-          <div className="am-field"><label htmlFor="enrolled-section"><LocaleText>Section</LocaleText></label>
-            <select id="enrolled-section" value={filters.section_id} disabled={!filters.academic_period_id}
-              onChange={(event) => setFilters({ ...filters, section_id: event.target.value })}>
-              <option value=""><LocaleText>All sections</LocaleText></option>
-              {controlSections.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
+          <div className="am-field"><label htmlFor="enrolled-program"><LocaleText>Program</LocaleText></label>
+            <select id="enrolled-program" value={filters.program_code}
+              onChange={(event) => setFilters({ ...filters, program_code: event.target.value, semester: "" })}>
+              <option value=""><LocaleText>All programs</LocaleText></option>
+              {["CS", "CT", "CST"].map((row) => <option key={row} value={row}>{row}</option>)}
+            </select>
+          </div>
+          <div className="am-field"><label htmlFor="enrolled-semester"><LocaleText>Semester</LocaleText></label>
+            <select id="enrolled-semester" value={filters.semester}
+              onChange={(event) => setFilters({ ...filters, semester: event.target.value })}>
+              <option value=""><LocaleText>All semesters</LocaleText></option>
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((row) => <option key={row} value={row}>{row}</option>)}
             </select>
           </div>
           <div className="am-actions">
@@ -262,15 +253,14 @@ export function EnrollmentWorkspace() {
             {data.results.length ? <div className="am-table-wrap"><table className="am-table" role="table" aria-label="Enrollments">
               <thead role="rowgroup"><tr role="row">
                 <th scope="col" role="columnheader"><LocaleText>Student</LocaleText></th><th scope="col" role="columnheader"><LocaleText>Academic term</LocaleText></th>
-                <th scope="col" role="columnheader"><LocaleText>Curriculum</LocaleText></th><th scope="col" role="columnheader"><LocaleText>Section</LocaleText></th>
+                <th scope="col" role="columnheader"><LocaleText>Program and semester</LocaleText></th>
                 <th scope="col" role="columnheader"><LocaleText>Roll number</LocaleText></th>
               </tr></thead><tbody role="rowgroup">{data.results.map((row) => (
                 <tr role="row" key={row.id}>
                   <th scope="row" role="rowheader">{row.student_name || row.username}
                     {row.student_name && <div className="am-meta">{row.username}</div>}</th>
                   <td role="cell" data-label="Academic term">{row.academic_year} · Term {row.term}</td>
-                  <td role="cell" data-label="Curriculum"><span className="am-badge">{row.program_code} · Semester {row.semester}</span></td>
-                  <td role="cell" data-label="Section">{row.section_name}</td>
+                  <td role="cell" data-label="Program and semester"><span className="am-badge">{row.program_code} · Semester {row.semester}</span></td>
                   <td role="cell" data-label="Roll number">{row.roll_number}</td>
                 </tr>
               ))}</tbody>

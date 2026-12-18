@@ -2,10 +2,10 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
-from academics.models import AcademicPeriod, Section
+from academics.models import AcademicPeriod
 from accounts.models import User
 from common.api import StateConflict
-from curriculum.models import PROGRAM_STAGE_ERROR, CurriculumSemester, ModuleProgram
+from curriculum.models import Module, ModuleProgram, Program
 from results.services import assert_roster_mutable
 from teaching.models import ModuleEnrollment
 from teaching.services import placement_offerings
@@ -13,37 +13,43 @@ from teaching.services import placement_offerings
 from .models import ProgramEnrollment, ProgressionDecision, SemesterEnrollment
 
 
+def validate_program_semester(program_code: str, semester: int) -> None:
+    if program_code not in ModuleProgram.values:
+        raise ValidationError({"program_code": "Select CS, CT, or CST."})
+    if (semester <= 2) != (program_code == ModuleProgram.CST):
+        raise ValidationError(
+            {"program_code": "CST is for semesters 1 and 2; CS or CT from semester 3."}
+        )
+
+
 @transaction.atomic
 def place_student(
     *,
     student: User,
     academic_period: AcademicPeriod,
-    curriculum_semester: CurriculumSemester,
-    section: Section,
+    program_code: str,
+    semester: int,
     roll_number: str,
 ) -> SemesterEnrollment:
-    AcademicPeriod.objects.select_for_update().get(pk=academic_period.pk)
+    academic_period = AcademicPeriod.objects.select_for_update().get(pk=academic_period.pk)
     student = User.objects.select_for_update().get(pk=student.pk)
     if not student.is_active or student.role != User.Role.STUDENT:
         raise ValidationError({"student_id": "Select an active student."})
-    if section.academic_period_id != academic_period.pk:
-        raise ValidationError({"section_id": "The section must belong to the selected period."})
-    if section.curriculum_semester_id != curriculum_semester.pk:
-        raise ValidationError({"section_id": "The section must belong to the selected stage."})
-    if not curriculum_semester.matches_program:
-        raise ValidationError({"curriculum_semester_id": PROGRAM_STAGE_ERROR})
+    if not 1 <= semester <= 10:
+        raise ValidationError({"semester": "Select a semester from 1 to 10."})
+    validate_program_semester(program_code, semester)
 
-    offerings = placement_offerings(academic_period, curriculum_semester, section)
+    offerings = placement_offerings(academic_period, semester)
     for offering in offerings:
         assert_roster_mutable(offering)
-    program_id = curriculum_semester.curriculum.program_id
-    history, _ = ProgramEnrollment.objects.get_or_create(student=student, program_id=program_id)
+    program, _ = Program.objects.get_or_create(code=program_code, defaults={"name": program_code})
+    history, _ = ProgramEnrollment.objects.get_or_create(student=student, program=program)
     placement = SemesterEnrollment.objects.create(
         student=student,
         program_enrollment=history,
         academic_period=academic_period,
-        curriculum_semester=curriculum_semester,
-        section=section,
+        program_code=program_code,
+        semester=semester,
         roll_number=roll_number,
     )
     ModuleEnrollment.objects.bulk_create(
@@ -55,59 +61,59 @@ def place_student(
     return placement
 
 
-def promotion_program_matches(source: SemesterEnrollment, target_stage: CurriculumSemester) -> bool:
-    source_stage = source.curriculum_semester
-    return source.program_enrollment.program_id == target_stage.curriculum.program_id or (
-        source_stage.curriculum.program.code == ModuleProgram.CST
-        and source_stage.number == 2
-        and target_stage.curriculum.program.code in (ModuleProgram.CS, ModuleProgram.CT)
-        and target_stage.number == 3
-    )
-
-
 @transaction.atomic
 def apply_progression(
     decision: ProgressionDecision,
     *,
     target_period: AcademicPeriod,
-    target_stage: CurriculumSemester,
-    target_section: Section,
+    target_program_code: str | None,
     roll_number: str,
     actor: User,
 ) -> SemesterEnrollment:
     target_period = AcademicPeriod.objects.select_for_update().get(pk=target_period.pk)
-    decision = ProgressionDecision.objects.select_for_update().get(pk=decision.pk)
+    decision = (
+        ProgressionDecision.objects.select_for_update()
+        .select_related("semester_enrollment__academic_period", "semester_enrollment__student")
+        .get(pk=decision.pk)
+    )
+    source = decision.semester_enrollment
+    selected_program = target_program_code or source.program_code
+    next_semester = source.semester + 1
+
     if decision.applied_enrollment_id:
         placement = decision.applied_enrollment
         if placement is None:
             raise RuntimeError("The applied decision is missing its enrollment.")
         if (
             placement.academic_period_id,
-            placement.curriculum_semester_id,
-            placement.section_id,
+            placement.program_code,
+            placement.semester,
             placement.roll_number,
-        ) != (target_period.pk, target_stage.pk, target_section.pk, roll_number):
+        ) != (target_period.pk, selected_program, next_semester, roll_number):
             raise StateConflict("This decision was already applied to a different placement.")
         return placement
     if not decision.eligible:
         raise StateConflict("The external decision does not authorize progression.")
-    source = decision.semester_enrollment
     if target_period.starts_at < source.academic_period.ends_at:
         raise ValidationError({"target_period_id": "Select a period after the source period."})
-    source_stage = source.curriculum_semester
-    if source_stage.curriculum.program.code in ModuleProgram.values and (
-        target_stage.number != source_stage.number + 1
-    ):
-        raise ValidationError({"target_stage_id": "Select the next semester for promotion."})
-    if not promotion_program_matches(source, target_stage):
+    if next_semester > 10:
+        raise ValidationError({"target_period_id": "There is no later semester in this program."})
+    if source.program_code == ModuleProgram.CST and source.semester == 2:
+        if selected_program not in (ModuleProgram.CS, ModuleProgram.CT):
+            raise ValidationError({"target_program_code": "Choose CS or CT after CST semester 2."})
+    elif selected_program != source.program_code:
         raise ValidationError(
-            {"target_stage_id": "Select the same program, or CS/CT after CST Semester 2."}
+            {"target_program_code": "This placement must continue in its program."}
         )
+    validate_program_semester(selected_program, next_semester)
+    if not Module.objects.filter(semester=next_semester).exists():
+        raise StateConflict("Add modules for the next semester before applying progression.")
+
     placement = place_student(
         student=source.student,
         academic_period=target_period,
-        curriculum_semester=target_stage,
-        section=target_section,
+        program_code=selected_program,
+        semester=next_semester,
         roll_number=roll_number,
     )
     decision.applied_enrollment = placement

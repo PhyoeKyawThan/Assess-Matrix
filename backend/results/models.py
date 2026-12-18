@@ -53,3 +53,36 @@ class ReviewEvent(models.Model):
 
     def __str__(self) -> str:
         return f"{self.sheet_id} · {self.status}"
+
+
+class Announcement(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    academic_period = models.ForeignKey("academics.AcademicPeriod", on_delete=models.PROTECT)
+    semester = models.PositiveSmallIntegerField()
+    program_code = models.CharField(max_length=3, blank=True)
+    selection_key = models.CharField(max_length=64, unique=True)
+    report = models.JSONField()
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="prepared_announcements"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    published_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="published_announcements",
+        null=True,
+    )
+    published_at = models.DateTimeField(null=True)
+
+    def __str__(self) -> str:
+        return str(self.pk)
+
+
+class PublishedResult(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    announcement = models.ForeignKey(Announcement, on_delete=models.PROTECT, related_name="results")
+    module_enrollment = models.OneToOneField("teaching.ModuleEnrollment", on_delete=models.PROTECT)
+    record = models.JSONField()
+
+    def __str__(self) -> str:
+        return str(self.module_enrollment_id)

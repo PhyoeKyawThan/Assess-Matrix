@@ -1,13 +1,5 @@
-import type { SemesterModulesInput } from "@/shared/api/generated";
-
-export function moduleProgramsForSemester(semester: number): readonly SemesterModulesInput["program_name"][] {
-  if (!Number.isInteger(semester) || semester < 1 || semester > 10) return [];
-  return semester <= 2 ? ["CST"] : ["CS", "CT"];
-}
-
 export type CatalogResource =
-  | "academic-years" | "academic-periods" | "programs" | "curricula"
-  | "curriculum-semesters" | "modules" | "semester-modules" | "curriculum-semester-modules" | "sections"
+  | "academic-years" | "academic-periods" | "modules"
   | "users" | "semester-enrollments" | "progression-decisions"
   | "module-offerings" | "teaching-assignments" | "module-enrollments"
   | "assessment-plans" | "assessment-categories" | "assessment-items" | "assessment-extensions";
@@ -45,66 +37,24 @@ export const catalog: Record<CatalogResource, Resource> = {
       { key: "ends_at", label: "End time", kind: "datetime", edit: true },
     ],
   },
-  programs: {
-    label: "Programs",
-    display: ["code", "name"],
-    fields: [{ key: "code", label: "Program code" }, { key: "name", label: "Program name", edit: true }],
-  },
-  curricula: {
-    label: "Curriculum versions",
-    display: ["version"],
-    fields: [{ key: "program_id", label: "Program", related: "programs" }, { key: "version", label: "Version" }],
-  },
-  "curriculum-semesters": {
-    label: "Curriculum stages",
-    display: ["program_code", "curriculum_version", "study_year", "term"],
-    fields: [
-      { key: "curriculum_id", label: "Curriculum version", related: "curricula" },
-      { key: "study_year", label: "Study year", kind: "integer", edit: true },
-      { key: "term", label: "Term (1 or 2)", kind: "integer", edit: true },
-    ],
-  },
   modules: {
     label: "Modules",
-    display: ["code", "title"],
-    fields: [{ key: "code", label: "Module code" }, { key: "title", label: "Module title", edit: true }],
-  },
-  "semester-modules": {
-    label: "Modules",
-    display: ["code", "title", "semester", "program_name"],
+    display: ["code", "title", "semester"],
     fields: [
       { key: "code", label: "Module code" },
       { key: "title", label: "Module name", edit: true },
-      { key: "semester", label: "Semester", kind: "integer",
-        choices: Array.from({ length: 10 }, (_, index) => String(index + 1)), edit: true },
-      { key: "program_name", label: "Program", kind: "select", edit: true },
-    ],
-  },
-  "curriculum-semester-modules": {
-    label: "Stage module mappings",
-    display: ["curriculum_semester_id", "module_id"],
-    fields: [
-      { key: "curriculum_semester_id", label: "Stage", related: "curriculum-semesters" },
-      { key: "module_id", label: "Module", related: "modules", edit: true },
-    ],
-  },
-  sections: {
-    label: "Sections",
-    display: ["name"],
-    fields: [
-      { key: "academic_period_id", label: "Academic period", related: "academic-periods" },
-      { key: "curriculum_semester_id", label: "Curriculum stage", related: "curriculum-semesters" },
-      { key: "name", label: "Section name", edit: true },
+      { key: "semester", label: "Semester", kind: "integer", choices: Array.from({ length: 10 }, (_, index) => String(index + 1)), edit: true },
     ],
   },
   users: { label: "Users", display: ["username", "role"], fields: [] },
   "semester-enrollments": {
-    label: "Semester enrollments", display: ["roll_number"],
+    label: "Semester enrollments", display: ["program_code", "semester", "roll_number"],
     fields: [
       { key: "student_id", label: "Student account UUID" },
       { key: "academic_period_id", label: "Period", related: "academic-periods" },
-      { key: "curriculum_semester_id", label: "Curriculum stage", related: "curriculum-semesters" },
-      { key: "section_id", label: "Section", related: "sections" },
+      { key: "program_code", label: "Program", kind: "select" },
+      { key: "semester", label: "Available semester", kind: "integer",
+        choices: [] },
       { key: "roll_number", label: "Roll number" },
     ],
   },
@@ -121,7 +71,7 @@ export const catalog: Record<CatalogResource, Resource> = {
     fields: [
       { key: "academic_period_id", label: "Academic period", related: "academic-periods" },
       { key: "module_id", label: "Module", related: "modules" },
-      { key: "section_ids", label: "Section", kind: "one-id-array", related: "sections", edit: true },
+
     ],
   },
   "teaching-assignments": {
@@ -176,6 +126,5 @@ export const catalog: Record<CatalogResource, Resource> = {
 };
 
 export const resources = [
-  "academic-years", "academic-periods", "programs", "curricula", "curriculum-semesters",
-  "modules", "curriculum-semester-modules", "sections",
+  "academic-years", "academic-periods", "modules",
 ] as const satisfies readonly CatalogResource[];

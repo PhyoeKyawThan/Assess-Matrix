@@ -31,9 +31,7 @@ def history_placements() -> QuerySet[SemesterEnrollment]:
         .order_by("module_offering__module__code", "pk")
     )
     return (
-        SemesterEnrollment.objects.select_related(
-            "academic_period__academic_year", "curriculum_semester__curriculum__program", "section"
-        )
+        SemesterEnrollment.objects.select_related("academic_period__academic_year")
         .prefetch_related(Prefetch("moduleenrollment_set", queryset=modules))
         .order_by("-academic_period__starts_at", "pk")
     )
@@ -42,9 +40,8 @@ def history_placements() -> QuerySet[SemesterEnrollment]:
 class StaffSemesterHistorySerializer(serializers.ModelSerializer[SemesterEnrollment]):
     academic_year = serializers.CharField(source="academic_period.academic_year.name")
     term = serializers.IntegerField(source="academic_period.term")
-    program = serializers.CharField(source="curriculum_semester.curriculum.program.code")
-    semester = serializers.IntegerField(source="curriculum_semester.number")
-    section = serializers.CharField(source="section.name")
+    program = serializers.CharField(source="program_code")
+    semester = serializers.IntegerField()
     modules = serializers.SerializerMethodField()
 
     class Meta:
@@ -55,7 +52,6 @@ class StaffSemesterHistorySerializer(serializers.ModelSerializer[SemesterEnrollm
             "term",
             "program",
             "semester",
-            "section",
             "roll_number",
             "modules",
         )

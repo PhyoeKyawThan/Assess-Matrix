@@ -3,6 +3,7 @@ export const color = {
   brandTint: "#EAF9FE",
   action: "#08799C",
   onBrand: "#102D40",
+  onBrandTint: "#102D40",
   onAction: "#FFFFFF",
   surface: "#FFFFFF",
   background: "#F5F9FC",
@@ -16,6 +17,8 @@ export const color = {
 
 export const darkColor = {
   ...color,
+  brandTint: "#1A3442",
+  onBrandTint: "#F2F8FA",
   surface: "#132733",
   background: "#091922",
   border: "#294552",
@@ -23,6 +26,8 @@ export const darkColor = {
   muted: "#B7C9D1",
   action: "#69D7F7",
   onAction: "#102D40",
+  success: "#8FE0B5",
+  warning: "#FFD27A",
   error: "#FFA69E",
 } as const;
 

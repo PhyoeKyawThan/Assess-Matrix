@@ -1,6 +1,9 @@
 import { cloneElement, isValidElement, type ComponentProps, type ReactNode } from "react";
 import { Platform, Text as NativeText, TextInput as NativeTextInput } from "react-native";
 
+import { useAppTheme } from "@/shared/theme/theme-provider";
+import { spacing } from "@/shared/theme/tokens";
+
 import { useI18n } from "./i18n-provider";
 
 function translateChildren(children: ReactNode, translate: (key: string) => string): ReactNode {
@@ -14,14 +17,31 @@ function translateChildren(children: ReactNode, translate: (key: string) => stri
 
 export function Text(props: ComponentProps<typeof NativeText>) {
   const { t } = useI18n();
-  return <NativeText {...props} accessibilityLabel={props.accessibilityLabel ? t(props.accessibilityLabel) : undefined}>
+  const { palette } = useAppTheme();
+  return <NativeText {...props} style={[{ color: palette.text }, props.style]}
+    accessibilityLabel={props.accessibilityLabel ? t(props.accessibilityLabel) : undefined}>
     {translateChildren(props.children, (value) => t(value))}
   </NativeText>;
 }
 
 export function TextInput(props: ComponentProps<typeof NativeTextInput>) {
   const { t } = useI18n();
+  const { palette } = useAppTheme();
   return <NativeTextInput {...props}
+    style={[{
+      width: "100%",
+      minWidth: 0,
+      minHeight: 46,
+      borderWidth: 1,
+      borderColor: palette.border,
+      borderRadius: 10,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+      color: palette.text,
+      backgroundColor: palette.surface,
+      fontSize: 16,
+    }, props.style]}
+    placeholderTextColor={props.placeholderTextColor ?? palette.muted}
     placeholder={props.placeholder ? t(props.placeholder) : undefined}
     aria-label={props["aria-label"] ? t(props["aria-label"]) : undefined}
     accessibilityLabel={props.accessibilityLabel ? t(props.accessibilityLabel) : undefined} />;

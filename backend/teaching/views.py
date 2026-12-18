@@ -2,8 +2,6 @@ from typing import Any
 
 from django.db.models import Model, QuerySet
 from rest_framework import generics, serializers
-from rest_framework.request import Request
-from rest_framework.response import Response
 
 from accounts.models import User
 from common.api import CatalogPagination, RoleScope, save_catalog
@@ -14,7 +12,6 @@ from .serializers import (
     ModuleOfferingSerializer,
     TeachingAssignmentSerializer,
 )
-from .services import ensure_roster_entry
 
 
 class TeachingScope[M: Model](generics.GenericAPIView[M]):
@@ -34,10 +31,9 @@ class OfferingScope(TeachingScope[ModuleOffering]):
     serializer_class = ModuleOfferingSerializer
 
     def get_queryset(self) -> QuerySet[ModuleOffering]:
-        rows = ModuleOffering.objects.select_related("section", "module").order_by(
+        rows = ModuleOffering.objects.select_related("module").order_by(
             "-academic_period__starts_at",
             "module__code",
-            "section__name",
             "pk",
         )
         if isinstance(self.request.user, User) and self.request.user.role == User.Role.LECTURER:
@@ -72,7 +68,7 @@ class OfferingList(OfferingScope, generics.ListCreateAPIView[ModuleOffering]):
 
 
 class OfferingDetail(OfferingScope, generics.RetrieveUpdateAPIView[ModuleOffering]):
-    http_method_names = ["get", "patch", "head", "options"]
+    http_method_names = ["get", "head", "options"]
 
 
 class AssignmentList(AssignmentScope, generics.ListCreateAPIView[TeachingAssignment]):
@@ -83,15 +79,8 @@ class AssignmentDetail(AssignmentScope, generics.RetrieveUpdateAPIView[TeachingA
     http_method_names = ["get", "patch", "head", "options"]
 
 
-class RosterList(RosterScope, generics.ListCreateAPIView[ModuleEnrollment]):
-    def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        entry, created = ensure_roster_entry(
-            serializer.validated_data["module_offering"],
-            serializer.validated_data["semester_enrollment"],
-        )
-        return Response(self.get_serializer(entry).data, status=201 if created else 200)
+class RosterList(RosterScope, generics.ListAPIView[ModuleEnrollment]):
+    pass
 
 
 class RosterDetail(RosterScope, generics.RetrieveAPIView[ModuleEnrollment]):

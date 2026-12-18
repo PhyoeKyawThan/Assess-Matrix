@@ -7,6 +7,8 @@ from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from rest_framework import generics, serializers
+from rest_framework.exceptions import APIException, UnsupportedMediaType
+from rest_framework.parsers import MultiPartParser
 from rest_framework.request import Request
 from rest_framework.response import Response
 
@@ -14,6 +16,7 @@ from academics.models import AcademicPeriod
 from accounts.models import User
 from common.api import CatalogPagination, RoleScope, StateConflict, save_catalog
 
+from .excel_import import MAX_IMPORT_BYTES, read_placement_rows
 from .history import StaffSemesterHistorySerializer, history_placements
 from .models import ProgressionDecision, SemesterEnrollment
 from .serializers import (
@@ -28,6 +31,12 @@ from .serializers import (
 from .services import apply_progression, place_student
 
 
+class WorkbookTooLarge(APIException):
+    status_code = 413
+    default_detail = "Workbook must not exceed 5 MiB."
+    default_code = "upload_too_large"
+
+
 class StudentAffairsScope[M: Model](generics.GenericAPIView[M]):
     permission_classes = [RoleScope]
     read_roles: tuple[User.Role, ...] = (User.Role.STUDENT_AFFAIRS,)
@@ -37,6 +46,11 @@ class StudentAffairsScope[M: Model](generics.GenericAPIView[M]):
 
 class EnrollmentSearch(serializers.Serializer[Any]):
     search = serializers.CharField(max_length=301, allow_blank=True, required=False)
+
+
+class EnrollmentDirectoryFilters(EnrollmentSearch):
+    program_code = serializers.ChoiceField(choices=["CS", "CT", "CST"], required=False)
+    semester = serializers.IntegerField(min_value=1, max_value=10, required=False)
 
 
 def search_placements(
@@ -58,6 +72,8 @@ class EnrollmentList(
     StudentAffairsScope[SemesterEnrollment], generics.ListCreateAPIView[SemesterEnrollment]
 ):
     serializer_class = SemesterEnrollmentSerializer
+    read_roles = (User.Role.ADMIN, User.Role.STUDENT_AFFAIRS)
+    write_roles = read_roles
 
     def get_serializer_class(self) -> type[SemesterEnrollmentSerializer]:
         return (
@@ -70,15 +86,18 @@ class EnrollmentList(
         rows = SemesterEnrollment.objects.select_related(
             "student",
             "academic_period__academic_year",
-            "curriculum_semester__curriculum__program",
-            "section",
         ).order_by("-academic_period__starts_at", "roll_number", "pk")
-        for name in ("student_id", "section_id", "academic_period_id"):
+        for name in ("student_id", "academic_period_id"):
             if value := self.request.query_params.get(name):
                 rows = rows.filter(**{name: serializers.UUIDField().run_validation(value)})
-        query = EnrollmentSearch(data=self.request.query_params)
+        query = EnrollmentDirectoryFilters(data=self.request.query_params)
         query.is_valid(raise_exception=True)
-        return search_placements(rows, query.validated_data.get("search", ""))
+        filters = query.validated_data
+        if filters.get("program_code"):
+            rows = rows.filter(program_code=filters["program_code"])
+        if filters.get("semester"):
+            rows = rows.filter(semester=filters["semester"])
+        return search_placements(rows, filters.get("search", ""))
 
     def perform_create(self, serializer: serializers.BaseSerializer[Any]) -> None:
         save_catalog(serializer)
@@ -88,6 +107,7 @@ class EnrollmentList(
 class StudentOptions(StudentAffairsScope[User], generics.ListAPIView[User]):
     serializer_class = StudentOptionSerializer
     active_only = True
+    read_roles = (User.Role.ADMIN, User.Role.STUDENT_AFFAIRS)
 
     def get_queryset(self) -> QuerySet[User]:
         query = StudentOptionSearch(data=self.request.query_params)
@@ -125,9 +145,14 @@ class EnrollmentDetail(
 ):
     serializer_class = SemesterEnrollmentSerializer
     queryset = SemesterEnrollment.objects.all()
+    read_roles = (User.Role.ADMIN, User.Role.STUDENT_AFFAIRS)
+    write_roles = read_roles
 
 
 class BulkEnrollment(StudentAffairsScope[SemesterEnrollment]):
+    read_roles = (User.Role.ADMIN, User.Role.STUDENT_AFFAIRS)
+    write_roles = read_roles
+
     def post(self, request: Request) -> Response:
         serializer = BulkEnrollmentSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -147,6 +172,106 @@ class BulkEnrollment(StudentAffairsScope[SemesterEnrollment]):
                     except serializers.ValidationError as exc:
                         raise serializers.ValidationError(
                             {"enrollments": {index: exc.detail}}
+                        ) from exc
+        except IntegrityError as exc:
+            raise StateConflict(
+                "A placement or roll number already exists. No rows were saved."
+            ) from exc
+        return Response(
+            {
+                "count": len(created),
+                "next": None,
+                "previous": None,
+                "results": SemesterEnrollmentSerializer(created, many=True).data,
+            },
+            status=201,
+        )
+
+
+class ExcelEnrollmentImport(StudentAffairsScope[SemesterEnrollment]):
+    parser_classes = [MultiPartParser]
+    read_roles = (User.Role.ADMIN, User.Role.STUDENT_AFFAIRS)
+    write_roles = read_roles
+
+    def post(self, request: Request) -> Response:
+        if not isinstance(request.data, dict):
+            raise serializers.ValidationError("Provide multipart form fields.")
+        allowed = {"academic_period_id", "file"}
+        if extra := set(request.data.keys()) - allowed:
+            raise serializers.ValidationError({name: "Field cannot be written." for name in extra})
+        uploaded = request.FILES.get("file")
+        if uploaded is None:
+            raise serializers.ValidationError({"file": "Select an Excel workbook."})
+        if uploaded.size is not None and uploaded.size > MAX_IMPORT_BYTES:
+            raise WorkbookTooLarge()
+        if not uploaded.name or not uploaded.name.lower().endswith((".xlsx", ".xls")):
+            raise UnsupportedMediaType("Only .xlsx and .xls workbooks are supported.")
+
+        # Resolve the academic period with the same UUID and permission behavior as placements.
+        period_field = serializers.PrimaryKeyRelatedField(queryset=AcademicPeriod.objects.all())
+        period = period_field.run_validation(request.data.get("academic_period_id"))
+
+        rows = read_placement_rows(uploaded)
+        accounts = User.objects.filter(
+            role=User.Role.STUDENT, is_active=True, username__in=[row["username"] for row in rows]
+        )
+        accounts_by_username = {user.username.casefold(): user for user in accounts}
+        unknown = {
+            str(row["sheet_row"]): "No active student account matches this username."
+            for row in rows
+            if row["username"].casefold() not in accounts_by_username
+        }
+        if unknown:
+            raise serializers.ValidationError({"rows": unknown})
+
+        payload = {
+            "enrollments": [
+                {
+                    "student_id": accounts_by_username[row["username"].casefold()].pk,
+                    "academic_period_id": period.pk,
+                    "program_code": row["program_code"],
+                    "semester": row["semester"],
+                    "roll_number": row["roll_number"],
+                }
+                for row in rows
+            ]
+        }
+        batch = BulkEnrollmentSerializer(data=payload)
+        if not batch.is_valid():
+            batch_errors = batch.errors
+            row_errors = batch_errors.get("enrollments") if isinstance(batch_errors, dict) else None
+            if isinstance(row_errors, list):
+                mapped = {
+                    str(row["sheet_row"]): error
+                    for row, error in zip(rows, row_errors, strict=True)
+                    if error
+                }
+                if mapped:
+                    raise serializers.ValidationError({"rows": mapped})
+            elif isinstance(row_errors, dict):
+                mapped = {
+                    str(rows[int(index)]["sheet_row"]): error
+                    for index, error in row_errors.items()
+                    if error and str(index).isdigit() and int(index) < len(rows)
+                }
+                if mapped:
+                    raise serializers.ValidationError({"rows": mapped})
+            raise serializers.ValidationError(batch_errors)
+
+        placements = batch.validated_data["enrollments"]
+        try:
+            with transaction.atomic():
+                locked_period = AcademicPeriod.objects.select_for_update().get(pk=period.pk)
+                created = []
+                for index, placement in enumerate(placements):
+                    try:
+                        created.append(
+                            place_student(**{**placement, "academic_period": locked_period})
+                        )
+                    except serializers.ValidationError as exc:
+                        sheet_row = rows[index]["sheet_row"]
+                        raise serializers.ValidationError(
+                            {"rows": {str(sheet_row): exc.detail}}
                         ) from exc
         except IntegrityError as exc:
             raise StateConflict(

@@ -133,125 +133,28 @@ export type AcademicPeriodsPage = {
     results: Array<AcademicPeriodsRecord>;
 };
 
-export type ProgramsInput = {
-    code: string;
-    name: string;
-    duration_years?: 4 | 5;
-};
-
-export type ProgramsPatch = {
-    name?: string;
-    duration_years?: 4 | 5;
-};
-
-export type ProgramsRecord = {
-    id: string;
-    code: string;
-    name: string;
-    duration_years: 4 | 5 | null;
-};
-
-export type ProgramsPage = {
-    count: number;
-    next: string | null;
-    previous: string | null;
-    results: Array<ProgramsRecord>;
-};
-
-export type CurriculaInput = {
-    program_id: string;
-    version: string;
-};
-
-export type CurriculaPatch = {
-    is_frozen?: true;
-};
-
-export type CurriculaRecord = {
-    id: string;
-    program_id: string;
-    version: string;
-    is_frozen: boolean;
-};
-
-export type CurriculaPage = {
-    count: number;
-    next: string | null;
-    previous: string | null;
-    results: Array<CurriculaRecord>;
-};
-
-export type CurriculumSemestersInput = {
-    curriculum_id: string;
-    study_year: number;
-    term: 1 | 2;
-};
-
-export type CurriculumSemestersPatch = {
-    study_year?: number;
-    term?: 1 | 2;
-};
-
-export type CurriculumSemestersRecord = {
-    id: string;
-    curriculum_id: string;
-    study_year: number;
-    term: 1 | 2;
-    program_code: string;
-    curriculum_version: string;
-};
-
-export type CurriculumSemestersPage = {
-    count: number;
-    next: string | null;
-    previous: string | null;
-    results: Array<CurriculumSemestersRecord>;
-};
-
+/**
+ * Create a module directly in the semester catalog.
+ */
 export type ModulesInput = {
     code: string;
     title: string;
+    semester: number;
 };
 
 export type ModulesPatch = {
     title?: string;
+    semester?: number;
 };
 
+/**
+ * A module in the semester-only catalog.
+ */
 export type ModulesRecord = {
     id: string;
     code: string;
     title: string;
-};
-
-export type ModulesPage = {
-    count: number;
-    next: string | null;
-    previous: string | null;
-    results: Array<ModulesRecord>;
-};
-
-export type SectionsInput = {
-    academic_period_id: string;
-    curriculum_semester_id: string;
-    name: string;
-};
-
-export type SectionsPatch = {
-    name?: string;
-};
-
-export type SectionsRecord = {
-    id: string;
-    academic_period_id: string;
-    curriculum_semester_id: string;
-    name: string;
-};
-
-export type SectionsPage = {
-    count: number;
-    next: string | null;
-    previous: string | null;
-    results: Array<SectionsRecord>;
+    semester: number;
 };
 
 export type TeachingAssignmentsInput = {
@@ -279,22 +182,12 @@ export type TeachingAssignmentsPage = {
 export type ModuleOfferingsInput = {
     academic_period_id: string;
     module_id: string;
-    section_ids: [
-        string
-    ];
-};
-
-export type ModuleOfferingsPatch = {
-    section_ids?: [
-        string
-    ];
 };
 
 export type ModuleOfferingsRecord = {
     id: string;
     academic_period_id: string;
     module_id: string;
-    section_ids: Array<string>;
     label: string;
     module_code: string;
 };
@@ -309,25 +202,20 @@ export type ModuleOfferingsPage = {
 export type SemesterEnrollmentsInput = {
     student_id: string;
     academic_period_id: string;
-    curriculum_semester_id: string;
-    section_id: string;
+    program_code: 'CS' | 'CT' | 'CST';
+    semester: number;
     roll_number: string;
-};
-
-export type SemesterEnrollmentsPatch = {
-    student_id?: string;
-    academic_period_id?: string;
-    curriculum_semester_id?: string;
-    section_id?: string;
-    roll_number?: string;
 };
 
 export type SemesterEnrollmentsRecord = {
     id: string;
     student_id: string;
     academic_period_id: string;
-    curriculum_semester_id: string;
-    section_id: string;
+    /**
+     * Program code, including legacy catalog values.
+     */
+    program_code: 'CS' | 'CT' | 'CST';
+    semester: number;
     roll_number: string;
 };
 
@@ -362,16 +250,6 @@ export type ProgressionDecisionsPage = {
     next: string | null;
     previous: string | null;
     results: Array<ProgressionDecisionsRecord>;
-};
-
-export type ModuleEnrollmentsInput = {
-    module_offering_id: string;
-    semester_enrollment_id: string;
-};
-
-export type ModuleEnrollmentsPatch = {
-    module_offering_id?: string;
-    semester_enrollment_id?: string;
 };
 
 export type ModuleEnrollmentsRecord = {
@@ -484,19 +362,24 @@ export type AssessmentExtensionsPage = {
 };
 
 export type AnnouncementsInput = {
-    section_id: string;
+    academic_period_id: string;
+    semester: number;
+    program_code: 'CST' | 'CS' | 'CT' | null;
     result_sheet_ids: Array<string>;
-};
-
-export type AnnouncementsPatch = {
-    section_id?: string;
-    result_sheet_ids?: Array<string>;
 };
 
 export type AnnouncementsRecord = {
     id: string;
-    section_id: string;
+    academic_period_id: string;
+    period_label: string;
+    semester: number;
+    program_code: 'CST' | 'CS' | 'CT' | null;
     result_sheet_ids: Array<string>;
+    modules: Array<AnnouncementModule>;
+    student_count: number;
+    status: 'DRAFT' | 'PUBLISHED';
+    created_at: string;
+    published_at: string | null;
 };
 
 export type AnnouncementsPage = {
@@ -546,12 +429,26 @@ export type ProfilePatch = {
 };
 
 export type UserCreate = {
+    /**
+     * For student accounts, this may be the student's roll number.
+     */
     username: string;
-    email: string;
+    /**
+     * Optional account holder name, editable by administrators.
+     */
+    full_name?: string;
+    /**
+     * Optional institutional email. Omit or leave blank until it is available.
+     */
+    email?: string | '';
     role: 'ADMIN' | 'LECTURER' | 'STUDENT_AFFAIRS' | 'STUDENT';
 };
 
 export type UserPatch = {
+    /**
+     * Replace the account holder's recorded full name.
+     */
+    full_name?: string;
     email?: string;
     role?: 'ADMIN' | 'LECTURER' | 'STUDENT_AFFAIRS' | 'STUDENT';
     is_active?: boolean;
@@ -777,9 +674,11 @@ export type VersionPage = {
 
 export type ProgressionApply = {
     target_period_id: string;
-    target_stage_id: string;
-    target_section_id: string;
     roll_number: string;
+    /**
+     * Required when the source placement is CST semester 2; otherwise it matches the existing program.
+     */
+    target_program_code?: 'CS' | 'CT' | 'CST';
 };
 
 export type TransitionReceipt = {
@@ -799,8 +698,15 @@ export type HistoryEntry = {
 export type OfficialResult = {
     module_offering_id: string;
     announcement_id: string;
+    period_label: string;
+    semester: number;
+    program_code: 'CST' | 'CS' | 'CT';
+    module_code: string;
+    module_title: string;
     total: string;
     allocation: string;
+    exact_total: string;
+    published_at: string;
 };
 
 export type ClassAnalytics = {
@@ -821,29 +727,6 @@ export type Dashboard = {
 
 export type WebSession = {
     user: User;
-};
-
-export type CurriculumSemesterModulesInput = unknown & {
-    curriculum_semester_id: string;
-    module_id?: string;
-    new_module?: ModulesInput;
-};
-
-export type CurriculumSemesterModulesRecord = {
-    id: string;
-    curriculum_semester_id: string;
-    module_id: string;
-};
-
-export type CurriculumSemesterModulesPage = {
-    count: number;
-    next: string | null;
-    previous: string | null;
-    results: Array<CurriculumSemesterModulesRecord>;
-};
-
-export type CurriculumSemesterModulesPatch = {
-    module_id?: string;
 };
 
 export type StudentItem = {
@@ -932,11 +815,6 @@ export type HistoryPage = {
     results: Array<HistoryEntry>;
 };
 
-export type SectionAnalytics = {
-    scope_id: string;
-    offerings: Array<ClassAnalytics>;
-};
-
 export type DeviceReceipt = {
     id: string;
     status: 'REGISTERED';
@@ -947,54 +825,18 @@ export type NotificationPreferencePatch = {
     email?: boolean;
 };
 
-export type CurriculumEditorSemester = {
-    id: string;
-    curriculum_id: string;
-    study_year: number;
-    term: 1 | 2;
-    modules: Array<ModulesRecord>;
-    program_code: string;
-    curriculum_version: string;
-};
-
-export type CurriculumEditorRecord = {
-    id: string;
-    program_id: string;
-    version: string;
-    is_frozen: boolean;
-    semesters: Array<CurriculumEditorSemester>;
-};
-
-export type SemesterModulesInput = {
-    code: string;
-    title: string;
-    semester: number;
-    program_name: 'CS' | 'CT' | 'CST';
-};
-
-export type SemesterModulesRecord = {
-    id: string;
-    code: string;
-    title: string;
-    semester: number;
-    /**
-     * Null for an older module awaiting classification.
-     */
-    program_name: 'CS' | 'CT' | 'CST' | null;
-};
-
-export type SemesterModulesPage = {
-    count: number;
-    next: string | null;
-    previous: string | null;
-    results: Array<SemesterModulesRecord>;
-};
-
 export type AdminUser = {
     id: string;
     username: string;
     role: 'ADMIN' | 'LECTURER' | 'STUDENT_AFFAIRS' | 'STUDENT';
-    email: string;
+    /**
+     * Institutional email when available; may be blank.
+     */
+    email: string | '';
+    /**
+     * Recorded account name; may be blank when no name is stored.
+     */
+    name: string;
     /**
      * Whether the account is enabled.
      */
@@ -1041,7 +883,6 @@ export type HistorySemester = {
     term: number;
     program: string;
     semester: number;
-    section: string;
     roll_number: string;
     modules: Array<HistoryModule>;
 };
@@ -1053,23 +894,17 @@ export type StudentHistoryPage = {
     results: Array<HistorySemester>;
 };
 
-export type TermSectionOption = {
-    id: string;
-    label: string;
-};
-
 export type TermPreparationRow = {
     source_enrollment_id: string;
     student_name: string;
     username: string;
+    /**
+     * Program code from the student's enrollment.
+     */
     program: string;
     semester: number;
-    section: string;
     roll_number: string;
-    approved: boolean;
-    decision_reason: string | null;
-    promotion_sections: Array<TermSectionOption>;
-    repeat_sections: Array<TermSectionOption>;
+    target_program_options: Array<'CS' | 'CT' | 'CST'>;
     saved_outcome: 'PROMOTE' | 'REPEAT' | 'PENDING';
     target_enrollment_id: string | null;
 };
@@ -1083,9 +918,8 @@ export type TermPreparationPage = {
 
 export type TermPreparationChoice = {
     source_enrollment_id: string;
-    outcome: 'PROMOTE' | 'REPEAT' | 'PENDING';
-    section_id?: string;
-    roll_number?: string;
+    outcome: 'PROMOTE' | 'PENDING';
+    target_program_code?: 'CS' | 'CT';
 };
 
 export type TermPreparationInput = {
@@ -1104,48 +938,20 @@ export type TermPreparationReceipt = {
     results: Array<TermPreparationResult>;
 };
 
-export type YearLecturerModule = {
-    module_id: string;
-    code: string;
-    title: string;
-    lecturer_id: string | null;
-    lecturer_label: string | null;
-};
-
-export type YearLecturerPage = {
-    count: number;
-    next: string | null;
-    previous: string | null;
-    results: Array<YearLecturerModule>;
-};
-
-export type YearLecturerInput = {
-    module_id: string;
-    lecturer_id: string;
-};
-
-export type YearLecturerReceipt = {
-    module_id: string;
-    lecturer_id: string;
-    lecturer_label: string;
-    updated_offerings: number;
-    preserved_offerings: number;
-};
-
 export type EnrollmentDirectoryRow = {
     id: string;
     student_id: string;
     academic_period_id: string;
-    curriculum_semester_id: string;
-    section_id: string;
     roll_number: string;
     username: string;
     student_name: string;
     academic_year: string;
     term: number;
+    /**
+     * Program code, including legacy catalog values.
+     */
     program_code: string;
     semester: number;
-    section_name: string;
 };
 
 export type EnrollmentDirectoryPage = {
@@ -1155,10 +961,77 @@ export type EnrollmentDirectoryPage = {
     results: Array<EnrollmentDirectoryRow>;
 };
 
-export type SemesterModulesPatch = {
-    title?: string;
-    semester?: number;
-    program_name?: 'CS' | 'CT' | 'CST';
+export type ModulesPage = {
+    count: number;
+    next: string | null;
+    previous: string | null;
+    results: Array<ModulesRecord>;
+};
+
+export type ModuleAssignmentModule = {
+    module_id: string;
+    code: string;
+    title: string;
+    lecturer_id: string | null;
+    lecturer_label: string | null;
+    semester: number;
+    module_offering_id: string | null;
+};
+
+export type ModuleAssignmentPage = {
+    count: number;
+    next: string | null;
+    previous: string | null;
+    results: Array<ModuleAssignmentModule>;
+};
+
+export type ModuleAssignmentInput = {
+    module_id: string;
+    lecturer_id: string;
+};
+
+export type ModuleAssignmentReceipt = {
+    module_id: string;
+    lecturer_id: string;
+    lecturer_label: string;
+    module_offering_id: string;
+    assignment_id: string;
+    created: boolean;
+};
+
+export type PeriodAnalyticsModule = {
+    analytics: ClassAnalytics;
+    module_code: string;
+    semester: number;
+    lecturer_assigned: boolean;
+    result_status: 'DRAFT' | 'SUBMITTED' | 'RETURNED' | 'VERIFIED' | 'LOCKED' | null;
+};
+
+export type PeriodAnalyticsPage = {
+    academic_period_id: string;
+    period_label: string;
+    enrolled_student_count: number;
+    assigned_offering_count: number;
+    locked_offering_count: number;
+    count: number;
+    next: string | null;
+    previous: string | null;
+    results: Array<PeriodAnalyticsModule>;
+    offering_count: number;
+};
+
+export type AnnouncementModule = {
+    result_sheet_id: string;
+    code: string;
+    title: string;
+    allocation: string;
+};
+
+export type OfficialResultPage = {
+    count: number;
+    next: string | null;
+    previous: string | null;
+    results: Array<OfficialResult>;
 };
 
 export type LoginWritable = {
@@ -1167,8 +1040,18 @@ export type LoginWritable = {
 };
 
 export type UserCreateWritable = {
+    /**
+     * For student accounts, this may be the student's roll number.
+     */
     username: string;
-    email: string;
+    /**
+     * Optional account holder name, editable by administrators.
+     */
+    full_name?: string;
+    /**
+     * Optional institutional email. Omit or leave blank until it is available.
+     */
+    email?: string | '';
     role: 'ADMIN' | 'LECTURER' | 'STUDENT_AFFAIRS' | 'STUDENT';
     /**
      * Optional initial password. Django password validators apply. Omitting it preserves creation with an unusable password.
@@ -1177,6 +1060,10 @@ export type UserCreateWritable = {
 };
 
 export type UserPatchWritable = {
+    /**
+     * Replace the account holder's recorded full name.
+     */
+    full_name?: string;
     email?: string;
     role?: 'ADMIN' | 'LECTURER' | 'STUDENT_AFFAIRS' | 'STUDENT';
     is_active?: boolean;
@@ -1562,7 +1449,7 @@ export type GetUsersData = {
         page?: number;
         page_size?: number;
         /**
-         * Case-insensitive substring match on username or email.
+         * Case-insensitive substring match on username, email, first name, last name, or full name.
          */
         search?: string;
         /**
@@ -2192,639 +2079,6 @@ export type PatchAcademicPeriodsByIdResponses = {
 
 export type PatchAcademicPeriodsByIdResponse = PatchAcademicPeriodsByIdResponses[keyof PatchAcademicPeriodsByIdResponses];
 
-export type GetProgramsData = {
-    body?: never;
-    path?: never;
-    query?: {
-        page?: number;
-        page_size?: number;
-    };
-    url: '/programs/';
-};
-
-export type GetProgramsErrors = {
-    /**
-     * Error
-     */
-    400: Error;
-    /**
-     * Error
-     */
-    401: Error;
-    /**
-     * Error
-     */
-    403: Error;
-    /**
-     * Error
-     */
-    404: Error;
-    /**
-     * Error
-     */
-    409: Error;
-    /**
-     * Error
-     */
-    429: Error;
-    /**
-     * Error
-     */
-    503: Error;
-};
-
-export type GetProgramsError = GetProgramsErrors[keyof GetProgramsErrors];
-
-export type GetProgramsResponses = {
-    /**
-     * Success
-     */
-    200: ProgramsPage;
-};
-
-export type GetProgramsResponse = GetProgramsResponses[keyof GetProgramsResponses];
-
-export type PostProgramsData = {
-    body: ProgramsInput;
-    path?: never;
-    query?: never;
-    url: '/programs/';
-};
-
-export type PostProgramsErrors = {
-    /**
-     * Error
-     */
-    400: Error;
-    /**
-     * Error
-     */
-    401: Error;
-    /**
-     * Error
-     */
-    403: Error;
-    /**
-     * Error
-     */
-    404: Error;
-    /**
-     * Duplicate identifier or operation conflicts with existing catalog history.
-     */
-    409: Error;
-    /**
-     * The request body must use application/json.
-     */
-    415: Error;
-    /**
-     * Error
-     */
-    429: Error;
-    /**
-     * Error
-     */
-    503: Error;
-};
-
-export type PostProgramsError = PostProgramsErrors[keyof PostProgramsErrors];
-
-export type PostProgramsResponses = {
-    /**
-     * Success
-     */
-    201: ProgramsRecord;
-};
-
-export type PostProgramsResponse = PostProgramsResponses[keyof PostProgramsResponses];
-
-export type GetProgramsByIdData = {
-    body?: never;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/programs/{id}/';
-};
-
-export type GetProgramsByIdErrors = {
-    /**
-     * Error
-     */
-    400: Error;
-    /**
-     * Error
-     */
-    401: Error;
-    /**
-     * Error
-     */
-    403: Error;
-    /**
-     * Error
-     */
-    404: Error;
-    /**
-     * Error
-     */
-    409: Error;
-    /**
-     * Error
-     */
-    429: Error;
-    /**
-     * Error
-     */
-    503: Error;
-};
-
-export type GetProgramsByIdError = GetProgramsByIdErrors[keyof GetProgramsByIdErrors];
-
-export type GetProgramsByIdResponses = {
-    /**
-     * Success
-     */
-    200: ProgramsRecord;
-};
-
-export type GetProgramsByIdResponse = GetProgramsByIdResponses[keyof GetProgramsByIdResponses];
-
-export type PatchProgramsByIdData = {
-    body: ProgramsPatch;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/programs/{id}/';
-};
-
-export type PatchProgramsByIdErrors = {
-    /**
-     * Error
-     */
-    400: Error;
-    /**
-     * Error
-     */
-    401: Error;
-    /**
-     * Error
-     */
-    403: Error;
-    /**
-     * Error
-     */
-    404: Error;
-    /**
-     * Duplicate identifier or operation conflicts with existing catalog history.
-     */
-    409: Error;
-    /**
-     * The request body must use application/json.
-     */
-    415: Error;
-    /**
-     * Error
-     */
-    429: Error;
-    /**
-     * Error
-     */
-    503: Error;
-};
-
-export type PatchProgramsByIdError = PatchProgramsByIdErrors[keyof PatchProgramsByIdErrors];
-
-export type PatchProgramsByIdResponses = {
-    /**
-     * Success
-     */
-    200: ProgramsRecord;
-};
-
-export type PatchProgramsByIdResponse = PatchProgramsByIdResponses[keyof PatchProgramsByIdResponses];
-
-export type GetCurriculaData = {
-    body?: never;
-    path?: never;
-    query?: {
-        page?: number;
-        page_size?: number;
-    };
-    url: '/curricula/';
-};
-
-export type GetCurriculaErrors = {
-    /**
-     * Error
-     */
-    400: Error;
-    /**
-     * Error
-     */
-    401: Error;
-    /**
-     * Error
-     */
-    403: Error;
-    /**
-     * Error
-     */
-    404: Error;
-    /**
-     * Error
-     */
-    409: Error;
-    /**
-     * Error
-     */
-    429: Error;
-    /**
-     * Error
-     */
-    503: Error;
-};
-
-export type GetCurriculaError = GetCurriculaErrors[keyof GetCurriculaErrors];
-
-export type GetCurriculaResponses = {
-    /**
-     * Success
-     */
-    200: CurriculaPage;
-};
-
-export type GetCurriculaResponse = GetCurriculaResponses[keyof GetCurriculaResponses];
-
-export type PostCurriculaData = {
-    body: CurriculaInput;
-    path?: never;
-    query?: never;
-    url: '/curricula/';
-};
-
-export type PostCurriculaErrors = {
-    /**
-     * Error
-     */
-    400: Error;
-    /**
-     * Error
-     */
-    401: Error;
-    /**
-     * Error
-     */
-    403: Error;
-    /**
-     * Error
-     */
-    404: Error;
-    /**
-     * Duplicate identifier or operation conflicts with existing catalog history.
-     */
-    409: Error;
-    /**
-     * The request body must use application/json.
-     */
-    415: Error;
-    /**
-     * Error
-     */
-    429: Error;
-    /**
-     * Error
-     */
-    503: Error;
-};
-
-export type PostCurriculaError = PostCurriculaErrors[keyof PostCurriculaErrors];
-
-export type PostCurriculaResponses = {
-    /**
-     * Success
-     */
-    201: CurriculaRecord;
-};
-
-export type PostCurriculaResponse = PostCurriculaResponses[keyof PostCurriculaResponses];
-
-export type GetCurriculaByIdData = {
-    body?: never;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/curricula/{id}/';
-};
-
-export type GetCurriculaByIdErrors = {
-    /**
-     * Error
-     */
-    400: Error;
-    /**
-     * Error
-     */
-    401: Error;
-    /**
-     * Error
-     */
-    403: Error;
-    /**
-     * Error
-     */
-    404: Error;
-    /**
-     * Error
-     */
-    409: Error;
-    /**
-     * Error
-     */
-    429: Error;
-    /**
-     * Error
-     */
-    503: Error;
-};
-
-export type GetCurriculaByIdError = GetCurriculaByIdErrors[keyof GetCurriculaByIdErrors];
-
-export type GetCurriculaByIdResponses = {
-    /**
-     * Success
-     */
-    200: CurriculaRecord;
-};
-
-export type GetCurriculaByIdResponse = GetCurriculaByIdResponses[keyof GetCurriculaByIdResponses];
-
-export type PatchCurriculaByIdData = {
-    body: CurriculaPatch;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/curricula/{id}/';
-};
-
-export type PatchCurriculaByIdErrors = {
-    /**
-     * Error
-     */
-    400: Error;
-    /**
-     * Error
-     */
-    401: Error;
-    /**
-     * Error
-     */
-    403: Error;
-    /**
-     * Error
-     */
-    404: Error;
-    /**
-     * Duplicate identifier or operation conflicts with existing catalog history.
-     */
-    409: Error;
-    /**
-     * The request body must use application/json.
-     */
-    415: Error;
-    /**
-     * Error
-     */
-    429: Error;
-    /**
-     * Error
-     */
-    503: Error;
-};
-
-export type PatchCurriculaByIdError = PatchCurriculaByIdErrors[keyof PatchCurriculaByIdErrors];
-
-export type PatchCurriculaByIdResponses = {
-    /**
-     * Success
-     */
-    200: CurriculaRecord;
-};
-
-export type PatchCurriculaByIdResponse = PatchCurriculaByIdResponses[keyof PatchCurriculaByIdResponses];
-
-export type GetCurriculumSemestersData = {
-    body?: never;
-    path?: never;
-    query?: {
-        page?: number;
-        page_size?: number;
-    };
-    url: '/curriculum-semesters/';
-};
-
-export type GetCurriculumSemestersErrors = {
-    /**
-     * Error
-     */
-    400: Error;
-    /**
-     * Error
-     */
-    401: Error;
-    /**
-     * Error
-     */
-    403: Error;
-    /**
-     * Error
-     */
-    404: Error;
-    /**
-     * Error
-     */
-    409: Error;
-    /**
-     * Error
-     */
-    429: Error;
-    /**
-     * Error
-     */
-    503: Error;
-};
-
-export type GetCurriculumSemestersError = GetCurriculumSemestersErrors[keyof GetCurriculumSemestersErrors];
-
-export type GetCurriculumSemestersResponses = {
-    /**
-     * Success
-     */
-    200: CurriculumSemestersPage;
-};
-
-export type GetCurriculumSemestersResponse = GetCurriculumSemestersResponses[keyof GetCurriculumSemestersResponses];
-
-export type PostCurriculumSemestersData = {
-    body: CurriculumSemestersInput;
-    path?: never;
-    query?: never;
-    url: '/curriculum-semesters/';
-};
-
-export type PostCurriculumSemestersErrors = {
-    /**
-     * Error
-     */
-    400: Error;
-    /**
-     * Error
-     */
-    401: Error;
-    /**
-     * Error
-     */
-    403: Error;
-    /**
-     * Error
-     */
-    404: Error;
-    /**
-     * Duplicate identifier or operation conflicts with existing catalog history.
-     */
-    409: Error;
-    /**
-     * The request body must use application/json.
-     */
-    415: Error;
-    /**
-     * Error
-     */
-    429: Error;
-    /**
-     * Error
-     */
-    503: Error;
-};
-
-export type PostCurriculumSemestersError = PostCurriculumSemestersErrors[keyof PostCurriculumSemestersErrors];
-
-export type PostCurriculumSemestersResponses = {
-    /**
-     * Success
-     */
-    201: CurriculumSemestersRecord;
-};
-
-export type PostCurriculumSemestersResponse = PostCurriculumSemestersResponses[keyof PostCurriculumSemestersResponses];
-
-export type GetCurriculumSemestersByIdData = {
-    body?: never;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/curriculum-semesters/{id}/';
-};
-
-export type GetCurriculumSemestersByIdErrors = {
-    /**
-     * Error
-     */
-    400: Error;
-    /**
-     * Error
-     */
-    401: Error;
-    /**
-     * Error
-     */
-    403: Error;
-    /**
-     * Error
-     */
-    404: Error;
-    /**
-     * Error
-     */
-    409: Error;
-    /**
-     * Error
-     */
-    429: Error;
-    /**
-     * Error
-     */
-    503: Error;
-};
-
-export type GetCurriculumSemestersByIdError = GetCurriculumSemestersByIdErrors[keyof GetCurriculumSemestersByIdErrors];
-
-export type GetCurriculumSemestersByIdResponses = {
-    /**
-     * Success
-     */
-    200: CurriculumSemestersRecord;
-};
-
-export type GetCurriculumSemestersByIdResponse = GetCurriculumSemestersByIdResponses[keyof GetCurriculumSemestersByIdResponses];
-
-export type PatchCurriculumSemestersByIdData = {
-    body: CurriculumSemestersPatch;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/curriculum-semesters/{id}/';
-};
-
-export type PatchCurriculumSemestersByIdErrors = {
-    /**
-     * Error
-     */
-    400: Error;
-    /**
-     * Error
-     */
-    401: Error;
-    /**
-     * Error
-     */
-    403: Error;
-    /**
-     * Error
-     */
-    404: Error;
-    /**
-     * Duplicate identifier or operation conflicts with existing catalog history.
-     */
-    409: Error;
-    /**
-     * The request body must use application/json.
-     */
-    415: Error;
-    /**
-     * Error
-     */
-    429: Error;
-    /**
-     * Error
-     */
-    503: Error;
-};
-
-export type PatchCurriculumSemestersByIdError = PatchCurriculumSemestersByIdErrors[keyof PatchCurriculumSemestersByIdErrors];
-
-export type PatchCurriculumSemestersByIdResponses = {
-    /**
-     * Success
-     */
-    200: CurriculumSemestersRecord;
-};
-
-export type PatchCurriculumSemestersByIdResponse = PatchCurriculumSemestersByIdResponses[keyof PatchCurriculumSemestersByIdResponses];
-
 export type GetModulesData = {
     body?: never;
     path?: never;
@@ -2930,7 +2184,7 @@ export type PostModulesResponses = {
 
 export type PostModulesResponse = PostModulesResponses[keyof PostModulesResponses];
 
-export type GetModulesByIdData = {
+export type DeleteModulesByIdData = {
     body?: never;
     path: {
         id: string;
@@ -2939,11 +2193,7 @@ export type GetModulesByIdData = {
     url: '/modules/{id}/';
 };
 
-export type GetModulesByIdErrors = {
-    /**
-     * Error
-     */
-    400: Error;
+export type DeleteModulesByIdErrors = {
     /**
      * Error
      */
@@ -2957,7 +2207,7 @@ export type GetModulesByIdErrors = {
      */
     404: Error;
     /**
-     * Error
+     * The module has teaching or result history and cannot be deleted.
      */
     409: Error;
     /**
@@ -2970,16 +2220,16 @@ export type GetModulesByIdErrors = {
     503: Error;
 };
 
-export type GetModulesByIdError = GetModulesByIdErrors[keyof GetModulesByIdErrors];
+export type DeleteModulesByIdError = DeleteModulesByIdErrors[keyof DeleteModulesByIdErrors];
 
-export type GetModulesByIdResponses = {
+export type DeleteModulesByIdResponses = {
     /**
-     * Success
+     * Deleted
      */
-    200: ModulesRecord;
+    204: void;
 };
 
-export type GetModulesByIdResponse = GetModulesByIdResponses[keyof GetModulesByIdResponses];
+export type DeleteModulesByIdResponse = DeleteModulesByIdResponses[keyof DeleteModulesByIdResponses];
 
 export type PatchModulesByIdData = {
     body: ModulesPatch;
@@ -3035,217 +2285,6 @@ export type PatchModulesByIdResponses = {
 };
 
 export type PatchModulesByIdResponse = PatchModulesByIdResponses[keyof PatchModulesByIdResponses];
-
-export type GetSectionsData = {
-    body?: never;
-    path?: never;
-    query?: {
-        page?: number;
-        page_size?: number;
-    };
-    url: '/sections/';
-};
-
-export type GetSectionsErrors = {
-    /**
-     * Error
-     */
-    400: Error;
-    /**
-     * Error
-     */
-    401: Error;
-    /**
-     * Error
-     */
-    403: Error;
-    /**
-     * Error
-     */
-    404: Error;
-    /**
-     * Error
-     */
-    409: Error;
-    /**
-     * Error
-     */
-    429: Error;
-    /**
-     * Error
-     */
-    503: Error;
-};
-
-export type GetSectionsError = GetSectionsErrors[keyof GetSectionsErrors];
-
-export type GetSectionsResponses = {
-    /**
-     * Success
-     */
-    200: SectionsPage;
-};
-
-export type GetSectionsResponse = GetSectionsResponses[keyof GetSectionsResponses];
-
-export type PostSectionsData = {
-    body: SectionsInput;
-    path?: never;
-    query?: never;
-    url: '/sections/';
-};
-
-export type PostSectionsErrors = {
-    /**
-     * Error
-     */
-    400: Error;
-    /**
-     * Error
-     */
-    401: Error;
-    /**
-     * Error
-     */
-    403: Error;
-    /**
-     * Error
-     */
-    404: Error;
-    /**
-     * Duplicate identifier or operation conflicts with existing catalog history.
-     */
-    409: Error;
-    /**
-     * The request body must use application/json.
-     */
-    415: Error;
-    /**
-     * Error
-     */
-    429: Error;
-    /**
-     * Error
-     */
-    503: Error;
-};
-
-export type PostSectionsError = PostSectionsErrors[keyof PostSectionsErrors];
-
-export type PostSectionsResponses = {
-    /**
-     * Success
-     */
-    201: SectionsRecord;
-};
-
-export type PostSectionsResponse = PostSectionsResponses[keyof PostSectionsResponses];
-
-export type GetSectionsByIdData = {
-    body?: never;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/sections/{id}/';
-};
-
-export type GetSectionsByIdErrors = {
-    /**
-     * Error
-     */
-    400: Error;
-    /**
-     * Error
-     */
-    401: Error;
-    /**
-     * Error
-     */
-    403: Error;
-    /**
-     * Error
-     */
-    404: Error;
-    /**
-     * Error
-     */
-    409: Error;
-    /**
-     * Error
-     */
-    429: Error;
-    /**
-     * Error
-     */
-    503: Error;
-};
-
-export type GetSectionsByIdError = GetSectionsByIdErrors[keyof GetSectionsByIdErrors];
-
-export type GetSectionsByIdResponses = {
-    /**
-     * Success
-     */
-    200: SectionsRecord;
-};
-
-export type GetSectionsByIdResponse = GetSectionsByIdResponses[keyof GetSectionsByIdResponses];
-
-export type PatchSectionsByIdData = {
-    body: SectionsPatch;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/sections/{id}/';
-};
-
-export type PatchSectionsByIdErrors = {
-    /**
-     * Error
-     */
-    400: Error;
-    /**
-     * Error
-     */
-    401: Error;
-    /**
-     * Error
-     */
-    403: Error;
-    /**
-     * Error
-     */
-    404: Error;
-    /**
-     * Duplicate identifier or operation conflicts with existing catalog history.
-     */
-    409: Error;
-    /**
-     * The request body must use application/json.
-     */
-    415: Error;
-    /**
-     * Error
-     */
-    429: Error;
-    /**
-     * Error
-     */
-    503: Error;
-};
-
-export type PatchSectionsByIdError = PatchSectionsByIdErrors[keyof PatchSectionsByIdErrors];
-
-export type PatchSectionsByIdResponses = {
-    /**
-     * Success
-     */
-    200: SectionsRecord;
-};
-
-export type PatchSectionsByIdResponse = PatchSectionsByIdResponses[keyof PatchSectionsByIdResponses];
 
 export type GetTeachingAssignmentsData = {
     body?: never;
@@ -3602,57 +2641,6 @@ export type GetModuleOfferingsByIdResponses = {
 
 export type GetModuleOfferingsByIdResponse = GetModuleOfferingsByIdResponses[keyof GetModuleOfferingsByIdResponses];
 
-export type PatchModuleOfferingsByIdData = {
-    body: ModuleOfferingsPatch;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/module-offerings/{id}/';
-};
-
-export type PatchModuleOfferingsByIdErrors = {
-    /**
-     * Error
-     */
-    400: Error;
-    /**
-     * Error
-     */
-    401: Error;
-    /**
-     * Error
-     */
-    403: Error;
-    /**
-     * Error
-     */
-    404: Error;
-    /**
-     * Error
-     */
-    409: Error;
-    /**
-     * Error
-     */
-    429: Error;
-    /**
-     * Error
-     */
-    503: Error;
-};
-
-export type PatchModuleOfferingsByIdError = PatchModuleOfferingsByIdErrors[keyof PatchModuleOfferingsByIdErrors];
-
-export type PatchModuleOfferingsByIdResponses = {
-    /**
-     * Success
-     */
-    200: ModuleOfferingsRecord;
-};
-
-export type PatchModuleOfferingsByIdResponse = PatchModuleOfferingsByIdResponses[keyof PatchModuleOfferingsByIdResponses];
-
 export type GetSemesterEnrollmentsData = {
     body?: never;
     path?: never;
@@ -3660,12 +2648,19 @@ export type GetSemesterEnrollmentsData = {
         page?: number;
         page_size?: number;
         student_id?: string;
-        section_id?: string;
         academic_period_id?: string;
         /**
          * Case-insensitive match on username, full name, or roll number.
          */
         search?: string;
+        /**
+         * Filter by program code.
+         */
+        program_code?: 'CS' | 'CT' | 'CST';
+        /**
+         * Filter by semester number.
+         */
+        semester?: number;
     };
     url: '/semester-enrollments/';
 };
@@ -4016,59 +3011,6 @@ export type GetModuleEnrollmentsResponses = {
 
 export type GetModuleEnrollmentsResponse = GetModuleEnrollmentsResponses[keyof GetModuleEnrollmentsResponses];
 
-export type PostModuleEnrollmentsData = {
-    body: ModuleEnrollmentsInput;
-    path?: never;
-    query?: never;
-    url: '/module-enrollments/';
-};
-
-export type PostModuleEnrollmentsErrors = {
-    /**
-     * Error
-     */
-    400: Error;
-    /**
-     * Error
-     */
-    401: Error;
-    /**
-     * Error
-     */
-    403: Error;
-    /**
-     * Error
-     */
-    404: Error;
-    /**
-     * Error
-     */
-    409: Error;
-    /**
-     * Error
-     */
-    429: Error;
-    /**
-     * Error
-     */
-    503: Error;
-};
-
-export type PostModuleEnrollmentsError = PostModuleEnrollmentsErrors[keyof PostModuleEnrollmentsErrors];
-
-export type PostModuleEnrollmentsResponses = {
-    /**
-     * Success
-     */
-    200: ModuleEnrollmentsRecord;
-    /**
-     * Success
-     */
-    201: ModuleEnrollmentsRecord;
-};
-
-export type PostModuleEnrollmentsResponse = PostModuleEnrollmentsResponses[keyof PostModuleEnrollmentsResponses];
-
 export type GetModuleEnrollmentsByIdData = {
     body?: never;
     path: {
@@ -4119,57 +3061,6 @@ export type GetModuleEnrollmentsByIdResponses = {
 };
 
 export type GetModuleEnrollmentsByIdResponse = GetModuleEnrollmentsByIdResponses[keyof GetModuleEnrollmentsByIdResponses];
-
-export type PatchModuleEnrollmentsByIdData = {
-    body: ModuleEnrollmentsPatch;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/module-enrollments/{id}/';
-};
-
-export type PatchModuleEnrollmentsByIdErrors = {
-    /**
-     * Error
-     */
-    400: Error;
-    /**
-     * Error
-     */
-    401: Error;
-    /**
-     * Error
-     */
-    403: Error;
-    /**
-     * Error
-     */
-    404: Error;
-    /**
-     * Error
-     */
-    409: Error;
-    /**
-     * Error
-     */
-    429: Error;
-    /**
-     * Error
-     */
-    503: Error;
-};
-
-export type PatchModuleEnrollmentsByIdError = PatchModuleEnrollmentsByIdErrors[keyof PatchModuleEnrollmentsByIdErrors];
-
-export type PatchModuleEnrollmentsByIdResponses = {
-    /**
-     * Success
-     */
-    200: ModuleEnrollmentsRecord;
-};
-
-export type PatchModuleEnrollmentsByIdResponse = PatchModuleEnrollmentsByIdResponses[keyof PatchModuleEnrollmentsByIdResponses];
 
 export type GetAssessmentPlansData = {
     body?: never;
@@ -5096,6 +3987,10 @@ export type PostAnnouncementsErrors = {
      */
     409: Error;
     /**
+     * Unsupported content type. Send application/json.
+     */
+    415: Error;
+    /**
      * Error
      */
     429: Error;
@@ -5108,6 +4003,10 @@ export type PostAnnouncementsErrors = {
 export type PostAnnouncementsError = PostAnnouncementsErrors[keyof PostAnnouncementsErrors];
 
 export type PostAnnouncementsResponses = {
+    /**
+     * Success
+     */
+    200: AnnouncementsRecord;
     /**
      * Success
      */
@@ -6114,7 +5013,9 @@ export type PostResultSheetsByIdLockResponses = {
 export type PostResultSheetsByIdLockResponse = PostResultSheetsByIdLockResponses[keyof PostResultSheetsByIdLockResponses];
 
 export type PostAnnouncementsByIdPublishData = {
-    body?: never;
+    body: {
+        [key: string]: never;
+    };
     path: {
         id: string;
     };
@@ -6144,6 +5045,10 @@ export type PostAnnouncementsByIdPublishErrors = {
      */
     409: Error;
     /**
+     * Unsupported content type. Send application/json.
+     */
+    415: Error;
+    /**
      * Error
      */
     429: Error;
@@ -6159,7 +5064,7 @@ export type PostAnnouncementsByIdPublishResponses = {
     /**
      * Success
      */
-    200: TransitionReceipt;
+    200: AnnouncementsRecord;
 };
 
 export type PostAnnouncementsByIdPublishResponse = PostAnnouncementsByIdPublishResponses[keyof PostAnnouncementsByIdPublishResponses];
@@ -7106,7 +6011,9 @@ export type GetAnnouncementsByIdExportData = {
     path: {
         id: string;
     };
-    query?: never;
+    query?: {
+        file_format?: 'xlsx' | 'pdf';
+    };
     url: '/announcements/{id}/export/';
 };
 
@@ -7145,7 +6052,7 @@ export type GetAnnouncementsByIdExportError = GetAnnouncementsByIdExportErrors[k
 
 export type GetAnnouncementsByIdExportResponses = {
     /**
-     * Authorized binary download
+     * Private published report download
      */
     200: Blob | File;
 };
@@ -7362,7 +6269,10 @@ export type GetMeAcademicHistoryResponse = GetMeAcademicHistoryResponses[keyof G
 export type GetMeResultsData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        page?: number;
+        page_size?: number;
+    };
     url: '/me/results/';
 };
 
@@ -7403,7 +6313,7 @@ export type GetMeResultsResponses = {
     /**
      * Success
      */
-    200: Array<OfficialResult>;
+    200: OfficialResultPage;
 };
 
 export type GetMeResultsResponse = GetMeResultsResponses[keyof GetMeResultsResponses];
@@ -7510,57 +6420,6 @@ export type GetAnalyticsModuleOfferingsByIdResponses = {
 };
 
 export type GetAnalyticsModuleOfferingsByIdResponse = GetAnalyticsModuleOfferingsByIdResponses[keyof GetAnalyticsModuleOfferingsByIdResponses];
-
-export type GetAnalyticsSectionsByIdData = {
-    body?: never;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/analytics/sections/{id}/';
-};
-
-export type GetAnalyticsSectionsByIdErrors = {
-    /**
-     * Error
-     */
-    400: Error;
-    /**
-     * Error
-     */
-    401: Error;
-    /**
-     * Error
-     */
-    403: Error;
-    /**
-     * Error
-     */
-    404: Error;
-    /**
-     * Error
-     */
-    409: Error;
-    /**
-     * Error
-     */
-    429: Error;
-    /**
-     * Error
-     */
-    503: Error;
-};
-
-export type GetAnalyticsSectionsByIdError = GetAnalyticsSectionsByIdErrors[keyof GetAnalyticsSectionsByIdErrors];
-
-export type GetAnalyticsSectionsByIdResponses = {
-    /**
-     * Success
-     */
-    200: SectionAnalytics;
-};
-
-export type GetAnalyticsSectionsByIdResponse = GetAnalyticsSectionsByIdResponses[keyof GetAnalyticsSectionsByIdResponses];
 
 export type GetDashboardData = {
     body?: never;
@@ -7944,223 +6803,15 @@ export type GetAuthCsrfResponses = {
 
 export type GetAuthCsrfResponse = GetAuthCsrfResponses[keyof GetAuthCsrfResponses];
 
-export type GetCurriculumSemesterModulesData = {
-    body?: never;
-    path?: never;
-    query?: {
-        page?: number;
-        page_size?: number;
-    };
-    url: '/curriculum-semester-modules/';
-};
-
-export type GetCurriculumSemesterModulesErrors = {
-    /**
-     * Error
-     */
-    400: Error;
-    /**
-     * Error
-     */
-    401: Error;
-    /**
-     * Error
-     */
-    403: Error;
-    /**
-     * Error
-     */
-    404: Error;
-    /**
-     * Error
-     */
-    409: Error;
-    /**
-     * Error
-     */
-    429: Error;
-    /**
-     * Error
-     */
-    503: Error;
-};
-
-export type GetCurriculumSemesterModulesError = GetCurriculumSemesterModulesErrors[keyof GetCurriculumSemesterModulesErrors];
-
-export type GetCurriculumSemesterModulesResponses = {
-    /**
-     * Success
-     */
-    200: CurriculumSemesterModulesPage;
-};
-
-export type GetCurriculumSemesterModulesResponse = GetCurriculumSemesterModulesResponses[keyof GetCurriculumSemesterModulesResponses];
-
-export type PostCurriculumSemesterModulesData = {
-    body: CurriculumSemesterModulesInput;
-    path?: never;
-    query?: never;
-    url: '/curriculum-semester-modules/';
-};
-
-export type PostCurriculumSemesterModulesErrors = {
-    /**
-     * Error
-     */
-    400: Error;
-    /**
-     * Error
-     */
-    401: Error;
-    /**
-     * Error
-     */
-    403: Error;
-    /**
-     * Error
-     */
-    404: Error;
-    /**
-     * Duplicate identifier or operation conflicts with existing catalog history.
-     */
-    409: Error;
-    /**
-     * The request body must use application/json.
-     */
-    415: Error;
-    /**
-     * Error
-     */
-    429: Error;
-    /**
-     * Error
-     */
-    503: Error;
-};
-
-export type PostCurriculumSemesterModulesError = PostCurriculumSemesterModulesErrors[keyof PostCurriculumSemesterModulesErrors];
-
-export type PostCurriculumSemesterModulesResponses = {
-    /**
-     * Success
-     */
-    201: CurriculumSemesterModulesRecord;
-};
-
-export type PostCurriculumSemesterModulesResponse = PostCurriculumSemesterModulesResponses[keyof PostCurriculumSemesterModulesResponses];
-
-export type GetCurriculumSemesterModulesByIdData = {
-    body?: never;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/curriculum-semester-modules/{id}/';
-};
-
-export type GetCurriculumSemesterModulesByIdErrors = {
-    /**
-     * Error
-     */
-    400: Error;
-    /**
-     * Error
-     */
-    401: Error;
-    /**
-     * Error
-     */
-    403: Error;
-    /**
-     * Error
-     */
-    404: Error;
-    /**
-     * Error
-     */
-    409: Error;
-    /**
-     * Error
-     */
-    429: Error;
-    /**
-     * Error
-     */
-    503: Error;
-};
-
-export type GetCurriculumSemesterModulesByIdError = GetCurriculumSemesterModulesByIdErrors[keyof GetCurriculumSemesterModulesByIdErrors];
-
-export type GetCurriculumSemesterModulesByIdResponses = {
-    /**
-     * Success
-     */
-    200: CurriculumSemesterModulesRecord;
-};
-
-export type GetCurriculumSemesterModulesByIdResponse = GetCurriculumSemesterModulesByIdResponses[keyof GetCurriculumSemesterModulesByIdResponses];
-
-export type PatchCurriculumSemesterModulesByIdData = {
-    body: CurriculumSemesterModulesPatch;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/curriculum-semester-modules/{id}/';
-};
-
-export type PatchCurriculumSemesterModulesByIdErrors = {
-    /**
-     * Error
-     */
-    400: Error;
-    /**
-     * Error
-     */
-    401: Error;
-    /**
-     * Error
-     */
-    403: Error;
-    /**
-     * Error
-     */
-    404: Error;
-    /**
-     * Duplicate identifier or operation conflicts with existing catalog history.
-     */
-    409: Error;
-    /**
-     * The request body must use application/json.
-     */
-    415: Error;
-    /**
-     * Error
-     */
-    429: Error;
-    /**
-     * Error
-     */
-    503: Error;
-};
-
-export type PatchCurriculumSemesterModulesByIdError = PatchCurriculumSemesterModulesByIdErrors[keyof PatchCurriculumSemesterModulesByIdErrors];
-
-export type PatchCurriculumSemesterModulesByIdResponses = {
-    /**
-     * Success
-     */
-    200: CurriculumSemesterModulesRecord;
-};
-
-export type PatchCurriculumSemesterModulesByIdResponse = PatchCurriculumSemesterModulesByIdResponses[keyof PatchCurriculumSemesterModulesByIdResponses];
-
 export type GetResultSheetsData = {
     body?: never;
     path?: never;
     query?: {
         page?: number;
         page_size?: number;
+        academic_period_id?: string;
+        semester?: number;
+        status?: 'DRAFT' | 'SUBMITTED' | 'RETURNED' | 'VERIFIED' | 'LOCKED';
     };
     url: '/result-sheets/';
 };
@@ -8206,162 +6857,6 @@ export type GetResultSheetsResponses = {
 };
 
 export type GetResultSheetsResponse = GetResultSheetsResponses[keyof GetResultSheetsResponses];
-
-export type GetCurriculaByIdEditorData = {
-    body?: never;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/curricula/{id}/editor/';
-};
-
-export type GetCurriculaByIdEditorErrors = {
-    /**
-     * Error
-     */
-    400: Error;
-    /**
-     * Error
-     */
-    401: Error;
-    /**
-     * Error
-     */
-    403: Error;
-    /**
-     * Error
-     */
-    404: Error;
-    /**
-     * Error
-     */
-    409: Error;
-    /**
-     * Error
-     */
-    429: Error;
-    /**
-     * Error
-     */
-    503: Error;
-};
-
-export type GetCurriculaByIdEditorError = GetCurriculaByIdEditorErrors[keyof GetCurriculaByIdEditorErrors];
-
-export type GetCurriculaByIdEditorResponses = {
-    /**
-     * Success
-     */
-    200: CurriculumEditorRecord;
-};
-
-export type GetCurriculaByIdEditorResponse = GetCurriculaByIdEditorResponses[keyof GetCurriculaByIdEditorResponses];
-
-export type GetSemesterModulesData = {
-    body?: never;
-    path?: never;
-    query?: {
-        page?: number;
-        page_size?: number;
-    };
-    url: '/semester-modules/';
-};
-
-export type GetSemesterModulesErrors = {
-    /**
-     * Error
-     */
-    400: Error;
-    /**
-     * Error
-     */
-    401: Error;
-    /**
-     * Error
-     */
-    403: Error;
-    /**
-     * Error
-     */
-    404: Error;
-    /**
-     * Error
-     */
-    409: Error;
-    /**
-     * Error
-     */
-    429: Error;
-    /**
-     * Error
-     */
-    503: Error;
-};
-
-export type GetSemesterModulesError = GetSemesterModulesErrors[keyof GetSemesterModulesErrors];
-
-export type GetSemesterModulesResponses = {
-    /**
-     * Success
-     */
-    200: SemesterModulesPage;
-};
-
-export type GetSemesterModulesResponse = GetSemesterModulesResponses[keyof GetSemesterModulesResponses];
-
-export type PostSemesterModulesData = {
-    body: SemesterModulesInput;
-    path?: never;
-    query?: never;
-    url: '/semester-modules/';
-};
-
-export type PostSemesterModulesErrors = {
-    /**
-     * Error
-     */
-    400: Error;
-    /**
-     * Error
-     */
-    401: Error;
-    /**
-     * Error
-     */
-    403: Error;
-    /**
-     * Error
-     */
-    404: Error;
-    /**
-     * Duplicate identifier or operation conflicts with existing catalog history.
-     */
-    409: Error;
-    /**
-     * The request body must use application/json.
-     */
-    415: Error;
-    /**
-     * Error
-     */
-    429: Error;
-    /**
-     * Error
-     */
-    503: Error;
-};
-
-export type PostSemesterModulesError = PostSemesterModulesErrors[keyof PostSemesterModulesErrors];
-
-export type PostSemesterModulesResponses = {
-    /**
-     * Success
-     */
-    201: SemesterModulesRecord;
-};
-
-export type PostSemesterModulesResponse = PostSemesterModulesResponses[keyof PostSemesterModulesResponses];
 
 export type GetEnrollmentStudentOptionsData = {
     body?: never;
@@ -8524,9 +7019,9 @@ export type GetTermPreparationData = {
          */
         search?: string;
         /**
-         * Filter by eligibility or saved review status before pagination.
+         * Filter by saved staff decision or target-term enrollment.
          */
-        status?: 'APPROVED' | 'UNREVIEWED' | 'PENDING' | 'REPEAT' | 'ENROLLED';
+        status?: 'UNREVIEWED' | 'PROMOTE' | 'PENDING' | 'ENROLLED';
     };
     url: '/term-preparation/';
 };
@@ -8622,7 +7117,7 @@ export type PostTermPreparationResponses = {
 
 export type PostTermPreparationResponse = PostTermPreparationResponses[keyof PostTermPreparationResponses];
 
-export type GetAcademicYearModuleLecturersData = {
+export type GetPeriodModuleAssignmentsData = {
     body?: never;
     path: {
         id: string;
@@ -8632,14 +7127,14 @@ export type GetAcademicYearModuleLecturersData = {
         page_size?: number;
         search?: string;
         /**
-         * Restrict the list to modules mapped to this curriculum semester before pagination. Assignments still apply to the module for the full academic year.
+         * Filter by semester.
          */
-        curriculum_semester_id?: string;
+        semester?: number;
     };
-    url: '/academic-years/{id}/module-lecturers/';
+    url: '/academic-periods/{id}/module-assignments/';
 };
 
-export type GetAcademicYearModuleLecturersErrors = {
+export type GetPeriodModuleAssignmentsErrors = {
     /**
      * Error
      */
@@ -8670,27 +7165,27 @@ export type GetAcademicYearModuleLecturersErrors = {
     503: Error;
 };
 
-export type GetAcademicYearModuleLecturersError = GetAcademicYearModuleLecturersErrors[keyof GetAcademicYearModuleLecturersErrors];
+export type GetPeriodModuleAssignmentsError = GetPeriodModuleAssignmentsErrors[keyof GetPeriodModuleAssignmentsErrors];
 
-export type GetAcademicYearModuleLecturersResponses = {
+export type GetPeriodModuleAssignmentsResponses = {
     /**
      * Success
      */
-    200: YearLecturerPage;
+    200: ModuleAssignmentPage;
 };
 
-export type GetAcademicYearModuleLecturersResponse = GetAcademicYearModuleLecturersResponses[keyof GetAcademicYearModuleLecturersResponses];
+export type GetPeriodModuleAssignmentsResponse = GetPeriodModuleAssignmentsResponses[keyof GetPeriodModuleAssignmentsResponses];
 
-export type PostAcademicYearModuleLecturerData = {
-    body: YearLecturerInput;
+export type PostPeriodModuleAssignmentData = {
+    body: ModuleAssignmentInput;
     path: {
         id: string;
     };
     query?: never;
-    url: '/academic-years/{id}/module-lecturers/';
+    url: '/academic-periods/{id}/module-assignments/';
 };
 
-export type PostAcademicYearModuleLecturerErrors = {
+export type PostPeriodModuleAssignmentErrors = {
     /**
      * Error
      */
@@ -8721,74 +7216,31 @@ export type PostAcademicYearModuleLecturerErrors = {
     503: Error;
 };
 
-export type PostAcademicYearModuleLecturerError = PostAcademicYearModuleLecturerErrors[keyof PostAcademicYearModuleLecturerErrors];
+export type PostPeriodModuleAssignmentError = PostPeriodModuleAssignmentErrors[keyof PostPeriodModuleAssignmentErrors];
 
-export type PostAcademicYearModuleLecturerResponses = {
+export type PostPeriodModuleAssignmentResponses = {
     /**
      * Success
      */
-    200: YearLecturerReceipt;
+    200: ModuleAssignmentReceipt;
 };
 
-export type PostAcademicYearModuleLecturerResponse = PostAcademicYearModuleLecturerResponses[keyof PostAcademicYearModuleLecturerResponses];
+export type PostPeriodModuleAssignmentResponse = PostPeriodModuleAssignmentResponses[keyof PostPeriodModuleAssignmentResponses];
 
-export type DeleteSemesterModulesByIdData = {
+export type GetAnalyticsAcademicPeriodsByIdData = {
     body?: never;
     path: {
         id: string;
     };
-    query?: never;
-    url: '/semester-modules/{id}/';
-};
-
-export type DeleteSemesterModulesByIdErrors = {
-    /**
-     * Error
-     */
-    401: Error;
-    /**
-     * Error
-     */
-    403: Error;
-    /**
-     * Error
-     */
-    404: Error;
-    /**
-     * The module is referenced by curriculum or teaching records and cannot be deleted.
-     */
-    409: Error;
-    /**
-     * Error
-     */
-    429: Error;
-    /**
-     * Error
-     */
-    503: Error;
-};
-
-export type DeleteSemesterModulesByIdError = DeleteSemesterModulesByIdErrors[keyof DeleteSemesterModulesByIdErrors];
-
-export type DeleteSemesterModulesByIdResponses = {
-    /**
-     * Deleted
-     */
-    204: void;
-};
-
-export type DeleteSemesterModulesByIdResponse = DeleteSemesterModulesByIdResponses[keyof DeleteSemesterModulesByIdResponses];
-
-export type PatchSemesterModulesByIdData = {
-    body: SemesterModulesPatch;
-    path: {
-        id: string;
+    query?: {
+        page?: number;
+        page_size?: number;
+        search?: string;
     };
-    query?: never;
-    url: '/semester-modules/{id}/';
+    url: '/analytics/academic-periods/{id}/';
 };
 
-export type PatchSemesterModulesByIdErrors = {
+export type GetAnalyticsAcademicPeriodsByIdErrors = {
     /**
      * Error
      */
@@ -8806,13 +7258,9 @@ export type PatchSemesterModulesByIdErrors = {
      */
     404: Error;
     /**
-     * Duplicate identifier or operation conflicts with existing catalog history.
+     * Error
      */
     409: Error;
-    /**
-     * The request body must use application/json.
-     */
-    415: Error;
     /**
      * Error
      */
@@ -8823,13 +7271,75 @@ export type PatchSemesterModulesByIdErrors = {
     503: Error;
 };
 
-export type PatchSemesterModulesByIdError = PatchSemesterModulesByIdErrors[keyof PatchSemesterModulesByIdErrors];
+export type GetAnalyticsAcademicPeriodsByIdError = GetAnalyticsAcademicPeriodsByIdErrors[keyof GetAnalyticsAcademicPeriodsByIdErrors];
 
-export type PatchSemesterModulesByIdResponses = {
+export type GetAnalyticsAcademicPeriodsByIdResponses = {
     /**
      * Success
      */
-    200: SemesterModulesRecord;
+    200: PeriodAnalyticsPage;
 };
 
-export type PatchSemesterModulesByIdResponse = PatchSemesterModulesByIdResponses[keyof PatchSemesterModulesByIdResponses];
+export type GetAnalyticsAcademicPeriodsByIdResponse = GetAnalyticsAcademicPeriodsByIdResponses[keyof GetAnalyticsAcademicPeriodsByIdResponses];
+
+export type PostSemesterEnrollmentsImportData = {
+    body: {
+        /**
+         * One academic period applied to every workbook row.
+         */
+        academic_period_id: string;
+        /**
+         * Excel .xlsx or .xls workbook, maximum 5 MiB; first worksheet and at most 100 data rows are read.
+         */
+        file: Blob | File;
+    };
+    path?: never;
+    query?: never;
+    url: '/semester-enrollments/import/';
+};
+
+export type PostSemesterEnrollmentsImportErrors = {
+    /**
+     * Workbook, headers, or one or more placement rows are invalid.
+     */
+    400: Error;
+    /**
+     * Authentication required.
+     */
+    401: Error;
+    /**
+     * Administrator or Student Affairs role required.
+     */
+    403: Error;
+    /**
+     * A placement conflicts with existing placement or roll data; no rows were saved.
+     */
+    409: Error;
+    /**
+     * Workbook exceeds 5 MiB.
+     */
+    413: Error;
+    /**
+     * Only .xlsx and .xls workbooks are supported.
+     */
+    415: Error;
+    /**
+     * Request rate limit exceeded.
+     */
+    429: Error;
+    /**
+     * Service temporarily unavailable.
+     */
+    503: Error;
+};
+
+export type PostSemesterEnrollmentsImportError = PostSemesterEnrollmentsImportErrors[keyof PostSemesterEnrollmentsImportErrors];
+
+export type PostSemesterEnrollmentsImportResponses = {
+    /**
+     * All rows were placed successfully; no partial write occurred.
+     */
+    201: SemesterEnrollmentsRecordPage;
+};
+
+export type PostSemesterEnrollmentsImportResponse = PostSemesterEnrollmentsImportResponses[keyof PostSemesterEnrollmentsImportResponses];

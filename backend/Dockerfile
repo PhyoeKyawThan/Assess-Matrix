@@ -9,7 +9,7 @@ RUN uv sync --no-dev --locked --no-editable
 FROM python:3.14.11-slim-trixie
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PATH="/app/.venv/bin:$PATH"
-RUN apt-get update && apt-get install -y --no-install-recommends libmariadb3 \
+RUN apt-get update && apt-get install -y --no-install-recommends libmariadb3 libpango-1.0-0 libpangoft2-1.0-0 fonts-noto-core \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid 10001 assessmatrix \
     && useradd --uid 10001 --gid 10001 --no-create-home assessmatrix \
