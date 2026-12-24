@@ -4,6 +4,7 @@ import { useAppTheme } from "@/shared/theme/theme-provider";
 import { Pressable, View } from "react-native";
 
 import { listCatalog } from "@/features/academics/data/catalog-api";
+import { MetricCards, PageHeading, Panel, PercentageBar } from "@/shared/components/workspace";
 import { Icon } from "@/shared/components/icon";
 import { PageNavigation } from "@/shared/components/page-navigation";
 import type { ClassAnalytics, HistoryPage, Progress } from "@/shared/api/generated";
@@ -73,7 +74,7 @@ function OfferingProgress({ initial, palette }: { initial: Progress; palette: Pa
       value={target} onChangeText={setValue} editable={!busy}
       style={{ padding: spacing.sm, borderWidth: 1, borderColor: palette.border, color: palette.text, minHeight: 44 }} />
     <Button label="Save target" palette={palette} run={() => void save()} disabled={busy || !target.trim()} />
-    {status && <Text accessibilityLiveRegion="polite" style={{ color: palette.text }}>{status}</Text>}
+    {!!status && <Text accessibilityLiveRegion="polite" style={{ color: palette.text }}>{status}</Text>}
     <Text accessibilityRole="header" style={{ color: palette.text, fontWeight: "700" }}><LocaleText>Released contributions</LocaleText></Text>
     {!data.trend.length && <Text style={{ color: palette.muted }}><LocaleText>No graded marks have been released.</LocaleText></Text>}
     {data.trend.map((entry) => <View key={entry.item_id} style={{ gap: spacing.xs }}>
@@ -108,7 +109,7 @@ export function StudentProgress() {
       <Button label="Back to module history" palette={palette} run={() => { setSelected(undefined); reload(); }} />
       <OfferingProgress key={selected.module_offering_id} initial={selected} palette={palette} />
     </> : <>
-      {error && <><Text accessibilityRole="alert" style={{ color: palette.error }}>{error}</Text>
+      {!!error && <><Text accessibilityRole="alert" style={{ color: palette.error }}>{error}</Text>
         <Button label="Retry" palette={palette} run={() => reload()} /></>}
       {!data && !error && <Text style={{ color: palette.muted }}><LocaleText>Loading module history…</LocaleText></Text>}
       {data?.results.map((entry) => <Button key={entry.module_offering_id} palette={palette}
@@ -142,26 +143,31 @@ export function CohortAnalytics({ lecturer = false }: { lecturer?: boolean } = {
   }, [lecturer, page, revision, selected]);
   const clear = () => { setReports(undefined); setError(""); };
   return <View style={{ gap: spacing.md }}>
-    <Text accessibilityRole="header" style={{ fontSize: 26, fontWeight: "700", color: palette.text }}><LocaleText>Cohort analytics</LocaleText></Text>
-    {error && <><Text accessibilityRole="alert" style={{ color: palette.error }}>{error}</Text>
+    <PageHeading title="Class analytics" subtitle="Review released progress across your assigned classes." />
+    {!!error && <><Text accessibilityRole="alert" style={{ color: palette.error }}>{error}</Text>
       <Button label="Retry" palette={palette} run={() => { clear(); setRevision((before) => before + 1); }} /></>}
     {selected ? <>
       <Button label="Back to modules" palette={palette}
         run={() => { clear(); setSelected(undefined); }} />
       {!reports && !error && <Text style={{ color: palette.muted }}><LocaleText>Loading…</LocaleText></Text>}
       {reports?.length === 0 && <Text style={{ color: palette.muted }}><LocaleText>No module offerings are available.</LocaleText></Text>}
-      {reports?.map((entry) => <View key={entry.scope_id} style={{ gap: spacing.sm }}>
-        <Text accessibilityRole="header" style={{ color: palette.text, fontWeight: "700" }}>{entry.offering_label}</Text>
+      {reports?.map((entry) => <Panel key={entry.scope_id} title={entry.offering_label}>
         <Text style={{ color: palette.muted }}>{entry.graded_count} of {entry.student_count} students have comparable released marks across {entry.comparable_item_count} items.</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-          <Metric label="Mean" value={percent(entry.mean)} palette={palette} />
-          <Metric label="Median" value={percent(entry.median)} palette={palette} />
-        </View>
-      </View>)}
+        <MetricCards entries={[
+          { label: "Students", value: entry.student_count, icon: "students" },
+          { label: "Graded", value: entry.graded_count, icon: "check" },
+          { label: "Mean", value: percent(entry.mean), icon: "analytics" },
+          { label: "Median", value: percent(entry.median), icon: "progress" },
+        ]} />
+        {entry.mean !== null && <><Text>Mean</Text><PercentageBar label="Mean" value={entry.mean} /></>}
+        {entry.median !== null && <><Text>Median</Text><PercentageBar label="Median" value={entry.median} /></>}
+      </Panel>)}
     </> : <>
       {!data && !error && <Text style={{ color: palette.muted }}><LocaleText>Loading…</LocaleText></Text>}
+      <Panel title="Module offerings">
       {data?.results.map((row) => <Button key={row.id} palette={palette}
         label={String(row.label)} run={() => { clear(); setSelected(row.id); }} />)}
+      </Panel>
       {data?.results.length === 0 && <Text style={{ color: palette.muted }}><LocaleText>No records available.</LocaleText></Text>}
       {data && (data.previous || data.next) && <PageNavigation page={page} previous={!!data.previous} next={!!data.next}
         onChange={(value) => { setData(undefined); setPage(value); }} />}

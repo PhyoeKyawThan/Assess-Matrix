@@ -9,6 +9,7 @@ export function OfficialResults() {
   const { data, page, error, changePage, retry } = useOfficialResults();
   return <div className="am-flow"><header className="am-page-head"><div><h1><LocaleText>Official results</LocaleText></h1><p><LocaleText>View your published assessment results.</LocaleText></p></div></header>
     <section className="am-panel">
+      {data && <div className="am-page-head"><h2>{t("Published results")}</h2><span className="am-badge">{data.count}</span></div>}
       {error && <><p role="alert" className="am-message am-error">{error}</p><button className="am-button" onClick={retry}><LocaleText>Retry</LocaleText></button></>}
       {!data && !error && <p role="status"><LocaleText>Loading…</LocaleText></p>}
       {data?.results.length === 0 && <p><LocaleText>No official results have been published yet.</LocaleText></p>}

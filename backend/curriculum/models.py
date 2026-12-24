@@ -25,6 +25,8 @@ class Module(models.Model):
     code = models.CharField(max_length=32, unique=True)
     title = models.CharField(max_length=150)
     semester = models.PositiveSmallIntegerField()
+    # A module can be common to CS and CT. Semester 1–2 modules use CST.
+    program_codes = models.JSONField(default=list)
 
     class Meta:
         constraints = [

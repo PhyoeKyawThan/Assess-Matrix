@@ -11,7 +11,7 @@ from enrollments.models import SemesterEnrollment
 from teaching.cohorts import SectionField
 
 from .models import ModuleEnrollment, ModuleOffering, TeachingAssignment
-from .services import assert_assignable, check_mode, create_offering
+from .services import assert_assignable, check_mode
 
 
 class ModuleOfferingSerializer(StrictCatalogSerializer[ModuleOffering]):
@@ -39,15 +39,6 @@ class ModuleOfferingSerializer(StrictCatalogSerializer[ModuleOffering]):
 
     def get_label(self, instance: ModuleOffering) -> str:
         return str(instance)
-
-    def create(self, validated_data: dict[str, Any]) -> ModuleOffering:
-        return create_offering(
-            period=validated_data["academic_period"],
-            module=validated_data["module"],
-            program_code=validated_data.get("program_code"),
-            section=validated_data.get("section", ""),
-        )
-
 
 class TeachingAssignmentSerializer(StrictCatalogSerializer[TeachingAssignment]):
     immutable = ("module_offering_id",)

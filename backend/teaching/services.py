@@ -47,7 +47,6 @@ def check_mode(
         academic_period=period,
         module__semester=semester,
         program_code=program,
-        teaching_assignment__isnull=False,
     )
     require_same_mode(
         section,
@@ -88,7 +87,10 @@ def create_delivery_offering(
     rows = ModuleOffering.objects.select_for_update().filter(academic_period=period, module=module)
     if rows.filter(program_code=LEGACY).exists():
         raise StateConflict(RECONCILE)
+    if program_code not in module.program_codes:
+        raise StateConflict("This module is not mapped to the selected program.")
     offering, created = rows.get_or_create(
+        defaults={"enrollment_mode": "REQUIRED", "elective_group": ""},
         academic_period=period,
         module=module,
         program_code=program_code,
@@ -103,37 +105,72 @@ def create_delivery_offering(
 
 @transaction.atomic
 def sync_module_to_current_period(module: Module) -> None:
-    current = current_academic_period()
-    if current is None:
+    period = current_academic_period()
+    if period is None:
         return
-    period = AcademicPeriod.objects.select_for_update().get(pk=current.pk)
+    period = AcademicPeriod.objects.select_for_update().get(pk=period.pk)
     module = Module.objects.select_for_update().get(pk=module.pk)
-    cohorts = (
-        SemesterEnrollment.objects.filter(academic_period=period, semester=module.semester)
-        .values_list("program_code", "section")
-        .distinct()
+    existing = list(
+        ModuleOffering.objects.select_for_update()
+        .filter(academic_period=period, module=module)
+        .prefetch_related("roster", "teachers")
     )
-    for program, section in sorted(cohorts):
-        create_delivery_offering(period, module, program, section)
+    for offering in existing:
+        if offering.program_code == LEGACY:
+            raise StateConflict(RECONCILE)
+        if offering.program_code in module.program_codes:
+            continue
+        assert_assignable(offering)
+        offering.roster.all().delete()
+        offering.teachers.all().delete()
+        offering.delete()
+    placements = SemesterEnrollment.objects.filter(
+        academic_period=period,
+        semester=module.semester,
+        program_code__in=module.program_codes,
+    ).order_by("program_code", "section", "pk")
+    groups = set(placements.values_list("program_code", "section"))
+    for program_code, section in sorted(groups):
+        offering = create_delivery_offering(period, module, program_code, section)
+        populate_roster(offering)
 
 
 def placement_offerings(
-    period: AcademicPeriod, semester: int, program: str, section: str, moving: UUID | None = None
+    period: AcademicPeriod,
+    semester: int,
+    program: str,
+    section: str,
+    moving: UUID | None = None,
 ) -> list[ModuleOffering]:
     check_mode(period, semester, program, section, moving)
-    modules = list(Module.objects.select_for_update().filter(semester=semester).order_by("pk"))
+    modules = [
+        module
+        for module in Module.objects.select_for_update()
+        .filter(semester=semester)
+        .order_by("code", "pk")
+        if program in module.program_codes
+    ]
     if not modules:
-        raise StateConflict("Add at least one module for this semester before placement.")
-    return [create_delivery_offering(period, m, program, section) for m in modules]
+        raise StateConflict("No modules are mapped to this program and semester.")
+    return [create_delivery_offering(period, module, program, section) for module in modules]
 
 
 @transaction.atomic
 def create_offering(
-    period: AcademicPeriod, module: Module, program_code: str | None = None, section: str = ""
+    period: AcademicPeriod,
+    module: Module,
+    program_code: str | None = None,
+    section: str = "",
 ) -> ModuleOffering:
     period = AcademicPeriod.objects.select_for_update().get(pk=period.pk)
     module = Module.objects.select_for_update().get(pk=module.pk)
     program = offering_program(module.semester, program_code)
     section = normalize_section(section)
     check_mode(period, module.semester, program, section)
-    return create_delivery_offering(period, module, program, section, new_only=True)
+    return create_delivery_offering(
+        period,
+        module,
+        program,
+        section,
+        new_only=True,
+    )

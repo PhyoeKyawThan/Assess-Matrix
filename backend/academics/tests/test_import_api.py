@@ -111,6 +111,6 @@ def test_stale_database_or_late_integrity_error_rolls_back() -> None:
         upload(admin, content, token=token, status=409)
     assert not AcademicYear.objects.exists() and not Module.objects.exists()
     assert User.objects.count() == 1 and not SemesterEnrollment.objects.exists()
-    Module.objects.create(code="CS-1", title="First module", semester=1)
+    Module.objects.create(code="CS-1", title="First module", semester=1, program_codes=["CST"])
     upload(admin, content, token=token, status=409)
     assert not AcademicYear.objects.exists() and not AcademicImport.objects.exists()

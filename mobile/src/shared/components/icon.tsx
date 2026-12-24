@@ -1,7 +1,7 @@
 import { Platform, Text, View } from "react-native";
 
 export type IconName =
-  | "overview" | "users" | "students" | "academics" | "modules" | "teaching"
+  | "menu" | "overview" | "users" | "students" | "academics" | "modules" | "teaching"
   | "assessments" | "results" | "analytics" | "tasks" | "progress" | "inbox"
   | "reports" | "verification" | "enrollment" | "history" | "prepare" | "more"
   | "search" | "filter" | "add" | "edit" | "delete" | "save" | "close"
@@ -9,6 +9,7 @@ export type IconName =
   | "signOut" | "sun" | "moon" | "back" | "next" | "chevron";
 
 const paths: Record<IconName, string[]> = {
+  menu: ["M3 6h18M3 12h18M3 18h18"],
   overview: ["M3 3h8v8H3z", "M13 3h8v5h-8z", "M13 10h8v11h-8z", "M3 13h8v8H3z"],
   users: ["M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2", "M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8", "M20 21v-2a4 4 0 0 0-3-3.87", "M16 3.13a4 4 0 0 1 0 7.75"],
   students: ["M22 10 12 5 2 10l10 5 10-5Z", "M6 12v5c3.3 2.7 8.7 2.7 12 0v-5", "M22 10v6"],
@@ -50,7 +51,7 @@ const paths: Record<IconName, string[]> = {
 };
 
 const glyphs: Record<IconName, string> = {
-  overview: "▦", users: "♙", students: "♟", academics: "▤", modules: "▦", teaching: "▣",
+  menu: "☰", overview: "▦", users: "♙", students: "♟", academics: "▤", modules: "▦", teaching: "▣",
   assessments: "▤", results: "✓", analytics: "▥", tasks: "☷", progress: "◷", inbox: "▱",
   reports: "▧", verification: "✓", enrollment: "▦", history: "◴", prepare: "↗", more: "···",
   search: "⌕", filter: "☷", add: "+", edit: "✎", delete: "▤", save: "▣", close: "×",

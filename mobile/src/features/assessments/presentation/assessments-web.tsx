@@ -1,5 +1,5 @@
 import { LocaleText, LocalizedInput } from "@/shared/i18n/localized-text";
-import { Link } from "expo-router";
+import { Link, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { useAppTheme } from "@/shared/theme/theme-provider";
 
@@ -9,12 +9,14 @@ import { Pager } from "@/features/academics/presentation/web-placement";
 import { LecturerItemWorkspace } from "@/features/submissions/presentation/submission-workspace";
 import { CAMPUS_TIME_ZONE } from "@/shared/components/date-picker-value";
 
+import { useI18n } from "@/shared/i18n/i18n-provider";
+import { draftPlans } from "../data/plan-allocations";
+import { DraftPlanWeb } from "./draft-plan-web";
 import { offeringForItem, useLecturerCatalog, type LecturerCatalog } from "../data/lecturer-catalog";
 
 const tabs = [
   { id: "assessment-plans", label: "Plans", singular: "plan" },
-  { id: "assessment-categories", label: "Categories", singular: "category" },
-  { id: "assessment-items", label: "Items", singular: "assessment" },
+  { id: "assessment-items", label: "Assessments", singular: "assessment" },
   { id: "assessment-extensions", label: "Extensions", singular: "extension" },
 ] as const;
 
@@ -26,20 +28,12 @@ const campusDate = new Intl.DateTimeFormat("en-GB", {
 });
 const displayState = (state: string) => state.charAt(0) + state.slice(1).toLowerCase();
 const pageSize = 20;
-
 function directory(catalog: LecturerCatalog, resource: Resource): DirectoryRow[] {
   const label = (id?: string) => catalog.offerings.find((offering) => offering.id === id)?.label ?? "Module offering";
-  const planFor = (id: string) => catalog.plans.find((plan) => plan.id === id);
   if (resource === "assessment-plans") return catalog.plans.map((plan) => ({
     record: plan, title: label(plan.module_offering_id), detail: `Revision ${plan.revision} · ${plan.allocated_mark} allocated marks`,
     offering: plan.module_offering_id, state: plan.state,
   }));
-  if (resource === "assessment-categories") return catalog.categories.map((category) => {
-    const plan = planFor(category.assessment_plan_id);
-    return { record: category, title: category.title,
-      detail: `${label(plan?.module_offering_id)} · ${category.allocated_mark} allocated marks`,
-      offering: plan?.module_offering_id, state: plan?.state };
-  });
   if (resource === "assessment-items") return catalog.items.map((item) => {
     const offering = offeringForItem(catalog, item);
     return { record: item, title: item.title, detail: `${label(offering)} · Due ${campusDate.format(new Date(item.ends_at))} MMT`,
@@ -55,11 +49,16 @@ function directory(catalog: LecturerCatalog, resource: Resource): DirectoryRow[]
 
 export function AssessmentsWeb() {
   const palette = useAppTheme().palette;
+  const { t } = useI18n();
+  const [draftId, setDraftId] = useState("");
+  const [reservedId, setReservedId] = useState<string>();
+  const [fromPlan, setFromPlan] = useState(false);
   const { catalog, error, reload } = useLecturerCatalog(true);
   const [resource, setResource] = useState<Resource>("assessment-plans");
   const [active, setActive] = useState<DirectoryRow | null>();
   const [search, setSearch] = useState("");
-  const [offering, setOffering] = useState("");
+  const { offering: requested } = useLocalSearchParams<{ offering?: string }>();
+  const [offering, setOffering] = useState(requested ?? "");
   const [state, setState] = useState("");
   const [page, setPage] = useState(1);
   const [notice, setNotice] = useState("");
@@ -75,11 +74,33 @@ export function AssessmentsWeb() {
     const category = catalog?.categories.find((row) => row.id === id);
     return catalog?.plans.find((row) => row.id === category?.assessment_plan_id);
   };
+  const drafts = catalog ? draftPlans(catalog) : [];
+  const visibleDrafts = drafts.filter((plan) => !offering || plan.moduleId === offering);
+  const selected = visibleDrafts.find((plan) => plan.id === draftId) ?? visibleDrafts[0];
+  const reservation = selected?.groups.find((group) => group.id === reservedId && !group.items.length);
   const draftCategoryId = resource === "assessment-items" && active?.state === "DRAFT" &&
     typeof active.record.category_id === "string" && planForCategory(active.record.category_id)?.state === "DRAFT"
     ? active.record.category_id : undefined;
+  function openPlanItem(id?: string, groupId?: string) {
+    if (!catalog || !selected) return;
+    const row = id ? directory(catalog, "assessment-items").find((entry) => entry.record.id === id) : null;
+    if (row === undefined) return;
+    setDraftId(selected.id);
+    setReservedId(groupId);
+    setFromPlan(true);
+    setResource("assessment-items");
+    open(row);
+  }
+  function closeEditor() {
+    if (fromPlan) setResource("assessment-plans");
+    setActive(undefined);
+    setFromPlan(false);
+    setReservedId(undefined);
+  }
 
   function changeResource(next: Resource) {
+    setFromPlan(false);
+    setReservedId(undefined);
     setResource(next);
     setActive(undefined);
     setSearch("");
@@ -99,19 +120,26 @@ export function AssessmentsWeb() {
         <h1><LocaleText>Assessments</LocaleText></h1>
         <p><LocaleText>Build plans, schedule coursework, and review submissions.</LocaleText></p>
       </div><Link href="/lecturer/markbook" className="am-button"><LocaleText>Go to Markbook</LocaleText></Link></header>
-      <nav className="am-actions" aria-label="Assessment setup">
+      <nav className="am-segments" aria-label={t("Assessment setup")}>
         {tabs.map((entry) => <button key={entry.id} type="button" aria-pressed={entry.id === resource}
           className={entry.id === resource ? "am-button am-primary" : "am-button"}
-          onClick={() => changeResource(entry.id)}>{entry.label}</button>)}
+          onClick={() => changeResource(entry.id)}>{t(entry.label)}</button>)}
       </nav>
       {error && <section className="am-panel">
         <p role="alert" className="am-message am-error">{error}</p>
         <div><button type="button" className="am-button" onClick={reload}><LocaleText>Retry</LocaleText></button></div>
       </section>}
       {!catalog && !error && <p role="status"><LocaleText>Loading assessments…</LocaleText></p>}
+      {catalog && active === undefined && resource === "assessment-plans" && <DraftPlanWeb
+        plans={visibleDrafts} plan={selected} select={setDraftId} create={() => open(null)}
+        edit={() => open(rows.find((row) => row.record.id === selected?.id)!)}
+        add={(groupId) => openPlanItem(undefined, groupId)} open={(id) => openPlanItem(id)} />}
       {catalog && active === undefined && <section className="am-panel">
-        <div className="am-page-head"><h2>{tab.label}</h2>
-          <button className="am-button am-primary" type="button" onClick={() => open(null)}>New {tab.singular}</button>
+        <div className="am-page-head"><h2>{t(resource === "assessment-plans" ? "All plans" : tab.label)}</h2>
+          {resource === "assessment-items" && !visibleDrafts.length
+            ? <button className="am-button am-primary" type="button" onClick={() => { changeResource("assessment-plans"); open(null); }}>{t("Create plan")}</button>
+            : (resource !== "assessment-plans" || selected) && <button className="am-button am-primary" type="button"
+              onClick={() => open(null)}>{t(resource === "assessment-plans" ? "Create plan" : resource === "assessment-items" ? "Add item" : "New extension")}</button>}
         </div>
         {notice && <p className="am-message am-good" role="status">{notice}</p>}
         <div className="am-form-grid">
@@ -144,7 +172,7 @@ export function AssessmentsWeb() {
           <tbody role="rowgroup">{visible.map((row) => <tr role="row" key={row.record.id}>
             <th scope="row" role="rowheader">{row.title}<div className="am-meta">{row.detail}</div></th>
             {states.length > 0 && <td role="cell" data-label="Status">
-              {row.state && <span className="am-badge">{displayState(row.state)}</span>}
+              {row.state && <span className={row.state === "DRAFT" ? "am-badge am-warn" : "am-badge am-good"}>{t(displayState(row.state))}</span>}
             </td>}
             <td role="cell" data-label="Actions"><div className="am-actions">
               <button type="button" className="am-button" aria-label={`Open ${row.title}`}
@@ -167,10 +195,15 @@ export function AssessmentsWeb() {
                 className="am-button"><LocaleText>Open this markbook</LocaleText></Link>}
           </div>}
           <CatalogEditor key={active?.record.id ?? resource} resource={resource} item={active?.record ?? null}
-            palette={palette} close={() => setActive(undefined)} saved={() => {
+            palette={palette} close={closeEditor} plans={drafts} initialPlanId={fromPlan || visibleDrafts.length === 1 ? selected?.id : undefined}
+            initialOfferingId={offering} reservation={reservation} saved={(record) => {
+              if (resource === "assessment-plans" && record) {
+                setDraftId(record.id);
+                if (offering && record.module_offering_id !== offering) setOffering("");
+              }
               setNotice(active ? "Changes saved." : "Record created.");
               setState("");
-              setActive(undefined);
+              closeEditor();
               reload();
             }}
             web={{
@@ -180,13 +213,9 @@ export function AssessmentsWeb() {
                 (resource === "assessment-items" && !!active && !draftCategoryId),
               options: {
                 "module-offerings": catalog.offerings.map(({ id, label }) => ({ id, label })),
-                "assessment-plans": catalog.plans.filter((plan) => plan.state === "DRAFT").map((plan) => ({
-                  id: plan.id, label: `${catalog.offerings.find((row) => row.id === plan.module_offering_id)?.label ?? "Module offering"} · Revision ${plan.revision}`,
+                "assessment-plans": drafts.map(({ id, label, available }) => ({
+                  id, label: label + " · " + available + " " + t("marks available"),
                 })),
-                "assessment-categories": catalog.categories.filter((category) => planForCategory(category.id)?.state === "DRAFT")
-                  .map((category) => ({
-                    id: category.id, label: `${category.title} · ${catalog.offerings.find((row) => row.id === planForCategory(category.id)?.module_offering_id)?.label ?? "Module offering"}`,
-                  })),
                 "assessment-items": catalog.items.filter((item) => item.state === "OPEN" || item.state === "SCHEDULED")
                   .map(({ id, title }) => ({ id, label: title })),
               },

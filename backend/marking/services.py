@@ -12,7 +12,7 @@ from assessments.models import AssessmentChange, AssessmentItem, AssessmentPlan
 from assessments.services import lock_plan
 from common.api import StateConflict
 from notifications.inbox import notify
-from results.services import assert_roster_mutable
+from results.services import assert_roster_mutable, invalidate_ready
 from teaching.models import ModuleEnrollment
 
 from .models import Mark, MarkChange
@@ -40,6 +40,7 @@ def lock_item(item: AssessmentItem, actor: User, revision: int) -> AssessmentIte
 
 
 def bump(item: AssessmentItem, *fields: str) -> None:
+    invalidate_ready(item.category.assessment_plan.module_offering)
     item.mark_revision += 1
     item.save(update_fields=["mark_revision", *fields])
 

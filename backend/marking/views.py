@@ -78,7 +78,11 @@ class Markbook(ItemMarking):
                     "mark": MarkRecordSerializer(mark).data if mark is not None else None,
                 }
             )
-        return with_revision(self.get_paginated_response(rows), item)
+        response = self.get_paginated_response(rows)
+        response.data["graded_count"] = item.marks.filter(
+            module_enrollment__in=roster, status=Mark.Status.GRADED, raw_mark__isnull=False
+        ).count()
+        return with_revision(response, item)
 
 
 class BulkMarks(ItemMarking):

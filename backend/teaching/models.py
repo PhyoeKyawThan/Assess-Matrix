@@ -15,6 +15,13 @@ class ModuleOffering(models.Model):
     program_code = models.CharField(
         max_length=6, choices=[*ModuleProgram.choices, (LEGACY, "Legacy shared")]
     )
+    # Retained for historical results created before automatic module mapping.
+    enrollment_mode = models.CharField(
+        max_length=8,
+        choices=[("REQUIRED", "Required"), ("ELECTIVE", "Elective")],
+        default="REQUIRED",
+    )
+    elective_group = models.CharField(max_length=40, blank=True, default="")
     section = models.CharField(max_length=12, blank=True, default="")
 
     class Meta:
@@ -40,11 +47,22 @@ class ModuleOffering(models.Model):
 
 
 class TeachingAssignment(models.Model):
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    module_offering = models.OneToOneField(
-        ModuleOffering, on_delete=models.PROTECT, related_name="teaching_assignment"
-    )
     lecturer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    module_offering = models.ForeignKey(
+        ModuleOffering,
+        on_delete=models.PROTECT,
+        related_name="teachers",
+        related_query_name="teaching_assignment",
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["module_offering", "lecturer"], name="unique_offering_teacher"
+            )
+        ]
 
     def __str__(self) -> str:
         return f"{self.module_offering} · {self.lecturer_id}"

@@ -1,5 +1,5 @@
-import { RoleSection } from "@/features/shell/presentation/role-section";
+import { StudentHistoryScreen } from "@/features/student-history/presentation/student-history";
 
 export default function Route() {
-  return <RoleSection title="Student history" />;
+  return <StudentHistoryScreen />;
 }

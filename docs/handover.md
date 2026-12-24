@@ -41,7 +41,7 @@ all 18 tests. See [local setup](../backend/README.md#native-local-testing).
 
 ## Current academic setup
 
-Admin and Student Affairs add modules from **Modules** with code, name, and semester. Student placements retain the student's CS/CT/CST identity, but every student in a semester is enrolled in all modules for that semester. Academic periods are date-based. An optional section on each placement selects a separate roster within its program. Section decisions are independent for each term. See [API contracts](api.md) for request and role rules.
+Admin and Student Affairs add modules with code, name, semester and program mapping: CST for semesters 1–2; CS, CT or both for semesters 3–10. Each student placement automatically enrolls in all mapped modules for that semester and program. Backend offerings and section rosters are synchronized from placements and mappings; staff assign lecturers per term and section. See the [workbook guide](academic-workbook.md) and [API contract](api.md).
 
 The UCSH spreadsheet importer is `backend/curriculum/management/commands/import_ucsh_rosters.py`. It reads the first worksheet of the supplied timetable and `All*.xlsx` workbooks per cohort. Run it without `--commit` to review redacted counts. For 2CS and 3CS, use worksheets identifying A or B. An optional `All` sheet must agree with the combined membership. Supply `--lecturer-column N` with the one-based timetable column to flag multiple lecturer names. Verify each login against the official directory. To import accounts and modules use `uv run python manage.py import_ucsh_rosters --commit`; add `--academic-period-id <UUID>` to create semester placements and rosters. New students use username `<roll-prefix>-<three-digit-seat>`, have blank email for later UCSH addresses, and receive the default password `P@ssw0rd` (override with `ASSESS_MATRIX_SEED_PASSWORD`). Existing passwords are not changed. Keep the real roll-call spreadsheets out of Git.
 Run `uv run --python 3.12 --env-file .env python manage.py migrate` from
@@ -206,3 +206,21 @@ The [seven-phase record](agile/section-aware-teaching-plan.md#local-implementati
 - Preview each term separately. Resolve every row error before confirming. A changed assignment, roster or section can invalidate the preview. Preview again after a correction. An identical confirmation retry returns the original receipt within the token lifetime.
 - A protected plan, result sheet or related student target blocks an unsafe move. Changes to official evidence require an institutional decision. Matching categories, allocations and exactly one locked row per student and module are required for a combined report.
 - The private source workbooks were unavailable. The local web exercise used a filled copy of the shipped template and synthetic accounts. The Android JavaScript bundle exported successfully. Repeat the enrollment, lecturer, review and student workflows on a device before mobile release.
+
+## Term 1 acceptance on 2026-12-23
+
+Apply teaching 0007 and results 0003 together. Use the [V3 workbook instructions](academic-workbook.md). Private files stay outside source control. The isolated import matched 334 students, 42 modules, 87 offerings, 103 assignments and 2,111 roster links. The two web programming options split 20 and 47. Confirm provisional lecturer identities, calendar boundaries and the unsplit fifth-year CS assumption with UCSH before operational use. First-year placements and second-term placements remain blank. No official marks were imported.
+
+The calendar uses Myanmar local time. Term 1 includes December 1, 2026 through May 21, 2027. Term 2 includes June 7 through November 12, 2027. End timestamps are exclusive at midnight the next day.
+
+Local checks used a private MySQL 8.4 socket and separate databases for the import, synthetic regressions and browser smoke test. The 90 backend tests cover concurrent lecturer approval, stale markbook revisions, correction, role restrictions and elective publication. Ten frontend tests cover class filtering and existing workflows. Headless Chromium checked the Administrator verification filters and enrollment review at 1366 and 390 pixels, including saving a synthetic placement at 390 pixels. Native Android still needs a device check.
+
+Security follow-up remains open for [Pillow GHSA-rr9w-vmjp-9cg9](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9). OSV reported Pillow 13.0.0 via the PDF dependency tree. No patched version was listed on December 23. The backend has no direct ImageMath calls. Keep the audit enabled and retest the PDF export after a patched release.
+
+## Current semester mapping implementation
+
+The 0.42.0 contract and implementation use program mappings on each module. Enrollment, progression and workbook import attach all matching modules for the student's term, semester and program. Staff create term-scoped lecturer assignments; the service maintains offerings and section rosters. Elective selection and manual offering creation are removed from the user workflow.
+
+The plain eight-sheet workbook is `backend/academics/workbooks/academic-setup.xlsx`; the [guide](academic-workbook.md) documents its columns and lookup fields. Backend verification completed with 92 synthetic SQLite tests. Mobile typecheck, lint and 9 tests passed; Expo web export passed. Django checks and migration model consistency passed, but the MySQL migration-history check could not connect because the local MySQL socket was unavailable. The existing local database was not modified during these checks.
+
+The live Google Sheet was not edited: this workspace has no Google Sheets write connector. Import the updated local template into Google Sheets to apply the new eight-sheet layout.

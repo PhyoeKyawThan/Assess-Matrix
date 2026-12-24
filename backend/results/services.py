@@ -15,9 +15,21 @@ from marking.models import Mark
 from notifications.inbox import notify
 from teaching.models import ModuleOffering
 
-from .models import ResultSheet, ReviewEvent, ReviewSnapshot
+from .models import Readiness, ResultSheet, ReviewEvent, ReviewSnapshot
 
 FROZEN_STATES = (ResultSheet.State.SUBMITTED, ResultSheet.State.VERIFIED, ResultSheet.State.LOCKED)
+
+
+def invalidate_ready(offering: ModuleOffering) -> None:
+    sheet = (
+        ResultSheet.objects.select_for_update()
+        .filter(module_offering=offering, status__in=["DRAFT", "RETURNED"])
+        .first()
+    )
+    if sheet:
+        sheet.approvals.filter(cleared_at__isnull=True).update(cleared_at=timezone.now())
+        sheet.revision += 1
+        sheet.save(update_fields=["revision"])
 
 
 def assert_roster_mutable(offering: ModuleOffering) -> None:
@@ -73,6 +85,7 @@ def build_evidence(offering: ModuleOffering) -> tuple[AssessmentPlan, list[dict[
             evidence.append(
                 {
                     "assessment_item_id": str(item.pk),
+                    "title": item.title,
                     "mark_id": str(mark.pk),
                     "raw_mark": format(mark.raw_mark, "f"),
                     "raw_max_mark": format(item.raw_max_mark, "f"),
@@ -110,6 +123,7 @@ def transition(
     action: Action,
     revision: int,
     reason: str = "",
+    withdraw: bool = False,
 ) -> ResultSheet:
     candidate = sheet.module_offering
     if action == "submit":
@@ -131,11 +145,32 @@ def transition(
     }[action]
     if sheet.status not in allowed:
         raise StateConflict("The result sheet is not in the state required for this action.")
+    approvals = sheet.approvals.filter(cleared_at__isnull=True)
+    if action == "submit":
+        mine = approvals.filter(actor=actor)
+        if withdraw:
+            if not mine.update(cleared_at=timezone.now()):
+                raise StateConflict("No active approval to withdraw.")
+            return sheet
+        plan, evidence = build_evidence(offering)
+        if offering.teachers.filter(lecturer__is_active=False).exists():
+            raise StateConflict("An assigned lecturer is inactive. Reconcile the teaching team.")
+        if not mine.exists():
+            approval = Readiness.objects.create(sheet=sheet, actor=actor, revision=revision)
+            remaining = set(offering.teachers.values_list("lecturer_id", flat=True)) - set(
+                approvals.values_list("actor_id", flat=True)
+            )
+            if remaining:
+                notify(remaining, f"ready:{approval.pk}", "Result review requested", str(offering))
+                return sheet
+        else:
+            return sheet
+    elif action == "return":
+        approvals.update(cleared_at=timezone.now())
     sheet.status = next_status
     sheet.revision += 1
     sheet.return_reason = reason
     if action == "submit":
-        plan, evidence = build_evidence(offering)
         ReviewSnapshot.objects.create(
             sheet=sheet,
             plan=plan,
@@ -156,9 +191,9 @@ def transition(
         reason=reason,
     )
     if action == "submit":
-        recipients = User.objects.filter(role=User.Role.STUDENT_AFFAIRS).values_list(
-            "pk", flat=True
-        )
+        recipients = User.objects.filter(
+            role__in=[User.Role.STUDENT_AFFAIRS, User.Role.ADMIN]
+        ).values_list("pk", flat=True)
     else:
         recipients = User.objects.filter(teachingassignment__module_offering=offering).values_list(
             "pk", flat=True

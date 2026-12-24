@@ -32,10 +32,11 @@ function EnrollmentWizard({ periods, close, onSaved }: {
   const [roll, setRoll] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const programOptions = semester ? Number(semester) <= 2 ? ["CST"] : ["CS", "CT"]
-    : [...new Set(modules.flatMap((row) => row.semester !== null && row.semester <= 2 ? ["CST"] : ["CS", "CT"]))];
-  const semesterOptions = [...new Set(modules.map((row) => row.semester)
-    .filter((value): value is number => value !== null && (programCode === "CST" ? value <= 2 : value >= 3)))].sort((a, b) => a - b);
+  const programOptions = [...new Set(modules.flatMap((row) => row.program_codes ?? []))].sort();
+  const semesterOptions = [...new Set(modules
+    .filter((row) => row.program_codes?.includes(programCode as "CS" | "CT" | "CST"))
+    .map((row) => row.semester)
+    .filter((value): value is number => value !== null))].sort((a, b) => a - b);
 
   useEffect(() => {
     let active = true;
@@ -128,13 +129,14 @@ function EnrollmentWizard({ periods, close, onSaved }: {
             </select>
           </div>
           <div className="am-field"><label htmlFor="enroll-semester"><LocaleText>Available semester</LocaleText></label>
-            <select id="enroll-semester" disabled={!programCode} value={semester} required onChange={(event) => setSemester(event.target.value)}>
+            <select id="enroll-semester" disabled={!programCode} value={semester} required onChange={(event) => {setSemester(event.target.value); }}>
               <option value="">Choose a semester</option>
               {semesterOptions.map((value) => <option key={value} value={value}>Semester {value}</option>)}
             </select>
           </div>
+
           <label className="am-field"><LocaleText>Section (optional)</LocaleText>
-            <LocalizedInput value={section} maxLength={12} onChange={(e) => setSection(e.target.value)} placeholder="A, B, C…" />
+            <LocalizedInput value={section} maxLength={12} onChange={(e) => {setSection(e.target.value); }} placeholder="A, B, C…" />
           </label>
           <div className="am-field"><label htmlFor="enroll-roll"><LocaleText>Roll number</LocaleText></label>
             <LocalizedInput id="enroll-roll" value={roll} maxLength={32} required onChange={(event) => setRoll(event.target.value)} />
@@ -220,6 +222,11 @@ export function EnrollmentWorkspace() {
           setRevision((current) => current + 1); setNotice(`Imported ${count} placement${count === 1 ? "" : "s"}.`); close();
         }} />
       </section>}
+      {mode === "directory" && <dl className="am-student-metrics">
+        <div><dt><LocaleText>Matching enrollments</LocaleText></dt><dd>{data?.count ?? "—"}</dd></div>
+        <div><dt><LocaleText>Academic term</LocaleText></dt><dd>{periods?.find((period) => period.id === applied.academic_period_id)?.label ?? <LocaleText>All terms</LocaleText>}</dd></div>
+        <div><dt><LocaleText>Program</LocaleText></dt><dd>{applied.program_code || <LocaleText>All programs</LocaleText>}</dd></div>
+      </dl>}
       {mode === "directory" && <section className="am-panel">
         <form className="am-form-grid" onSubmit={(event) => { event.preventDefault(); setNotice(""); apply(filters); }}>
           <div className="am-field"><label htmlFor="enrolled-search"><LocaleText>Student or roll number</LocaleText></label>

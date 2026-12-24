@@ -28,6 +28,11 @@ def test_legacy_shared_publication_is_isolated_and_rejects_overlapping_drafts() 
     for program in ("CS", "CT"):
         student = User.objects.create_user(username=f"synthetic-{program}", role=User.Role.STUDENT)
         students[program] = student
+        ModuleOffering.objects.create(
+            module_id=module["id"],
+            academic_period_id=period["academic_period_id"],
+            program_code=program,
+        )
         submit(
             affairs,
             "semester-enrollments",

@@ -4,8 +4,8 @@ Each sprint is a proposed milestone, not a created GitHub milestone. Dates unass
 |---|---|---|
 | S01 | Requirements, ERD, contract, UX, policy register | Validated contract and reviewed design |
 | S02 | DRF scaffold, Expo scaffold, MySQL, CI, auth, role shells | Both platforms build; role denial tests |
-| S03 | Academic periods, curriculum versions, module mapping, sections | Historical curriculum preserved |
-| S04 | Enrollment/import, progression, offerings, roster generation | External eligibility and atomic enrollment tests |
+| S03 | Academic periods and direct modules mapped to compatible programs and semesters | CST semesters 1–2; CS/CT semesters 3–10 |
+| S04 | Enrollment/import, progression, automatic module rosters and term lecturer assignments | All matching modules attach atomically; section and staff scope tests |
 | S05 | Plan/category/item builder, scheduling | Allocation invariants and deadline tests |
 | S06 | Online/hybrid submission, versions, private media | Ownership, upload limits and retry tests |
 | S07 | Markbook, bulk marks, feedback, Decimal calculation | Independent fixtures and concurrency tests |

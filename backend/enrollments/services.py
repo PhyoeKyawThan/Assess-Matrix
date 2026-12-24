@@ -7,7 +7,7 @@ from accounts.models import User
 from analytics.models import PerformanceTarget
 from common.api import StateConflict
 from curriculum.models import Module, ModuleProgram, Program
-from results.services import assert_roster_mutable
+from results.services import assert_roster_mutable, invalidate_ready
 from teaching.cohorts import normalize_section
 from teaching.models import ModuleEnrollment
 from teaching.services import assert_assignable, placement_offerings
@@ -43,9 +43,22 @@ def place_student(
     validate_program_semester(program_code, semester)
 
     section = normalize_section(section)
+    existing = SemesterEnrollment.objects.filter(
+        student=student, academic_period=academic_period
+    ).first()
+    if existing:
+        if (
+            existing.program_code,
+            existing.semester,
+            existing.roll_number,
+            existing.section,
+        ) == (program_code, semester, roll_number, section):
+            return existing
+        raise StateConflict("This student already has a different placement in this term.")
     offerings = placement_offerings(academic_period, semester, program_code, section)
     for offering in offerings:
         assert_roster_mutable(offering)
+        invalidate_ready(offering)
     program, _ = Program.objects.get_or_create(code=program_code, defaults={"name": program_code})
     history, _ = ProgramEnrollment.objects.get_or_create(student=student, program=program)
     placement = SemesterEnrollment.objects.create(
@@ -113,9 +126,6 @@ def apply_progression(
             {"target_program_code": "This placement must continue in its program."}
         )
     validate_program_semester(selected_program, next_semester)
-    if not Module.objects.filter(semester=next_semester).exists():
-        raise StateConflict("Add modules for the next semester before applying progression.")
-
     placement = place_student(
         student=source.student,
         academic_period=target_period,
@@ -152,7 +162,11 @@ def correct_section(
     ).exists():
         raise StateConflict("Resolve the student's performance targets before moving sections.")
     destinations = placement_offerings(
-        period, placement.semester, placement.program_code, section, placement.pk
+        period,
+        placement.semester,
+        placement.program_code,
+        section,
+        placement.pk,
     )
     placement.section = section
     placement.save(update_fields=["section"])

@@ -16,6 +16,7 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { label: "Prepare Next Term", href: "/admin/prepare-next-term", icon: "calendar" },
     { label: "Modules", href: "/admin/modules", icon: "modules", mobileHeader: true },
     { label: "Teaching", href: "/admin/teaching", icon: "teaching" },
+    { label: "Verification", href: "/admin/verification", icon: "verification" },
   ],
   LECTURER: [
     { label: "My modules", href: "/lecturer", icon: "teaching" },
@@ -41,3 +42,12 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { label: "More", href: "/student/more", icon: "more" },
   ],
 };
+
+const compactLabels: Record<string, string> = {
+  "Academic setup": "Setup", "Academic calendar": "Calendar", "Student history": "History",
+  "Prepare Next Term": "Next term", "Official results": "Results", "Result sheets": "Markbook",
+};
+
+export function compactLabel(item: NavItem) {
+  return compactLabels[item.label] ?? item.label;
+}

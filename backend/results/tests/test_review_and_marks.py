@@ -98,7 +98,14 @@ def test_review_exact_evidence_and_released_values() -> None:
             "comment": ""
         }
         path = f"/api/v1/result-sheets/{draft.json()['id']}/"
-        submitted = lecturer.post(path + "submit/", {}, format="json", HTTP_IF_MATCH='"1"')
+        assert (
+            lecturer.post(path + "submit/", {}, format="json", HTTP_IF_MATCH='"1"').status_code
+            == 409
+        )
+        revision = ResultSheet.objects.get(pk=draft.json()["id"]).revision
+        submitted = lecturer.post(
+            path + "submit/", {}, format="json", HTTP_IF_MATCH=f'"{revision}"'
+        )
         assert submitted.status_code == 200, submitted.data
         assert submitted.json()["records"][0]["exact_total"] == "10/3"
         assert (
@@ -106,12 +113,16 @@ def test_review_exact_evidence_and_released_values() -> None:
             == 409
         )
         assert (
-            lecturer.post(path + "verify/", {}, format="json", HTTP_IF_MATCH='"2"').status_code
+            lecturer.post(
+                path + "verify/", {}, format="json", HTTP_IF_MATCH=f'"{revision + 1}"'
+            ).status_code
             == 403
         )
-        verified = affairs.post(path + "verify/", {}, format="json", HTTP_IF_MATCH='"2"')
+        verified = affairs.post(
+            path + "verify/", {}, format="json", HTTP_IF_MATCH=f'"{revision + 1}"'
+        )
         assert verified.status_code == 200
-        locked = affairs.post(path + "lock/", {}, format="json", HTTP_IF_MATCH='"3"')
+        locked = affairs.post(path + "lock/", {}, format="json", HTTP_IF_MATCH=f'"{revision + 2}"')
         assert locked.status_code == 200
         assert locked.json()["status"] == "LOCKED"
         assert ResultSheet.objects.get(pk=draft.json()["id"]).snapshots.count() == 1

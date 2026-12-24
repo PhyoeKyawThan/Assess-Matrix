@@ -8,11 +8,12 @@ export const problem = (error: unknown) => error instanceof Error ? error.messag
 export { useAcademicTerms } from "../application/use-academic-terms";
 
 export function Steps({ labels, current }: { labels: readonly string[]; current: number }) {
+  const { t } = useI18n();
   return (
-    <ol className="am-steps" aria-label="Workflow steps">
+    <ol className="am-steps" aria-label={t("Workflow steps")}>
       {labels.map((label, index) => (
-        <li key={label} aria-current={current === index + 1 ? "step" : undefined}>
-          <span className="am-step-number" aria-hidden="true">{index + 1}</span>{label}
+        <li key={label} data-done={index + 1 < current} aria-current={current === index + 1 ? "step" : undefined}>
+          <span className="am-step-number" aria-hidden="true">{index + 1 < current ? "✓" : index + 1}</span>{t(label)}
         </li>
       ))}
     </ol>

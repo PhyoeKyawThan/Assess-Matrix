@@ -48,9 +48,11 @@ class ModuleDetailView(mixins.DestroyModelMixin, generics.UpdateAPIView[Module])
 
     def perform_update(self, serializer: BaseSerializer[Module]) -> None:
         before = cast(Module, serializer.instance).semester
+        prior_programs = list(cast(Module, serializer.instance).program_codes)
         save_catalog(serializer)
-        if before != cast(Module, serializer.instance).semester:
-            sync_module_to_current_period(cast(Module, serializer.instance))
+        current = cast(Module, serializer.instance)
+        if before != current.semester or sorted(prior_programs) != sorted(current.program_codes):
+            sync_module_to_current_period(current)
 
     @transaction.atomic
     def patch(self, request: Request, *args: Any, **kwargs: Any) -> Response:

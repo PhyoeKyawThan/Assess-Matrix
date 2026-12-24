@@ -97,6 +97,7 @@ function ModuleProgress({ entry, back }: { entry: HistoryEntry; back: () => void
         <div><dt><LocaleText>Completed assessments</LocaleText></dt><dd>{data.completed_items} / {data.planned_items}</dd></div>
         <div><dt><LocaleText>Online submissions</LocaleText></dt><dd>{data.submitted_items} / {data.online_items}</dd></div>
       </dl>
+      {data.earned_progress !== null && <progress className="am-meter" aria-label="Earned progress" max={100} value={Number(data.earned_progress)} />}
     </section>
     <ReleasedResults trend={data.trend} />
     <section className="am-panel" aria-labelledby="student-target-heading">
@@ -174,7 +175,9 @@ export function StudentProgressWeb() {
             <tr key={entry.module_offering_id} role="row">
               <th scope="row" role="rowheader">{entry.offering_label}</th>
               <td role="cell" data-label="Term">{entry.period_label}</td>
-              <td role="cell" data-label="Current achievement">{percent(entry.progress.current_achievement)}</td>
+              <td role="cell" data-label="Current achievement">{percent(entry.progress.current_achievement)}
+                {entry.progress.current_achievement !== null && <progress className="am-meter" aria-label={entry.offering_label}
+                  value={Number(entry.progress.current_achievement)} max={100} />}</td>
               <td role="cell" data-label="Actions"><button className="am-button" type="button"
                 aria-label={`View progress for ${entry.offering_label}`} onClick={() => setSelected(entry)}><LocaleText>View progress</LocaleText></button></td>
             </tr>)}</tbody>

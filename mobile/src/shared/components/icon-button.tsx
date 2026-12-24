@@ -15,7 +15,7 @@ export function IconButton({ name, label, onPress, palette, disabled = false, da
     style={{ color: danger ? palette.error : palette.action }}><Icon name={name} color="currentColor" /></button>;
   return <Pressable accessibilityRole="button" accessibilityLabel={translatedLabel} accessibilityState={{ disabled }}
     disabled={disabled} onPress={onPress} style={{ width: 44, height: 44, justifyContent: "center", alignItems: "center",
-      borderWidth: 1, borderColor: danger ? palette.error : palette.border, borderRadius: 9, opacity: disabled ? 0.5 : 1 }}>
+      borderWidth: 1, borderColor: danger ? palette.error : palette.border, borderRadius: 11, opacity: disabled ? 0.5 : 1 }}>
     <Icon name={name} color={danger ? palette.error : palette.action} />
   </Pressable>;
 }

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Standalone responsive Assess-Matrix design prototype">
+  <title>Assess-Matrix · Prototype</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app" id="prototype">
+    <div class="scrim" id="scrim" hidden></div>
+    <aside class="sidebar" id="sidebar" aria-label="Workspace navigation">
+      <a class="brand" href="#/admin" aria-label="Assess-Matrix home"><span class="brand-mark">A</span><span><b>Assess-Matrix</b><small>Academic workspace</small></span></a>
+      <label class="role-select-label" for="role-select">Workspace role</label>
+      <select id="role-select" class="role-select">
+        <option value="ADMIN">Administrator</option>
+        <option value="LECTURER">Lecturer</option>
+        <option value="STUDENT_AFFAIRS">Student Affairs</option>
+        <option value="STUDENT">Student</option>
+      </select>
+      <nav class="primary-nav" id="primary-nav" aria-label="Main navigation"></nav>
+      <div class="side-foot"><span class="online-dot"></span><span>Prototype mode · sample data</span></div>
+    </aside>
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-left"><button type="button" class="icon-button menu-toggle" id="menu-toggle" aria-label="Open menu" aria-expanded="false">☰</button><div class="breadcrumbs"><span id="role-name">Administrator</span><span class="crumb-sep">/</span><b id="page-name">Overview</b></div></div>
+        <div class="top-actions"><span class="term-chip"><i></i> 2026–2027 · Term 1</span><button class="icon-button" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle light and dark theme">◐</button><button class="language-button" id="language-toggle" type="button" aria-label="Switch language">EN</button><button class="icon-button inbox-link" id="inbox-link" type="button" title="Inbox" aria-label="Open inbox">♧<span class="notification-dot"></span></button><button class="profile-button" id="profile-button" type="button" aria-label="Profile menu"><span class="avatar">ML</span><span class="profile-copy" id="profile-copy"><b>Maya Lin</b><small>Administrator</small></span><span>⌄</span></button></div>
+      </header>
+      <main class="content" id="page-content" tabindex="-1"></main>
+      <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile navigation"></nav>
+    </div>
+  </div>
+  <div class="dialog-layer" id="dialog-layer" hidden><div class="dialog-scrim" data-close-dialog></div><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title"><button type="button" class="icon-button dialog-x" aria-label="Close dialog" data-close-dialog>×</button><p class="eyebrow" id="dialog-kicker">SAMPLE WORKFLOW</p><h2 id="dialog-title">Action preview</h2><p class="dialog-copy" id="dialog-copy"></p><div id="dialog-body"></div><footer class="dialog-actions"><button class="button secondary" type="button" data-close-dialog>Cancel</button><button class="button primary" type="button" id="dialog-confirm">Continue</button></footer></section></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="prototype.js"></script>
+</body>
+</html>

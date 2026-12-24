@@ -4,8 +4,10 @@ import type { ResultSheet, ResultSheetPage } from "@/shared/api/generated";
 
 export type ReviewAction = "submit" | "return" | "verify" | "lock";
 
-export async function reviewQueue(page: number, pageSize = 20): Promise<ResultSheetPage> {
-  return readJson(await authenticatedFetch(`/result-sheets/?page=${page}&page_size=${pageSize}`));
+export async function reviewQueue(page: number, pageSize = 20, filters: Record<string,string> = {}): Promise<ResultSheetPage> {
+  const query = Object.entries(filters).filter(([, value]) => value.trim())
+    .map(([key, value]) => `&${key}=${encodeURIComponent(value.trim())}`).join("");
+  return readJson(await authenticatedFetch(`/result-sheets/?page=${page}&page_size=${pageSize}${query}`));
 }
 
 export async function offeringSheet(offeringId: string, ensureDraft: boolean): Promise<ResultSheet> {
@@ -16,6 +18,6 @@ export async function offeringSheet(offeringId: string, ensureDraft: boolean): P
 export async function changeSheet(sheet: ResultSheet, action: ReviewAction, reason?: string): Promise<ResultSheet> {
   return readJson(await authenticatedFetch(`/result-sheets/${sheet.id}/${action}/`, {
     method: "POST", headers: { "If-Match": `"${sheet.revision}"` },
-    body: JSON.stringify(reason === undefined ? {} : { reason }),
+    body: JSON.stringify(action==="submit"?{withdraw:!!sheet.my_ready}:reason === undefined ? {} : { reason }),
   }));
 }

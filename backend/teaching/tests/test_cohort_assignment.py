@@ -26,7 +26,7 @@ def test_selection_filters_pagination_and_assignment_guards(protection: str) -> 
     assert admin.get(url, {"program_code": "CS"}).json()["count"] == 4
     assert admin.get(url, {"section": "C", "program_code": "CS"}).json()["count"] == 2
     offering = ModuleOffering.objects.get(module__code="M1", section="A")
-    first = offering.teaching_assignment
+    first = offering.teachers.get()
     other = User.objects.get(username="L2")
     new = {"lecturer_id": str(other.pk)}
     data = {**new, "module_id": str(offering.module_id)}
@@ -52,26 +52,49 @@ def test_selection_filters_pagination_and_assignment_guards(protection: str) -> 
     assert TeachingAssignment.objects.filter(lecturer=first.lecturer).count() == 3
 
 
-def test_offering_without_students_or_lecturer_is_visible_for_assignment() -> None:
+def test_staff_assignment_creates_offering_for_empty_section() -> None:
     client = client_for(User.Role.ADMIN)
     apply(client, fixture_file(groups()), 1)
     period = AcademicPeriod.objects.get()
     module = ModuleOffering.objects.filter(module__code="M1").first().module
+    lecturer = User.objects.get(username="L1")
     created = client.post(
-        "/api/v1/module-offerings/",
+        f"/api/v1/academic-periods/{period.pk}/module-assignments/",
         {
-            "academic_period_id": str(period.pk),
             "module_id": str(module.pk),
             "program_code": "CS",
             "section": "C",
+            "lecturer_ids": [str(lecturer.pk)],
         },
         format="json",
     )
-    assert created.status_code == 201, created.json()
+    assert created.status_code == 200, created.json()
     rows = client.get(
         f"/api/v1/academic-periods/{period.pk}/module-assignments/", {"program_code": "CS"}
     ).json()["results"]
-    pending = [r for r in rows if r["module_offering_id"] == created.json()["id"]]
+    pending = [r for r in rows if r["module_offering_id"] == created.json()["module_offering_id"]]
     assert len(pending) == 1
     assert pending[0]["section"] == "C"
-    assert pending[0]["lecturer_id"] is None
+    assert pending[0]["lecturer_id"] == str(lecturer.pk)
+
+
+def test_replace_team_and_reject_implicit_removal() -> None:
+    admin = client_for(User.Role.ADMIN)
+    apply(admin, fixture_file(groups()), 1)
+    offering = ModuleOffering.objects.get(module__code="M1", section="A")
+    url = f"/api/v1/academic-periods/{offering.academic_period_id}/module-assignments/"
+    ids = [str(u.pk) for u in User.objects.filter(role="LECTURER")]
+    scope = {"module_id": str(offering.module_id), "program_code": "CS", "section": "A"}
+
+    def team(values: list[str]):
+        return admin.post(url, {**scope, "lecturer_ids": values}, format="json")
+
+    assert team(ids + ids).status_code == 400
+    response = team(ids)
+    validate_response("/academic-periods/{id}/module-assignments/", response.json(), "post")
+    assert set(response.json()["lecturer_ids"]) == set(ids)
+    assert team(ids[::-1]).status_code == 200
+    assert admin.post(url, {**scope, "lecturer_id": ids[0]}, format="json").status_code == 400
+    assert offering.teachers.count() == 2
+    assert team(ids[:1]).status_code == 200
+    assert str(offering.teachers.get().lecturer_id) == ids[0]

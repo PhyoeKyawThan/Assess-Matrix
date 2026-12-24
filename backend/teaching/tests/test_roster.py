@@ -29,7 +29,8 @@ def test_placement_adds_one_roster_per_matching_module_and_rejects_duplicate() -
     assert row["module_offering_id"] == offering["id"]
     assert row["semester_enrollment_id"] == enrolled["id"]
     duplicate = affairs.post("/api/v1/semester-enrollments/", placement, format="json")
-    assert duplicate.status_code == 409
+    assert duplicate.status_code == 201
+    assert duplicate.json()["id"] == enrolled["id"]
     assert lecturer.get("/api/v1/semester-enrollments/").status_code == 403
     assert (
         affairs.post(

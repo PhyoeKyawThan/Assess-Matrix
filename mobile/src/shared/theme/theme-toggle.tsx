@@ -15,11 +15,11 @@ export function ThemeToggle() {
     return <button type="button" className="am-theme-toggle" aria-label={label} title={label} onClick={activate}
       style={{ width: 44, height: 44, display: "inline-flex", alignItems: "center", justifyContent: "center",
         font: "inherit", fontSize: 23, color: palette.text, border: `1px solid ${palette.border}`,
-        borderRadius: 8, background: palette.surface, cursor: "pointer" }}><Icon name={icon} size={20} color={palette.text} /></button>;
+        borderRadius: 11, background: palette.surface, cursor: "pointer" }}><Icon name={icon} size={20} color={palette.text} /></button>;
   }
   return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={activate}
     style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", borderWidth: 1,
-      borderColor: palette.border, borderRadius: 8 }}>
+      borderColor: palette.border, borderRadius: 11 }}>
     <Icon name={icon} size={20} color={palette.text} />
   </Pressable>;
 }

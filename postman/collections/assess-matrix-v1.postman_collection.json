@@ -1136,7 +1136,7 @@
             "description": "Assign exactly one cohort. A blank section never matches a named class. No lecturer change after a plan or result sheet exists. Roles ADMIN",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"module_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"lecturer_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"program_code\": \"CS\",\n  \"section\": \"A\"\n}"
+              "raw": "{\n  \"module_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"lecturer_ids\": [\n    \"01234567-89ab-4cde-8fab-0123456789ab\"\n  ],\n  \"program_code\": \"CS\",\n  \"section\": \"A\"\n}"
             }
           },
           "event": [
@@ -1478,7 +1478,7 @@
               }
             ],
             "url": "{{base_url}}/teaching-assignments/",
-            "description": "Administrators assign one active lecturer per offering. Student Affairs reads the institution catalog. Lecturers read only their own assignments.",
+            "description": "Administrators assign distinct active lecturers per offering. Student Affairs reads the institution catalog. Lecturers read only their own assignments.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"module_offering_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"lecturer_id\": \"01234567-89ab-4cde-8fab-0123456789ab\"\n}",
@@ -1545,7 +1545,7 @@
               }
             ],
             "url": "{{base_url}}/teaching-assignments/{{resource_id}}/",
-            "description": "Administrators assign one active lecturer per offering. Student Affairs reads the institution catalog. Lecturers read only their own assignments.",
+            "description": "Administrators assign distinct active lecturers per offering. Student Affairs reads the institution catalog. Lecturers read only their own assignments.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"lecturer_id\": \"01234567-89ab-4cde-8fab-0123456789ab\"\n}",
@@ -1603,46 +1603,6 @@
           ]
         },
         {
-          "name": "postModuleOfferings",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/module-offerings/",
-            "description": "Create one offering for a module in an academic period. Student placements and module catalog changes maintain matching rosters automatically.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"academic_period_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"module_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"program_code\": \"CS\",\n  \"section\": \"A\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Documented response status\", () => pm.expect([201,400,401,403,404,409,429,503]).to.include(pm.response.code));",
-                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"201\")));",
-                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
-                ]
-              }
-            }
-          ]
-        },
-        {
           "name": "getModuleOfferingsById",
           "request": {
             "method": "GET",
@@ -1680,7 +1640,7 @@
               }
             ],
             "url": "{{base_url}}/module-offerings/{{resource_id}}/result-sheet/",
-            "description": "An assigned lecturer can read or open a draft. Student Affairs reads submitted and later sheets. The sheet includes immutable review evidence from the current submission."
+            "description": "An assigned lecturer can read or open a draft. Administrators and Student Affairs read non-draft sheets. The sheet includes immutable review evidence from the current submission."
           },
           "event": [
             {
@@ -1707,34 +1667,7 @@
               }
             ],
             "url": "{{base_url}}/result-sheets/",
-            "description": "Student Affairs reviews submitted, returned, verified, and locked evidence sheets. Optional academic period, semester and status filters apply before pagination."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Documented response status\", () => pm.expect([200,400,401,403,404,409,429,503]).to.include(pm.response.code));",
-                  "pm.test(\"Expected scenario status\", () => pm.expect(pm.response.code).to.eql(Number(pm.variables.get(\"expected_status\") || \"200\")));",
-                  "if (pm.response.code >= 400 && pm.response.headers.get(\"Content-Type\")?.includes(\"json\")) { pm.test(\"Error envelope\", () => { const b=pm.response.json(); [\"code\",\"detail\",\"fields\",\"request_id\"].forEach(k=>pm.expect(b).to.have.property(k)); }); }"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "postModuleOfferingsByIdResultSheet",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/module-offerings/{{resource_id}}/result-sheet/",
-            "description": "An assigned lecturer can read or open a draft. Student Affairs reads submitted and later sheets. The sheet includes immutable review evidence from the current submission."
+            "description": "Administrators and Student Affairs review non-draft sheets. Year, term, period, semester, program, section, module and status filters apply before pagination."
           },
           "event": [
             {
@@ -3306,7 +3239,7 @@
               }
             ],
             "url": "{{base_url}}/announcements/",
-            "description": "Student Affairs selects locked sheets covering each placement once per module. A missing, duplicate, incompatible or already published group returns 409. Each module lists all contributing sheet IDs. Roles STUDENT_AFFAIRS",
+            "description": "Student Affairs selects locked sheets covering each applicable enrollment once. A missing, duplicate, incompatible or already published group returns 409. Each module lists all contributing sheet IDs. Roles STUDENT_AFFAIRS",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"academic_period_id\": \"01234567-89ab-4cde-8fab-0123456789ab\",\n  \"semester\": 4,\n  \"program_code\": \"CS\",\n  \"result_sheet_ids\": [\n    \"11234567-89ab-4cde-8fab-0123456789ab\"\n  ]\n}"
@@ -3435,7 +3368,16 @@
               }
             ],
             "url": "{{base_url}}/result-sheets/{{resource_id}}/submit/",
-            "description": "Submit completed items with a raw mark present for every roster entry. Store exact weighted evidence and its current display value. Pending non-graded statuses block submission."
+            "description": "Submit completed items with a raw mark present for every roster entry. Store exact weighted evidence and its current display value. Pending non-graded statuses block submission.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"withdraw\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           },
           "event": [
             {
@@ -3510,7 +3452,7 @@
               }
             ],
             "url": "{{base_url}}/result-sheets/{{resource_id}}/verify/",
-            "description": "Verify the submitted evidence as Student Affairs."
+            "description": "Verify submitted evidence as Administrator or Student Affairs."
           },
           "event": [
             {
@@ -3541,7 +3483,7 @@
               }
             ],
             "url": "{{base_url}}/result-sheets/{{resource_id}}/lock/",
-            "description": "Lock verified evidence atomically. Official rounding and publication require university approval. Locked evidence is immutable."
+            "description": "Administrators and Student Affairs lock verified evidence atomically. Locked evidence is immutable."
           },
           "event": [
             {
@@ -4074,7 +4016,7 @@
               }
             ],
             "url": "{{base_url}}/academic-imports/template/",
-            "description": "Download the local academic year workbook."
+            "description": "Eight-sheet academic workbook. Module mappings determine automatic enrollments by term, semester and program. Name/title lookup columns are for display only."
           }
         },
         {
@@ -4088,7 +4030,7 @@
               }
             ],
             "url": "{{base_url}}/academic-imports/preview/",
-            "description": "Admin only. Eight tabs, selected term. Enrollment adds section. Assignment adds program_code and section after lecturer_id. Ambiguous v1 assignments produce row issues at preview. Confirmation requires the same signed plan. Roles ADMIN",
+            "description": "Admin only. The eight-sheet workbook contains the module catalog and term placement/assignment rows. Module rosters are generated from semester and program mappings. Confirmation requires the same signed plan. Roles ADMIN",
             "body": {
               "mode": "formdata",
               "formdata": [
@@ -4129,7 +4071,7 @@
               }
             ],
             "url": "{{base_url}}/academic-imports/commit/",
-            "description": "Admin only. Eight tabs, selected term. Enrollment adds section. Assignment adds program_code and section after lecturer_id. Ambiguous v1 assignments produce row issues at preview. Confirmation requires the same signed plan. Roles ADMIN",
+            "description": "Admin only. The eight-sheet workbook contains the module catalog and term placement/assignment rows. Module rosters are generated from semester and program mappings. Confirmation requires the same signed plan. Roles ADMIN",
             "body": {
               "mode": "formdata",
               "formdata": [
