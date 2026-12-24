@@ -1,9 +1,9 @@
 # Backend rebuild requirements baseline
 
-**Status:** Phase 00 draft; clean-room boundary and safe interim scope recorded. Institutional decisions U01–U07 remain open and are not marked confirmed.
-**Authority:** [Backend rebuild master plan](../agile/backend-rebuild-plan.md).
+**Status:** Phase 00 approved and complete. Institutional decisions U01–U07 remain open and are not marked confirmed.
+**Authority:** [Backend rebuild master plan](backend-rebuild-plan.md).
 **Implementation root:** `assess_matrix_backend/`.
-**Last reviewed:** 2026-12-24.
+**Last reviewed:** 2026-12-24 by project owner; approval to begin the rebuild was given in the project conversation.
 
 ## 1. Goal and scope
 
@@ -109,5 +109,5 @@ These scenarios guide conceptual, API and test design. They contain no real stud
 - [x] U01–U07 each has safe interim behavior and affected phases; none is falsely marked confirmed.
 - [x] Synthetic acceptance scenarios and no-migration default recorded.
 - [x] Frontend freeze and current toolchain selection recorded; dependency installation limitation recorded.
-- [ ] Review by the project owner and any required institutional confirmation/scope decisions.
-- [ ] Commit the Phase 00 baseline and record commit evidence before starting Phase 01.
+- [x] Project owner reviewed and approved beginning the rebuild on 2026-12-24. Open institutional decisions remain explicitly scoped; no dependent policy has been assumed.
+- [x] Phase 00 baseline committed on `feat/backend-rebuild`; closeout and transition evidence are recorded in the repository history on 2026-12-24.

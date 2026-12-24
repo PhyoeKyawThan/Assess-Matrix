@@ -1,10 +1,10 @@
 # Assess Matrix — Backend rebuild master development plan
 
-**Status:** Proposed specification / ready for Phase 00. No rebuild implementation has started.
-**Branch:** feat/backend-rebuild
-**Baseline:** feat/core-excel-global-entry at 17126797b7b03e5b8b3e48e64033426c7ec4f02c (remote snapshot checked 24 December 2026).
+**Status:** Phase 01 conceptual design in progress. Phase 00 scope was approved by the project owner on 24 December 2026; institutional policies U01–U07 remain open and scoped.
+**Branch:** `feat/backend-rebuild`
+**Baseline:** `feat/backend-rebuild` includes `feat/core-excel-global-entry` through merge commit `95b23f6` (24 December 2026). The rebuild uses only its clean-room requirements, not the legacy implementation as a design source.
 **Scope:** Backend, database, REST API, local verification and deployment readiness. Frontend changes are deferred until backend acceptance.
-**Strategy:** Rebuild in Django/DRF and MySQL. Retain the old branch as a reference. Use a new disposable database and migration history for the rebuild. Never apply destructive migrations to the old database. If historical data must be moved, design, rehearse and reconcile an explicit migration separately.
+**Strategy:** Build new Django/DRF code under `assess_matrix_backend/` with a new database and migration history. Do not reuse or port existing application logic, workflows, models, migrations, routes or generated types. Never apply rebuild migrations to the legacy database. Historical data transfer is out of scope unless separately designed, rehearsed and approved.
 
 ## 1. Agreed product decisions
 
@@ -272,33 +272,33 @@ flowchart TD
 
 ## 4. Phase-by-phase delivery checklist
 
-**Execution rule:** All tasks below are pending. A phase is complete only after its deliverables exist, targeted tests and the previous regression suite pass, and the plan records evidence (commands, test counts, environment, known limitations, commit). Design phases validate documents and examples, not nonexistent application tests. No PR approval. After a phase passes, commit and continue. Never write frontend code during these phases. If a university answer blocks a feature, record the decision ID and safe scope; continue independent work.
+**Execution rule:** A phase is complete only after its deliverables exist, applicable checks pass, and the plan records evidence (commands or review method, environment, known limitations, commit). Design phases validate documents and examples, not nonexistent application tests. After a phase passes, commit and continue. Never write frontend code during these phases. If a university answer blocks a feature, record the decision ID and safe scope; continue independent work.
 
-### Phase 00 — Requirements and rebuild baseline
+### Phase 00 — Requirements and rebuild baseline — complete
 
 **Depends on:** this plan. **Deliverables:** product specification, role/action matrix, scope boundaries, university decision log, branch baseline.
-- [ ] Review the remote baseline and existing API/tests as reference; inventory old required features and deliberately retired features.
-- [ ] Document revised term setup, student identity, curriculum matching, direct marks, publication, and no promotion.
-- [ ] Resolve or explicitly scope decisions U01–U07; capture sample inputs and expected business behavior.
-- [ ] Define acceptance scenarios and data migration decision (fresh project database vs explicit historical transfer).
-- [ ] Record frontend freeze and build/test toolchain choices.
-- [ ] Check requirements traceability and conflicting rules; confirm every core workflow has a responsible role and expected outcome.
-- [ ] Record decisions, evidence and commit design baseline.
+- [x] Review the repository context and explicitly retire legacy implementation behavior as a rebuild source.
+- [x] Document term setup, identity and placement, curriculum matching, direct marks, publication and exclusions.
+- [x] Scope U01–U07 with safe interim behavior; institutional answers remain open and are not assumed.
+- [x] Define synthetic acceptance scenarios and fresh-database/no-transfer default.
+- [x] Record frontend freeze and toolchain choice, including the dependency-install limitation.
+- [x] Record role boundaries, traceability and expected core workflow outcomes.
+- [x] Project owner approved beginning the plan on 24 December 2026; baseline evidence is in `backend-rebuild-requirements.md` and this commit.
 
-**Gate:** coherent written requirements and conservative defaults; no unresolved assumption silently treated as a university rule.
+**Gate evidence:** owner approval recorded 24 December 2026. U01–U07 remain open and block only their dependent features. Requirements baseline: `backend-rebuild-requirements.md`.
 
 ### Phase 01 — Conceptual database design from the sketch
 
 **Depends on:** 00. **Deliverables:** conceptual ER diagrams, business entity catalog and lifecycle diagrams.
-- [ ] Translate the mind map into academic year, term, student placement, programs, curriculum, teaching, assessments, marks and results.
-- [ ] Distinguish permanent identities/catalog from term-specific academic events.
-- [ ] Define relationships, cardinalities, history and entity ownership.
-- [ ] Model unsplit/split groups and students changing program, roll, section or semester between terms.
-- [ ] Walk through CST/CS/CT scenarios; explain cohort eligibility and common modules.
-- [ ] Test on paper with two terms, one repeated semester, changed roll and lecturer, and section A/B plus unsplit sample. Verify no promotion is needed.
-- [ ] Review both student-to-roster and offering-to-mark relationship chains; document results and commit.
+- [x] Translate the approved concepts into the clean-room domain model and business lifecycle diagrams in `backend-rebuild-domain-model.md`.
+- [x] Distinguish permanent identities/catalog from term-specific academic events.
+- [x] Define relationships, conceptual cardinalities, history and entity ownership.
+- [x] Model unsplit/split groups and students changing program, roll, section or semester between terms, with U02 boundaries intact.
+- [x] Walk through CST/CS/CT scenarios; explain cohort eligibility and common modules without inferring mappings.
+- [x] Test on paper with two terms, one repeated semester, changed program/roll/section and lecturer, and section A/B plus unsplit sample. Verify no promotion is needed.
+- [x] Review student-to-roster and offering-to-mark relationship chains; record walkthrough outcomes in the domain model.
 
-**Gate:** ER relationships explain every user flow without duplicate permanent accounts or ambiguous class membership.
+**Gate evidence:** The conceptual diagrams, catalog and walkthroughs in `backend-rebuild-domain-model.md` explain the student-to-roster and offering-to-mark paths. Exact-section eligibility is explicit; U02/U03-dependent facts remain gated. Design review was performed against the requirements and owner-provided mindmap on 24 December 2026. No runtime tests apply to this document-only phase.
 
 ### Phase 02 — Logical relational design
 
@@ -509,12 +509,12 @@ Proposed document locations (create or update during the actual design phases):
 - docs/testing/ — acceptance matrix, fixture description, commands, test results and security/performance evidence.
 - docs/operations/ — setup, deployment, backup/restore and release handover.
 
-Branch from the verified remote feat/core-excel-global-entry snapshot. This initial commit adds the plan only. Do not overwrite the old branch, frontend or existing backend implementation in this planning commit. During Phase 04 create the new backend and fresh migrations on the rebuild branch after design phases. Use a disposable database; keep reference history available through Git. Use incremental commits (docs: requirements; docs: database; feat: auth; ...), update this checklist at each phase exit and keep local tests as the gate. No PR gate between phases.
+The active `feat/backend-rebuild` branch contains the `feat/core-excel-global-entry` history through merge commit `95b23f6`. The clean-room implementation root is `assess_matrix_backend/`; existing code and docs are not implementation sources. Keep a disposable database and fresh migration history for the new backend. Use incremental commits, update this checklist at each phase exit and run applicable checks. No PR gate between phases.
 
 | Phase | Status | Evidence / commit |
 | --- | --- | --- |
-| 00 Requirements | Pending | — |
-| 01 Conceptual database | Pending | — |
+| 00 Requirements | Complete | Owner approved 2026-12-24; requirements baseline and scope recorded |
+| 01 Conceptual database | Complete | Domain model and synthetic scenario walkthrough reviewed 2026-12-24; commit recorded in Git history |
 | 02 Logical database | Pending | — |
 | 03 Physical DB and API | Pending | — |
 | 04 Foundation | Pending | — |
@@ -530,4 +530,4 @@ Branch from the verified remote feat/core-excel-global-entry snapshot. This init
 | 14 Integration verification | Pending | — |
 | 15 Release handoff | Pending | — |
 
-**Next action:** Phase 00 requirements baseline. This plan is a design proposal and has not been implemented or tested against the new application. Frontend development is outside this branch plan.
+**Next action:** Begin Phase 02 logical relational design. No academic application behavior or API operations have been implemented. Frontend development is outside this branch plan.

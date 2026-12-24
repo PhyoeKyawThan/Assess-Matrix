@@ -4,6 +4,19 @@ Clean-room Django REST Framework project. New backend code, migrations, API
 contracts, generated types and tests for the rebuild belong here. The legacy
 `backend/` directory is not an implementation source.
 
+## Backend rebuild plans
+
+Use the project-local documents in [`docs/`](docs/) as the planning workspace:
+
+- [Master plan](docs/backend-rebuild-plan.md)
+- [Execution backlog](docs/backend-api-rebuild-backlog.md)
+- [Requirements and decisions](docs/backend-rebuild-requirements.md)
+- [Phase 01 conceptual domain model](docs/backend-rebuild-domain-model.md)
+
+The copies under `assess_matrix_backend/docs/` are the working set for this
+backend project. Repository-level copies under `docs/agile/` are retained for
+repository navigation.
+
 ## Stack
 
 - Python 3.12 or newer, below 3.15 (`.python-version` selects 3.12 locally)

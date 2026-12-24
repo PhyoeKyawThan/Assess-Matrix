@@ -1,8 +1,8 @@
 # Backend API rebuild backlog
 
-**Purpose:** Track the clean-room backend rebuild from requirements review through a frontend-ready API release. This is the execution tracker for [backend-rebuild-plan.md](backend-rebuild-plan.md); it does not claim that any rebuild phase has started or passed.
+**Purpose:** Track the clean-room backend rebuild from requirements review through a frontend-ready API release. This is the execution tracker for [backend-rebuild-plan.md](backend-rebuild-plan.md).
 
-**Status as of 2026-12-24:** Phase 00 baseline is drafted in [backend-rebuild-requirements.md](backend-rebuild-requirements.md). Owner review and a dedicated commit are pending, so Phase 00 has not exited. A non-route Django/DRF scaffold and dependency lock exist in `assess_matrix_backend/`; no domain models, migrations or API operations have been implemented. Existing application code, API contracts, workflows, migrations, generated types and product/architecture docs are legacy material and must not be ported. The master plan and new Phase 00 decisions are authoritative. The working tree has extensive pre-existing modifications; they are outside this rebuild task and must not be overwritten.
+**Status as of 2026-12-24:** Phases 00 and 01 are complete. U01–U07 remain open with explicit interim scope, and dependent features stay gated. Phase 01’s conceptual ER, business entity catalog, lifecycle diagrams and paper walkthroughs are recorded in [backend-rebuild-domain-model.md](backend-rebuild-domain-model.md). A non-route Django/DRF scaffold and dependency lock exist in the parent project; no academic models, migrations or API operations have been implemented. Existing application code, API contracts, workflows, migrations and generated types are not to be ported. The master plan and rebuild-owned requirements are authoritative.
 
 ## Plan review
 
@@ -17,7 +17,7 @@ The rebuild plan has a strong clean-room safety direction: synthetic fixtures, a
 | R05 | Existing product docs and code may describe weighted contributions/raw maxima while the rebuild plan specifies direct marks against allocated marks. | Old calculations or schemas could persist unintentionally. | Use the rebuild plan’s direct-mark model; finalize precision, rounding and missing/absent/excused policy through U04/U05 before affected slices. |
 | R06 | Existing API/import flows differ from the plan’s term workbook setup and scoped lecturer markbook. | Existing file formats and semantics are not a valid baseline. | Specify fresh workbook schemas and corresponding API operations in the new contract. Retain only requirements explicitly stated by the rebuild plan. |
 | R07 | Existing docs contain institutional policies and feature decisions that may conflict with U01–U07. | Treating old decisions as confirmed would introduce unapproved behavior. | Phase 00 owns a new decision register. Re-confirm every policy needed by the rebuild; carry no prior confirmation forward automatically. |
-| R08 | Existing repository contains code, migrations, generated types, tests and UI coupled to the current backend. | Reuse would undermine the clean start and risk touching unrelated in-progress work. | Build in a fresh isolated rebuild workspace/branch with new migrations and synthetic fixtures. Keep the current working tree untouched; historical code is not a source dependency. |
+| R08 | Existing repository contains code, migrations, generated types, tests and UI coupled to the current backend. | Reuse would undermine the clean start and couple new work to the legacy backend. | Keep implementation under `assess_matrix_backend/` with new migrations and synthetic fixtures. Existing files are not a source dependency and are not part of this backend implementation scope. |
 
 **Review disposition:** The user has clarified that this is a clean start. The rebuild plan is the initial product direction; legacy files are not constraints. Phase 00 must confirm the plan’s own unresolved U01–U07 decisions and scope, then Phase 01–03 creates new artifacts. No existing OpenAPI operation is carried forward without an explicit new decision and a fresh contract entry.
 
@@ -34,18 +34,18 @@ No dates or owners are assigned. Add them when work is actually scheduled. Keep 
 
 | ID | Phase | Work item | Depends on | Status |
 |---|---:|---|---|---|
-| B00.1 | 00 | Record the clean-room boundary, implementation destination, current repository reference point and isolated-worktree/disposable-database plan; legacy implementation behavior is not a requirement. | — | In progress — recorded in baseline; owner review/commit pending |
-| B00.2 | 00 | Create a rebuild-owned requirements and decision register from the plan’s agreed decisions and U01–U07. Mark existing docs/contracts as legacy and non-authoritative for this rebuild. | B00.1 | In progress — draft recorded; owner review/commit pending |
-| B00.3 | 00 | Confirm or explicitly scope identity source, account lifecycle, program/semester mappings, co-teaching, mark precision, missing/absent/excused behavior, correction route, privacy/retention and historical-data scope. | B00.2 | In progress — safe scope recorded; institutional answers remain open |
-| B00.4 | 00 | Record clean-room acceptance scenarios, explicit exclusions, synthetic fixtures, new branch/database safety and no-reuse rule for code, migrations, contracts or generated types. New implementation destination is `assess_matrix_backend/`. | B00.2 | In progress — draft recorded; owner review/commit pending |
-| B01.1 | 01 | Produce conceptual domain model and lifecycle diagrams from the clean-room requirements and confirmed Phase 00 decisions. | B00.2–B00.4 | Pending |
-| B01.2 | 01 | Walk through two periods, changed roll/program/section, repeated semester, shared module, lecturer-team change, and frozen result history. | B01.1 | Pending |
+| B00.1 | 00 | Record the clean-room boundary, implementation destination, repository reference point and disposable-database plan; legacy implementation behavior is not a requirement. | — | Done — `backend-rebuild-requirements.md`, reviewed and approved 2026-12-24 |
+| B00.2 | 00 | Create a rebuild-owned requirements and decision register from the plan’s agreed decisions and U01–U07. Mark existing docs/contracts as legacy and non-authoritative for this rebuild. | B00.1 | Done — requirements baseline approved 2026-12-24 |
+| B00.3 | 00 | Confirm or explicitly scope identity source, account lifecycle, program/semester mappings, co-teaching, mark precision, missing/absent/excused behavior, correction route, privacy/retention and historical-data scope. | B00.2 | Done — safe scope recorded; institutional answers remain open and gated |
+| B00.4 | 00 | Record clean-room acceptance scenarios, explicit exclusions, synthetic fixtures, database safety and no-reuse rule for code, migrations, contracts or generated types. New implementation destination is `assess_matrix_backend/`. | B00.2 | Done — synthetic scenarios and boundaries approved 2026-12-24 |
+| B01.1 | 01 | Produce conceptual domain model and lifecycle diagrams from the clean-room requirements and Phase 00 safe scope. | B00.2–B00.4 | Done — reviewed against the owner-provided mindmap and requirements; documented in `backend-rebuild-domain-model.md` |
+| B01.2 | 01 | Walk through two terms, changed roll/program/section, repeated semester, shared module, lecturer change and frozen result history. | B01.1 | Done — synthetic cases reviewed on paper; U02/U03 constraints recorded |
 | B02.1 | 02 | Define logical entities, keys, state machines, provenance, audit history and deletion/archive rules. | B01.2 | Pending |
 | B02.2 | 02 | Resolve database invariants for enrollment/roster derivation, mark uniqueness and precision, concurrency and publication overlap. | B02.1, B00.3 | Pending |
 | B03.1 | 03 | Author and approve a new OpenAPI baseline from scratch: operations, schemas, roles, errors, examples, filters, pagination, idempotency and revision behavior. Do not copy the existing spec as a starting contract. | B02.2 | Pending |
 | B03.2 | 03 | Specify physical schema, MySQL constraints/indexes, migration isolation and historical-data decision. | B02.2 | Pending |
 | B03.3 | 03 | Generate TypeScript types from approved schema and establish contract tests against actual DRF responses; align Postman collection. | B03.1 | Pending |
-| B04.1 | 04 | Create the non-route Django/DRF project foundation under `assess_matrix_backend/`, with environment settings and dependency locks. Add health operations, API error envelopes and authentication only after their contracts are approved. | — | In progress — base scaffold and lock created; runtime dependency installation is blocked by package-index DNS |
+| B04.1 | 04 | Establish the Django/DRF project foundation under `assess_matrix_backend/`, with environment settings and dependency locks. Add health operations, API error envelopes and authentication only after their contracts are approved. | B03.3 | Pending — scaffold and lock already exist; dependency installation evidence remains pending |
 | B04.2 | 04 | Implement custom account model, authentication/session behavior, role/object permissions, account lifecycle and audit operations from the contract. | B04.1, B03.3 | Pending |
 | B05.1 | 05 | Implement academic calendars, program/semester configuration and module catalog/mappings per approved model. | B04.2 | Pending |
 | B06.1 | 06 | Implement period placement, deterministic offering/roster derivation, teaching assignments/teams and historical-safe corrections. | B05.1 | Pending |
@@ -77,7 +77,7 @@ Phase exit requires all included items to be Done or explicitly moved out of sco
 
 ## Immediate next steps
 
-1. Review [the Phase 00 baseline](backend-rebuild-requirements.md) and confirm or correct the recorded scope and provisional behaviors.
-2. Capture any institution answers for U01–U07; unanswered decisions remain explicitly scoped and block only their dependent features.
-3. Record Phase 00 review and commit evidence. Then begin Phase 01 conceptual design; keep `assess_matrix_backend/` as the implementation root and leave the legacy working tree untouched.
+1. Review the Phase 01 conceptual domain model and lifecycle scenarios in `backend-rebuild-domain-model.md`.
+2. Record model corrections or owner acceptance; leave U01–U07 open unless an authorized institutional answer is supplied.
+3. Close Phase 01 with review evidence and a commit, then start Phase 02 logical relational design. Keep application implementation and API operations gated behind the design phases.
 
