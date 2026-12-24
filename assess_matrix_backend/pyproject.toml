@@ -1,0 +1,15 @@
+[project]
+name = "assess-matrix-backend"
+version = "0.1.0"
+description = "Clean-room backend API for Assess Matrix"
+requires-python = ">=3.12,<3.15"
+dependencies = [
+    "Django==5.2.20",
+    "djangorestframework==3.18.3",
+    "gunicorn==27.0.1",
+    "mysqlclient==2.3.2",
+]
+
+[tool.uv]
+package = false
+
