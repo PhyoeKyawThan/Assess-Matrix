@@ -31,7 +31,8 @@ flowchart LR
 
 ## 1.1 Source mindmap alignment
 
-The owner-provided mindmap is the Phase 01 starting sketch. Its academic year
+The owner-provided mindmap is retained as [the Phase 01 source sketch](mind-map.png).
+Its academic year
 contains Term 1 and Term 2, each with its own dates. Its student roll/name/email,
 program, semester and optional section are represented as stable student identity
 plus a term placement. Lecturer identity stays stable, while responsibility for
