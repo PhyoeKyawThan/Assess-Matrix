@@ -2,7 +2,7 @@
 
 **Purpose:** Track the clean-room backend rebuild from requirements review through a frontend-ready API release. This is the execution tracker for [backend-rebuild-plan.md](backend-rebuild-plan.md).
 
-**Status as of 2026-12-24:** Phases 00 and 01 are complete. U01–U07 remain open with explicit interim scope, and dependent features stay gated. Phase 01’s conceptual ER, business entity catalog, lifecycle diagrams and paper walkthroughs are recorded in [backend-rebuild-domain-model.md](backend-rebuild-domain-model.md). A non-route Django/DRF scaffold and dependency lock exist in the parent project; no academic models, migrations or API operations have been implemented. Existing application code, API contracts, workflows, migrations and generated types are not to be ported. The master plan and rebuild-owned requirements are authoritative.
+**Status as of 2026-12-24:** Phases 00, 01 and 02 are complete. U01–U07 remain open with explicit interim scope, and dependent features stay gated. Phase 02’s logical entities, keys, constraints and state machines are recorded in [backend-logical-data-model.md](backend-logical-data-model.md). Phase 01’s conceptual ER, business entity catalog, lifecycle diagrams and paper walkthroughs are recorded in [backend-rebuild-domain-model.md](backend-rebuild-domain-model.md). A non-route Django/DRF scaffold and dependency lock exist in the parent project; no academic models, migrations or API operations have been implemented. Existing application code, API contracts, workflows, migrations and generated types are not to be ported. The master plan and rebuild-owned requirements are authoritative.
 
 ## Plan review
 
@@ -40,8 +40,8 @@ No dates or owners are assigned. Add them when work is actually scheduled. Keep 
 | B00.4 | 00 | Record clean-room acceptance scenarios, explicit exclusions, synthetic fixtures, database safety and no-reuse rule for code, migrations, contracts or generated types. New implementation destination is `assess_matrix_backend/`. | B00.2 | Done — synthetic scenarios and boundaries approved 2026-12-24 |
 | B01.1 | 01 | Produce conceptual domain model and lifecycle diagrams from the clean-room requirements and Phase 00 safe scope. | B00.2–B00.4 | Done — reviewed against the owner-provided mindmap and requirements; `c6e6279` |
 | B01.2 | 01 | Walk through two terms, changed roll/program/section, repeated semester, shared module, lecturer change and frozen result history. | B01.1 | Done — synthetic cases reviewed on paper; U02/U03 constraints recorded; `c6e6279` |
-| B02.1 | 02 | Define logical entities, keys, state machines, provenance, audit history and deletion/archive rules. | B01.2 | Pending |
-| B02.2 | 02 | Resolve database invariants for enrollment/roster derivation, mark uniqueness and precision, concurrency and publication overlap. | B02.1, B00.3 | Pending |
+| B02.1 | 02 | Define logical entities, keys, state machines, provenance, audit history and deletion/archive rules. | B01.2 | Done — model reviewed against Phase 00/01 and synthetic examples in `backend-logical-data-model.md` |
+| B02.2 | 02 | Resolve safe logical invariants for enrollment/roster derivation, mark uniqueness and precision, concurrency and publication overlap; record gates where institutional policy is required. | B02.1, B00.3 | Done — U02/U04/U05/U06 gates and safe interim invariants are explicit in the model |
 | B03.1 | 03 | Author and approve a new OpenAPI baseline from scratch: operations, schemas, roles, errors, examples, filters, pagination, idempotency and revision behavior. Do not copy the existing spec as a starting contract. | B02.2 | Pending |
 | B03.2 | 03 | Specify physical schema, MySQL constraints/indexes, migration isolation and historical-data decision. | B02.2 | Pending |
 | B03.3 | 03 | Generate TypeScript types from approved schema and establish contract tests against actual DRF responses; align Postman collection. | B03.1 | Pending |
@@ -77,7 +77,7 @@ Phase exit requires all included items to be Done or explicitly moved out of sco
 
 ## Immediate next steps
 
-1. Review the Phase 01 conceptual domain model and lifecycle scenarios in `backend-rebuild-domain-model.md`.
-2. Record model corrections or owner acceptance; leave U01–U07 open unless an authorized institutional answer is supplied.
-3. Close Phase 01 with review evidence and a commit, then start Phase 02 logical relational design. Keep application implementation and API operations gated behind the design phases.
+1. Begin Phase 03 with a physical MySQL schema specification and fresh-migration boundary.
+2. Draft a new OpenAPI document from the clean-room requirements, defining operations, roles, permissions, errors and examples before any API implementation.
+3. Keep unresolved U04/U05/U06 policy-dependent operations explicitly gated; generate TypeScript types only from the approved contract.
 

@@ -12,10 +12,11 @@ Use the project-local documents in [`docs/`](docs/) as the planning workspace:
 - [Execution backlog](docs/backend-api-rebuild-backlog.md)
 - [Requirements and decisions](docs/backend-rebuild-requirements.md)
 - [Phase 01 conceptual domain model](docs/backend-rebuild-domain-model.md)
+- [Phase 02 logical data model](docs/backend-logical-data-model.md)
 
 The copies under `assess_matrix_backend/docs/` are the working set for this
 backend project. Repository-level copies under `docs/agile/` are retained for
-repository navigation.
+repository navigation and are synchronized when a phase closes.
 
 ## Stack
 

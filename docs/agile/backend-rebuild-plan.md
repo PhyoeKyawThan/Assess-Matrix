@@ -1,6 +1,6 @@
 # Assess Matrix — Backend rebuild master development plan
 
-**Status:** Phase 01 conceptual design in progress. Phase 00 scope was approved by the project owner on 24 December 2026; institutional policies U01–U07 remain open and scoped.
+**Status:** Phase 02 logical relational design in progress. Phases 00 and 01 are complete; institutional policies U01–U07 remain open and scoped.
 **Branch:** `feat/backend-rebuild`
 **Baseline:** `feat/backend-rebuild` includes `feat/core-excel-global-entry` through merge commit `95b23f6` (24 December 2026). The rebuild uses only its clean-room requirements, not the legacy implementation as a design source.
 **Scope:** Backend, database, REST API, local verification and deployment readiness. Frontend changes are deferred until backend acceptance.
@@ -25,7 +25,7 @@
 
 | ID | Decision still to confirm | Interim behavior / phase dependency |
 | --- | --- | --- |
-| U01 | Permanent student and lecturer identifiers supplied by the university | Require a stable external code; do not infer identity from roll number, email or name. Clarify creation/activation in Phase 00/04. |
+| U01 | Permanent student and lecturer identifiers, account lifecycle and whether an account may hold multiple active roles | Require stable external codes; do not infer identity from roll number, email or name. Do not assume permission union across multiple roles. |
 | U02 | Actual program/semester mappings, common modules, split groups and elective exceptions | Configure explicit curriculum mapping for each program/semester; no inferred progression or cross-program roster. Require an explicit rule for electives before supporting them (05–07). |
 | U03 | Co-teaching same classroom and who can edit/submit | Model assignments separately; provisionally allow one active responsible lecturer per offering. Reject ambiguous multi-lecturer imports; do not silently choose one. Revisit before enabling co-teaching (06/10/11). |
 | U04 | Required assessment categories, total allocations, item consistency and marks precision | Use explicit authorized shared plan, configurable categories, direct decimal marks. Items may have section-specific dates; confirm whether names/structure must be identical too. Choose precision and rounding in 02–03; never silently round. |
@@ -303,15 +303,15 @@ flowchart TD
 ### Phase 02 — Logical relational design
 
 **Depends on:** 01. **Deliverables:** logical ER diagrams, data dictionary, keys/constraints matrix, state machines.
-- [ ] Finalize all tables above, field semantics, optionality, candidate keys, PK/FK and cardinalities. Add PersonalTarget(user/student, offering or explicitly defined target scope, target_percent, revision) and DeviceRegistration(user, provider token, platform, state) as applicable.
-- [ ] Normalize module curriculum, placements, offerings and lecturer assignments. Use stable class IDs independently of assignment changes.
-- [ ] Define shared assessment plans, category and item allocations; remove raw maximum and weighted contribution fields. Define direct decimal marks, absent/excused/missing states, returned/locked result handling.
-- [ ] Define submissions, versions, revision audit, attachments, import batches/receipts and notification events.
-- [ ] Define immutable result evidence, publication manifest, overlap prevention and historical corrections.
-- [ ] Validate representative data rows and relationship constraints; check duplicate, cross-section and cross-term cases and all business state transitions.
-- [ ] Reconcile conceptual and logical diagrams; record unresolved rule-dependent choices and commit.
+- [x] Finalize logical entities, field semantics, candidate keys, relationships and cardinalities in `backend-logical-data-model.md`; include targets/devices only as explicitly optional concepts.
+- [x] Normalize curriculum eligibility, placements, offerings, rosters and lecturer assignments; keep active class identity independent from assignment changes.
+- [x] Define shared plan/category/item budgets and direct marks; record safe behavior where precision, item consistency or grading statuses remain policy-gated.
+- [x] Define submissions/versions, revisions, attachments, import batches/receipts, notification events and audit provenance.
+- [x] Define frozen result evidence and publication overlap rules with U06-safe interim behavior.
+- [x] Walk representative rows and constraints across terms, programs, sections, shared module mappings, marks and state transitions.
+- [x] Reconcile conceptual and logical diagrams; record open policy gates and review evidence in `backend-logical-data-model.md`.
 
-**Gate:** normalized model reviewed against all use cases, no conflicting source of truth for marks or enrollment.
+**Gate evidence:** the logical model has one source of truth for placement, offering eligibility, assessment allocation and direct marks. U02 cross-program cohort behavior defaults to separate mappings; U04/U05 mark precision/statuses and U06 publication/correction scope remain explicitly gated. Reviewed against synthetic cases on 24 December 2026. No runtime tests apply to this design-only phase.
 
 ### Phase 03 — Physical database and API contract design
 
@@ -515,7 +515,7 @@ The active `feat/backend-rebuild` branch contains the `feat/core-excel-global-en
 | --- | --- | --- |
 | 00 Requirements | Complete | Owner approved 2026-12-24; requirements baseline and scope recorded |
 | 01 Conceptual database | Complete | Domain model and synthetic scenario walkthrough reviewed 2026-12-24; commit recorded in Git history |
-| 02 Logical database | Pending | — |
+| 02 Logical database | Complete | Logical ER, dictionary, invariants and state machines reviewed 2026-12-24; commit recorded in Git history |
 | 03 Physical DB and API | Pending | — |
 | 04 Foundation | Pending | — |
 | 05 Academic catalogs | Pending | — |
@@ -530,4 +530,4 @@ The active `feat/backend-rebuild` branch contains the `feat/core-excel-global-en
 | 14 Integration verification | Pending | — |
 | 15 Release handoff | Pending | — |
 
-**Next action:** Begin Phase 02 logical relational design. No academic application behavior or API operations have been implemented. Frontend development is outside this branch plan.
+**Next action:** Begin Phase 03 physical database and new OpenAPI contract design. No academic application behavior or API operations have been implemented. Frontend development is outside this branch plan.
