@@ -1,4 +1,6 @@
 import { LocaleText, Text, TextInput } from "@/shared/i18n/localized-text";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { PageHeading, Panel } from "@/shared/components/workspace";
 import { getDocumentAsync } from "expo-document-picker";
 import { useEffect, useState } from "react";
 import { useAppTheme } from "@/shared/theme/theme-provider";
@@ -10,7 +12,7 @@ import { usePage } from "@/shared/api/use-page";
 import { spacing, type Palette } from "@/shared/theme/tokens";
 
 import { download } from "../data/download";
-import { attachments, isDraftAssessmentPlan, studentItems, submissions, uploadAttachment, versions } from "../data/submission-api";
+import { allStudentItems, attachments, isDraftAssessmentPlan, submissions, uploadAttachment, versions } from "../data/submission-api";
 
 import { useWorkDraft } from "./use-work-draft";
 
@@ -45,7 +47,7 @@ function FileList({ files, palette }: { files: FileRecord[]; palette: Palette })
   return <View style={{ gap: spacing.xs }}>
     {files.map((file) => <Action key={file.id} label={`Download ${file.name}`} palette={palette}
       run={() => { setError(""); void download(file).catch((caught: unknown) => setError(showError(caught))); }} />)}
-    {error && <Text accessibilityRole="alert" style={{ color: palette.error }}>{error}</Text>}
+    {!!error && <Text accessibilityRole="alert" style={{ color: palette.error }}>{error}</Text>}
   </View>;
 }
 
@@ -76,7 +78,7 @@ function Materials({ itemId, palette, editable }: { itemId: string; palette: Pal
     <FileList files={listing.data?.results ?? []} palette={palette} />
     <PageControls state={listing} palette={palette} />
     {editable && <Action label="Attach PDF, JPEG or PNG (up to 10 MiB)" palette={palette} run={() => void addFile()} disabled={busy} />}
-    {status && <Text accessibilityLiveRegion="polite" style={{ color: palette.text }}>{status}</Text>}
+    {!!status && <Text accessibilityLiveRegion="polite" style={{ color: palette.text }}>{status}</Text>}
   </View>;
 }
 
@@ -115,7 +117,7 @@ function WorkEditor({ item, current, palette, saved }: {
     </>}
     <Action label={current ? "Submit new version" : "Submit work"} palette={palette} run={() => void send()}
       disabled={busy || !(text.trim() || link.trim() || files.length)} />
-    {status && <Text accessibilityLiveRegion="polite" style={{ color: palette.text }}>{status}</Text>}
+    {!!status && <Text accessibilityLiveRegion="polite" style={{ color: palette.text }}>{status}</Text>}
   </View>;
 }
 
@@ -144,16 +146,29 @@ function StudentItemDetails({ item, palette }: { item: StudentItem; palette: Pal
 
 export function StudentTasks() {
   const palette = useAppTheme().palette;
-  const list = usePage(studentItems);
-  const [item, setItem] = useState<StudentItem>();
+  const router = useRouter();
+  const { item: requested } = useLocalSearchParams<{ item?: string }>();
+  const [load] = useState(() => async () => ({ results: await allStudentItems(), next: null, previous: null }));
+  const list = usePage(load);
+  const item = list.data?.results.find((row) => row.id === requested);
+  const [search, setSearch] = useState("");
+  const matches = list.data?.results.filter((row) => row.title.toLowerCase().includes(search.trim().toLowerCase()));
   return <View style={{ gap: spacing.lg }}>
-    <Text accessibilityRole="header" style={{ color: palette.text, fontSize: 26, fontWeight: "700" }}><LocaleText>Assessments</LocaleText></Text>
+    <PageHeading title="Tasks" subtitle="Check deadlines, submit coursework, and read released feedback." />
     {item ? <>
-      <Action label="Back to assessments" palette={palette} run={() => { setItem(undefined); list.reload(); }} />
+      <Action label="Back to assessments" palette={palette} run={() => { router.setParams({ item: "" }); list.reload(); }} />
       <StudentItemDetails key={item.id} item={item} palette={palette} />
     </> : <>
-      {list.data?.results.map((row) => <Action key={row.id} label={`${row.title} · ${row.state} · ${formatDate(row.effective_ends_at)}`}
-        palette={palette} run={() => setItem(row)} />)}
+      <Panel title="Assigned assessments">
+        <TextInput accessibilityLabel="Assessment title" placeholder="Assessment title" value={search} onChangeText={setSearch} />
+        {!!requested && !!list.data && <Text accessibilityRole="alert">This task is unavailable.</Text>}
+        {matches?.map((row) => <Pressable key={row.id} accessibilityRole="button" onPress={() => router.setParams({ item: row.id })}
+          style={{ paddingVertical: 14, gap: 6, borderTopWidth: 1, borderColor: palette.border }}>
+          <Text style={{ fontWeight: "700" }}>{row.title}</Text>
+          <Text style={{ color: palette.muted }}>{formatDate(row.effective_ends_at)} · {row.state}</Text>
+        </Pressable>)}
+        {search.length > 0 && matches?.length === 0 && <Text>No records match these filters.</Text>}
+      </Panel>
       {list.data?.results.length === 0 && <Text style={{ color: palette.muted }}><LocaleText>No assessments have been published for your modules.</LocaleText></Text>}
       <PageControls state={list} palette={palette} />
     </>}

@@ -118,7 +118,16 @@ def target_program_options(row: SemesterEnrollment) -> list[str]:
         candidates = [ModuleProgram.CST]
     else:
         candidates = [current_program]
-    return [code for code in candidates if Module.objects.filter(semester=target_semester).exists()]
+    mapped = [
+        module
+        for module in Module.objects.filter(semester=target_semester)
+        if any(code in module.program_codes for code in candidates)
+    ]
+    return [
+        code
+        for code in candidates
+        if any(code in module.program_codes for module in mapped)
+    ]
 
 
 def preview_row(

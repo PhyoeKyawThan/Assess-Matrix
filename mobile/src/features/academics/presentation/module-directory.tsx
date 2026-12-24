@@ -12,17 +12,20 @@ export function ModuleDirectory({ rows, palette, edit, remove }: {
 }) {
   const { t } = useI18n();
   const actions = edit || remove;
+  const programs = (row: CatalogRow) => Array.isArray(row.program_codes) ? row.program_codes.join(", ") : row.program_codes || "—";
   if (Platform.OS === "web") return <div className="am-table-wrap">
     <table className="am-table" role="table" aria-label={t("Modules")}>
       <thead role="rowgroup"><tr role="row">
         <th scope="col" role="columnheader"><LocaleText>Module code</LocaleText></th><th scope="col" role="columnheader"><LocaleText>Module name</LocaleText></th>
         <th scope="col" role="columnheader"><LocaleText>Semester</LocaleText></th>
+        <th scope="col" role="columnheader"><LocaleText>Programs</LocaleText></th>
         {actions && <th scope="col" role="columnheader"><LocaleText>Actions</LocaleText></th>}
       </tr></thead>
       <tbody role="rowgroup">{rows.map((row) => <tr key={row.id} role="row">
         <th scope="row" role="rowheader">{row.code}</th>
         <td role="cell" data-label={t("Module name")}>{row.title}</td>
         <td role="cell" data-label={t("Semester")}>{row.semester}</td>
+        <td role="cell" data-label={t("Programs")}>{programs(row)}</td>
         {actions && <td role="cell" data-label="Actions"><div className="am-icon-actions">
           {edit && <IconButton name="edit" label={t("Edit {name}", { name: String(row.code ?? "") })} palette={palette} onPress={() => edit(row)} />}
           {remove && <IconButton name="delete" label={t("Delete {name}", { name: String(row.code ?? "") })} palette={palette} danger onPress={() => remove(row)} />}
@@ -46,7 +49,7 @@ export function ModuleDirectory({ rows, palette, edit, remove }: {
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: spacing.sm,
         borderTopWidth: 1, borderColor: palette.border }}>
-        <Text style={{ color: palette.muted }}>Semester {row.semester}</Text>
+        <Text style={{ color: palette.muted }}>{programs(row)}</Text>
         <View style={{ flexDirection: "row", gap: spacing.xs }}>
           {edit && <IconButton name="edit" label={`Edit ${row.code}`} palette={palette} onPress={() => edit(row)} />}
           {remove && <IconButton name="delete" label={`Delete ${row.code}`} palette={palette} danger onPress={() => remove(row)} />}

@@ -59,8 +59,11 @@ def existing_setup() -> ModuleOffering:
         first_name="Synthetic lecturer",
         email="l1@example.test",
     )
-    Module.objects.create(code="CS-1", title="First module", semester=1)
-    Module.objects.create(code="CS-2", title="Second module", semester=2)
+    Module.objects.create(code="CS-1", title="First module", semester=1, program_codes=["CST"])
+    Module.objects.create(code="CS-2", title="Second module", semester=2, program_codes=["CST"])
+    ModuleOffering.objects.create(
+        academic_period=term, module=Module.objects.get(code="CS-1"), program_code="CST"
+    )
     place_student(
         student=student, academic_period=term, program_code="CST", semester=1, roll_number="001"
     )
@@ -112,7 +115,7 @@ def test_new_module_gets_existing_roster_but_plans_protect_lecturers() -> None:
     offering = existing_setup()
     AssessmentPlan.objects.create(module_offering=offering, allocated_mark=10)
     data = sample()
-    data["Modules"].append(["CS-3", "Third module", 1])
+    data["Modules"].append(["CS-3", "Third module", 1, "CST"])
     data["T1 Enrollments"] = []
     data["Lecturers"].append(["L002", "Other", ""])
     data["T1 Assignments"][0][1] = "L002"

@@ -182,7 +182,8 @@ function Roster({ item, offering, back, reloadAssessment }: {
   }
 
   if (data && selectedRow) return <GradeEditor row={selectedRow} item={item} etag={data.etag} updated={(mark, etag) => {
-    setData({ etag, data: { ...data.data, results: data.data.results.map((row) =>
+    const delta = Number(mark.status === "GRADED") - Number(selectedRow.mark?.status === "GRADED");
+    setData({ etag, data: { ...data.data, graded_count: data.data.graded_count + delta, results: data.data.results.map((row) =>
       row.module_enrollment_id === mark.module_enrollment_id ? { ...row, mark } : row) } });
   }} finished={(message) => {
     if (message) setNotice(message);
@@ -197,6 +198,7 @@ function Roster({ item, offering, back, reloadAssessment }: {
         <h2 id="markbook-roster">{item.title}</h2>
         <p>{offering} · {state.charAt(0) + state.slice(1).toLowerCase()}</p>
       </div><button type="button" className="am-button" disabled={busy} onClick={back}><LocaleText>Back to assessments</LocaleText></button></div>
+      {data && <p className="am-meta" role="status"><LocaleText>Graded</LocaleText> {data.data.graded_count} / {data.data.count} · <LocaleText>Outstanding</LocaleText> {data.data.count - data.data.graded_count}</p>}
       {notice && <p className="am-message am-good" role="status">{notice}</p>}
       {error && <p className="am-message am-error" role="alert">{error}</p>}
       {confirm && <p className="am-message">{state === "CLOSED"
@@ -241,9 +243,9 @@ function Roster({ item, offering, back, reloadAssessment }: {
 
 export function MarkbookWeb() {
   const router = useRouter();
-  const { item } = useLocalSearchParams<{ item?: string }>();
+  const { item, offering: requested } = useLocalSearchParams<{ item?: string; offering?: string }>();
   const [mode, setMode] = useState<"marks" | "results">("marks");
-  const [offering, setOffering] = useState("");
+  const [offering, setOffering] = useState(requested ?? "");
   const [search, setSearch] = useState("");
   const { catalog, error, reload } = useLecturerCatalog();
   const selected = catalog?.items.find((row) => row.id === item && row.state !== "DRAFT");
@@ -260,7 +262,7 @@ export function MarkbookWeb() {
         <p><LocaleText>Record marks, release feedback, and submit result sheets for verification.</LocaleText></p></div>
         <Link href="/lecturer/assessments" className="am-button"><LocaleText>Go to Assessments</LocaleText></Link>
       </header>
-      <nav className="am-actions" aria-label="Markbook views">
+      <nav className="am-segments" aria-label="Markbook views">
         <button type="button" className={mode === "marks" ? "am-button am-primary" : "am-button"}
           aria-pressed={mode === "marks"} onClick={() => setMode("marks")}><LocaleText>Assessment marks</LocaleText></button>
         <button type="button" className={mode === "results" ? "am-button am-primary" : "am-button"}
@@ -272,6 +274,11 @@ export function MarkbookWeb() {
         {!catalog && !error && <p role="status"><LocaleText>Loading assessments…</LocaleText></p>}
         {selected && <Roster key={selected.id} item={selected} offering={offeringLabel(selected)}
           back={() => router.setParams({ item: "" })} reloadAssessment={reload} />}
+        {catalog && !selected && <dl className="am-student-metrics">
+          <div><dt><LocaleText>Assigned offerings</LocaleText></dt><dd>{catalog.offerings.length}</dd></div>
+          <div><dt><LocaleText>Open assessments</LocaleText></dt><dd>{catalog.items.filter((entry) => entry.state === "OPEN").length}</dd></div>
+          <div><dt><LocaleText>Completed assessments</LocaleText></dt><dd>{catalog.items.filter((entry) => entry.state === "COMPLETED").length}</dd></div>
+        </dl>}
         {catalog && !selected && <section className="am-panel">
           <h2><LocaleText>Choose an assessment</LocaleText></h2>
           {item && <p role="alert" className="am-message am-error"><LocaleText>This assessment is unavailable in Markbook.</LocaleText></p>}

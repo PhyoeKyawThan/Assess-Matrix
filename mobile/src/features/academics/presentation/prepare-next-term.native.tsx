@@ -114,7 +114,12 @@ function StudentCard({ row, choice, onChange, styles: s }: { row: TermPreparatio
     {row.target_program_options.length > 1 && choice.outcome === "PROMOTE" && <><Text style={s.label}>Target program</Text><View style={s.pickerBox}><Picker selectedValue={choice.target_program_code ?? ""} onValueChange={(program) => onChange({ ...choice, target_program_code: program as "CS" | "CT" })} style={s.picker}>
       <Picker.Item label="Select CS or CT" value="" />{row.target_program_options.map((program) => <Picker.Item key={program} label={program} value={program} />)}
     </Picker></View></>}
-    {choice.outcome === "PROMOTE" && <><Text style={s.label}>Target section (optional)</Text><TextInput style={s.input} maxLength={12} value={choice.target_section ?? ""} onChangeText={target_section=>onChange({...choice,target_section})}/></>}
+    {choice.outcome === "PROMOTE" && <>
+      <Text style={s.label}>Target section (optional)</Text>
+      <TextInput style={s.input} maxLength={12} value={choice.target_section ?? ""}
+        onChangeText={target_section=>onChange({...choice,target_section})}/>
+
+    </>}
     {!row.target_program_options.length && <Text style={s.muted}>No next semester is available in the module catalog.</Text>}
   </View>;
 }

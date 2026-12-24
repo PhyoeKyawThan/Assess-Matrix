@@ -25,7 +25,10 @@ def tables(announcement: Announcement) -> list[Table]:
     if show_section:
         identity.append("Section")
     lookup = [{row["placement_id"]: row for row in module["records"]} for module in modules]
-    cohort = modules[0]["records"]
+    cohort = sorted(
+        {k: v for mapping in lookup for k, v in mapping.items()}.values(),
+        key=lambda r: (r["program_code"], r.get("section", ""), r["roll_number"]),
+    )
     summary = Table(
         "Assessment result summary",
         "Summary",
@@ -38,7 +41,10 @@ def tables(announcement: Announcement) -> list[Table]:
                 row["program_code"],
                 row["student_name"],
                 *([row["section"]] if show_section else []),
-                *[mapping[row["placement_id"]]["total"] for mapping in lookup],
+                *[
+                    mapping[row["placement_id"]]["total"] if row["placement_id"] in mapping else "—"
+                    for mapping in lookup
+                ],
             ]
             for index, row in enumerate(cohort, 1)
         ],

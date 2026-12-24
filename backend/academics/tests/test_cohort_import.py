@@ -30,7 +30,7 @@ def groups() -> dict[str, list[list[Any]]]:
     data = sample()
     data["Students"] = [[f"S{i}", f"Student {i}", ""] for i in range(1, 4)]
     data["Lecturers"] = [["L1", "Teacher One", ""], ["L2", "Teacher Two", ""]]
-    data["Modules"] = [["M1", "First", 3], ["M2", "Second", 3]]
+    data["Modules"] = [["M1", "First", 3, "CS,CT"], ["M2", "Second", 3, "CS,CT"]]
     data["T1 Enrollments"] = [
         ["S1", "CS", 3, "001", " a "],
         ["S2", "CS", 3, "002", "B"],
@@ -72,6 +72,13 @@ def test_cohort_identity_retry_move_and_independent_freeze() -> None:
         client.patch(url, {"expected_section": "A", "section": "C"}, format="json").status_code
         == 409
     )
+    for module in ("M1", "M2"):
+        ModuleOffering.objects.create(
+            academic_period=placement.academic_period,
+            module=ModuleOffering.objects.filter(module__code=module).first().module,
+            program_code="CS",
+            section="C",
+        )
     move = client.patch(url, {"expected_section": "B", "section": "c"}, format="json")
     assert move.status_code == 200, move.json()
     validate_response("/semester-enrollments/{id}/", move.json(), "patch")
@@ -95,31 +102,20 @@ def test_bad_section_and_mixed_cohorts_do_not_write() -> None:
         result = upload(client, fixture_file(data))
         assert result["issues"] and not result["preview_token"]
     data = groups()
-    data["T1 Assignments"].append(["M1", "L1", "CS", "b"])
+    data["T1 Assignments"].append(["M1", "L2", "CS", "b"])
     assert upload(client, fixture_file(data))["issues"][0]["field"] == "module_code"
     assert not SemesterEnrollment.objects.exists()
 
 
-def test_legacy_template_ambiguity(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_old_module_layout_requires_current_template(monkeypatch: pytest.MonkeyPatch) -> None:
     client = client_for(User.Role.ADMIN)
-
-    def legacy(data: dict[str, list[list[Any]]]) -> bytes:
-        with monkeypatch.context() as ctx:
-            for title, keys in SHEETS.items():
-                if "section" in keys:
-                    width = 4 if "Enrollments" in title else 2
-                    ctx.setitem(SHEETS, title, keys[:width])
-                    data[title] = [row[:width] for row in data[title]]
-            return fixture_file(data)
-
     data = groups()
-    data["T1 Assignments"] = data["T1 Assignments"][:1]
-    result = upload(client, legacy(data))
-    assert result["preview_token"] is None
-    assert result["issues"][0]["field"] == "program_code"
-    assert result["issues"][0]["row"] == 7
-    apply(client, legacy(sample()), 1)
-    assert ModuleOffering.objects.get().program_code == "CST"
+    with monkeypatch.context() as ctx:
+        ctx.setitem(SHEETS, "Modules", ("module_code", "title", "semester"))
+        old = fixture_file(data)
+    response = upload(client, old, status=400)
+    assert "preview_token" not in response
+    assert "Modules needs the original headers" in str(response["fields"]["file"])
 
 
 def test_source_membership_and_name_review() -> None:
@@ -137,7 +133,7 @@ def test_a_swap_with_unchanged_roster_counts_invalidates_preview() -> None:
     data = groups()
     apply(client, fixture_file(data), 1)
     proposal = groups()
-    proposal["Modules"] = [["M3", "Extra", 3]]
+    proposal["Modules"] = [["M3", "Extra", 3, "CS,CT"]]
     proposal["T1 Enrollments"] = []
     proposal["T1 Assignments"] = []
     file = fixture_file(proposal)
@@ -189,11 +185,19 @@ def test_progression_chooses_a_fresh_section_and_retries_only_that_placement() -
     client = client_for(User.Role.ADMIN)
     staff = client_for(User.Role.STUDENT_AFFAIRS)
     data = groups()
-    data["Modules"].append(["M4", "Next semester", 4])
+    data["Modules"].append(["M4", "Next semester", 4, "CS"])
     data["T2 Enrollments"] = []
     data["T2 Assignments"] = []
     for term in (1, 2):
         apply(client, fixture_file(data), term)
+    from curriculum.models import Module
+
+    ModuleOffering.objects.create(
+        academic_period=AcademicPeriod.objects.get(term=2),
+        module=Module.objects.get(code="M4"),
+        program_code="CS",
+        section="B",
+    )
     source = SemesterEnrollment.objects.get(student__username="S1")
     report = staff.get(
         f"/api/v1/analytics/academic-periods/{source.academic_period_id}/",

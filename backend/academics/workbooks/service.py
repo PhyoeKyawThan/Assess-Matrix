@@ -42,6 +42,16 @@ def preview(actor: User, content: bytes, term: int) -> dict[str, Any]:
 
 
 def persist(plan: Plan) -> None:
+    from results.services import invalidate_ready
+
+    for offering in {
+        link.module_offering
+        for link in plan.additions.get(ModuleEnrollment, [])
+        if not link.module_offering._state.adding
+    }:
+        invalidate_ready(offering)
+    for model, rows in plan.removals.items():
+        model.objects.filter(pk__in=[row.pk for row in rows]).delete()
     # UUIDs are preallocated. Insert each dependency before its children without
     # re-populating every class roster once per student.
     for model in (

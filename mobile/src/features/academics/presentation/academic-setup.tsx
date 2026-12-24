@@ -110,11 +110,12 @@ export function AcademicSetup() {
 
   const muted = { color: palette.muted, lineHeight: 21 };
   const heading = { fontSize: 18, fontWeight: "700" as const };
-  const panel = { gap: spacing.lg, borderWidth: 1, borderColor: palette.border, borderRadius: 14,
-    padding: spacing.lg, backgroundColor: palette.surface };
+  const panel = { gap: spacing.lg, borderWidth: 1, borderColor: palette.border, borderRadius: 18,
+    padding: 20, backgroundColor: palette.surface };
   const row = { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: spacing.md,
     alignItems: "center" as const };
 
+  const stage = receipt ? 3 : pending === "commit" ? 2 : preview ? 1 : 0;
   return <View style={{ gap: spacing.xl }}>
     <View style={[row, { justifyContent: "space-between" }]}>
       <View style={{ flexBasis: 380, flexGrow: 1, flexShrink: 1, gap: spacing.xs }}>
@@ -125,6 +126,15 @@ export function AcademicSetup() {
         onPress={() => void run("download", downloadTemplate)} />
     </View>
 
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+      {["Workbook", "Review", "Confirm"].map((label, index) => <View key={label} style={{
+        flexGrow: 1, flexBasis: 88, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6,
+        minHeight: 46, padding: 6, borderRadius: 12, backgroundColor: index <= stage ? palette.brandTint : palette.surface,
+        borderColor: index === stage ? palette.action : palette.border, borderWidth: 1 }}>
+        <Text style={{ fontWeight: "800", color: palette.action }}>{index < stage ? "✓" : index + 1}</Text>
+        <Text style={{ fontWeight: "600", flexShrink: 1, fontSize: 13 }}>{label}</Text>
+      </View>)}
+    </View>
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.lg, alignItems: "flex-start" }}>
       <View style={{ flexBasis: 480, flexGrow: 2, flexShrink: 1, minWidth: 0, gap: spacing.lg }}>
         <View style={panel}>
@@ -157,7 +167,11 @@ export function AcademicSetup() {
                 if (chosen) { reset(); setFile({ name: chosen.name, file: chosen }); }
                 event.currentTarget.value = "";
               }} />}
-            {file && <Text style={{ fontWeight: "700" }}>{file.name}</Text>}
+            <View style={{ width: 48, height: 48, backgroundColor: palette.brandTint, borderRadius: 16,
+              alignItems: "center", justifyContent: "center" }}>
+              <Icon name={file ? "check" : "upload"} size={23} color={palette.action} />
+            </View>
+            {file && <Text style={{ fontWeight: "700", maxWidth: "100%" }}>{file.name}</Text>}
             <Action label={file ? "Change workbook" : "Choose Excel workbook"} icon="upload"
               onPress={choose} disabled={busy} />
             <Text style={{ ...muted, fontSize: 13, textAlign: "center" }}>.xlsx · 5 MiB max · 2,000 rows per sheet</Text>
@@ -191,7 +205,7 @@ export function AcademicSetup() {
       <View style={{ flexBasis: 300, flexGrow: 1, flexShrink: 1, minWidth: 0, gap: spacing.lg }}>
         <View style={[panel, { backgroundColor: palette.brandTint }]}>
           <Text accessibilityRole="header" style={heading}>Workbook guide</Text>
-          {["Fill in the calendar and shared lists starting on row 7.",
+          {["Fill in the calendar and shared lists below their headers. Use plain values for import.",
             "Use permanent login IDs. Enter roll numbers on the term enrollment sheets.",
             "Use a separate assignment row for each program and section.",
             "Enter placements explicitly. Missing rows never delete records."].map((step, index) =>

@@ -1,4 +1,4 @@
-"""Version 2 of the local academic workbook, shared by both terms."""
+"""Simple eight-sheet workbook for academic setup and term placements."""
 
 from pathlib import Path
 
@@ -8,7 +8,12 @@ MAX_ROWS = 2000
 HEADER_ROW = 6
 CALENDAR = "Academic Calendar"
 ENROLLMENTS = ("student_id", "program_code", "semester", "roll_number", "section")
-ASSIGNMENTS = ("module_code", "lecturer_id", "program_code", "section")
+ASSIGNMENTS = (
+    "module_code",
+    "lecturer_id",
+    "program_code",
+    "section",
+)
 SHEETS = {
     CALENDAR: (
         "academic_year",
@@ -21,7 +26,7 @@ SHEETS = {
     ),
     "Students": ("student_id", "full_name", "email"),
     "Lecturers": ("lecturer_id", "full_name", "email"),
-    "Modules": ("module_code", "title", "semester"),
+    "Modules": ("module_code", "title", "semester", "program_codes"),
     "T1 Enrollments": ENROLLMENTS,
     "T1 Assignments": ASSIGNMENTS,
     "T2 Enrollments": ENROLLMENTS,

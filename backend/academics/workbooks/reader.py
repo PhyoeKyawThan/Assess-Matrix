@@ -68,16 +68,78 @@ def invalid(message: str) -> ValidationError:
     return ValidationError({"file": message})
 
 
-def check_package(content: bytes) -> None:
+LOOKUPS = {
+    "student_id": ("student_name", "Students"),
+    "lecturer_id": ("lecturer_name", "Lecturers"),
+    "module_code": ("module_title", "Modules"),
+}
+FORMULA_ERROR = "Replace Excel formulas and error cells with plain values."
+
+
+def check_package(content: bytes) -> dict[str, set[tuple[str, str]]]:
     """Bound the ZIP and cell coordinates before Calamine allocates a rectangular range."""
     if len(content) > MAX_BYTES:
         raise invalid("Workbook must not exceed 5 MiB.")
 
-    def check_element(name: str, attrs: dict[str, str]) -> None:
+    sheet_names: dict[str, str] = {}
+    targets: dict[str, str] = {}
+    formulas: dict[str, set[tuple[str, str]]] = {}
+    address = ""
+    formula: list[str] | None = None
+
+    def characters(value: str) -> None:
+        if formula is not None:
+            formula.append(value)
+
+    def end_element(name: str) -> None:
+        nonlocal formula, address
         tag = name.split(":")[-1]
-        if tag == "f" or (tag == "c" and attrs.get("t") == "e"):
-            raise invalid("Replace Excel formulas and error cells with plain values.")
         if tag == "c":
+            address = ""
+        if tag != "f":
+            return
+        if not formula or not address:
+            raise invalid(FORMULA_ERROR)
+        row = address[1:]
+        body = "".join(formula)
+        formula = None
+        lookup_sources = (
+            ("C", "B", "Students", "$B$7:$C$1000"),
+            ("E", "D", "Lecturers", "$B$7:$C$1000"),
+            ("C", "B", "Modules", "$B$7:$C$1000"),
+            ("B", "A", "Students", "$A$2:$B$1000"),
+            ("D", "C", "Lecturers", "$A$2:$B$1000"),
+            ("B", "A", "Modules", "$A$2:$B$1000"),
+        )
+        for target, source_col, master, lookup_range in lookup_sources:
+            if address[0] != target:
+                continue
+            source = f"{source_col}{row}"
+            expected = (
+                f'IF({source}="","",IFERROR(VLOOKUP({source},'
+                f'{master}!{lookup_range},2,FALSE),"Check ID"))'
+            )
+            if body == expected:
+                formulas.setdefault(part, set()).add((address[0], master))
+                return
+        raise invalid(FORMULA_ERROR)
+
+    def check_element(name: str, attrs: dict[str, str]) -> None:
+        nonlocal formula, address
+        tag = name.split(":")[-1]
+        if formula is not None or (tag == "c" and attrs.get("t") == "e"):
+            raise invalid(FORMULA_ERROR)
+        if tag == "sheet" and part == "xl/workbook.xml":
+            sheet_names[attrs["r:id"]] = attrs["name"]
+        if tag == "Relationship" and part == "xl/_rels/workbook.xml.rels":
+            target = attrs["Target"]
+            targets[attrs["Id"]] = target.lstrip("/") if target.startswith("/") else "xl/" + target
+        if tag == "f":
+            if attrs or not address:
+                raise invalid(FORMULA_ERROR)
+            formula = []
+        if tag == "c":
+            address = attrs.get("r", "")
             match = re.fullmatch(r"[A-H]([1-9][0-9]{0,3})", attrs.get("r", ""))
             if not match or int(match[1]) > MAX_ROWS + HEADER_ROW:
                 raise invalid("Use the template columns and at most 2,000 data rows per sheet.")
@@ -107,14 +169,22 @@ def check_package(content: bytes) -> None:
         if "xl/workbook.xml" not in archive.namelist():
             raise invalid("Use the academic setup .xlsx template.")
         for item in files:
-            name = item.filename.lower()
+            part = item.filename
+            name = part.lower()
             if name.endswith(".bin") or name.startswith("xl/externallinks/"):
                 raise invalid("Remove macros and external links from the workbook.")
             if name.endswith((".xml", ".rels")):
                 parser = expat.ParserCreate()
+                address = ""
                 parser.StartElementHandler = check_element
+                parser.EndElementHandler = end_element
+                parser.CharacterDataHandler = characters
                 parser.StartDoctypeDeclHandler = reject_doctype
                 parser.Parse(archive.read(item), True)
+    by_path = {targets[key]: title for key, title in sheet_names.items() if key in targets}
+    if formulas.keys() - by_path.keys():
+        raise invalid(FORMULA_ERROR)
+    return {by_path[path]: refs for path, refs in formulas.items()}
 
 
 def cell_text(value: Any) -> str:
@@ -130,30 +200,65 @@ def cell_text(value: Any) -> str:
 def read_workbook(content: bytes, term: int) -> Workbook:
     source = Workbook(term)
     try:
-        check_package(content)
+        formulas = check_package(content)
         with CalamineWorkbook.from_filelike(BytesIO(content)) as excel:
             if sorted(excel.sheet_names) != sorted(SHEETS):
-                raise invalid("Keep all eight sheet names from the academic setup template.")
+                raise invalid("Use the current eight-sheet academic setup template.")
             for sheet, columns in SHEETS.items():
                 rows = excel.get_sheet_by_name(sheet).to_python(skip_empty_area=False)
-                header = rows[HEADER_ROW - 1] if len(rows) >= HEADER_ROW else []
-                legacy = False
-                if "section" in columns:
-                    old = columns[:-1] if sheet.endswith("Enrollments") else columns[:2]
-                    if header == ["", *old]:
-                        columns = old
-                        legacy = True
-                if header != ["", *columns]:
-                    raise invalid(f"{sheet} needs the original headers in row 6 starting at B.")
+                is_term = sheet.startswith(("T1 ", "T2 "))
+                expanded = []
+                positions = []
+                for key in columns:
+                    positions.append(len(expanded))
+                    expanded.append(key)
+                    if is_term and key in LOOKUPS:
+                        expanded.append(LOOKUPS[key][0])
+                new_expanded = expanded if is_term else list(columns)
+                new_plain = list(columns)
+                old_expanded = ([""] + expanded) if is_term else ["", *columns]
+                old_plain = ["", *columns]
+                if rows and rows[0] == new_expanded:
+                    header_row = 1
+                    header = rows[0]
+                    indexes = positions if is_term else list(range(len(columns)))
+                    legacy = False
+                elif rows and rows[0] == new_plain:
+                    header_row = 1
+                    header = rows[0]
+                    indexes = list(range(len(columns)))
+                    legacy = False
+                elif len(rows) >= HEADER_ROW and rows[HEADER_ROW - 1] == old_expanded:
+                    header_row = HEADER_ROW
+                    header = rows[HEADER_ROW - 1]
+                    indexes = [position + 1 for position in positions] if is_term else list(range(1, len(columns) + 1))
+                    legacy = True
+                elif len(rows) >= HEADER_ROW and rows[HEADER_ROW - 1] == old_plain:
+                    header_row = HEADER_ROW
+                    header = rows[HEADER_ROW - 1]
+                    indexes = list(range(1, len(columns) + 1))
+                    legacy = True
+                else:
+                    raise invalid(f"{sheet} needs the expected headers in row 1 or row {HEADER_ROW}.")
+                allowed: set[tuple[str, str]] = set()
+                if is_term:
+                    allowed = {
+                        (chr(66 + i), LOOKUPS[key][1])
+                        for i, key in zip(indexes, columns, strict=True)
+                        if key in LOOKUPS
+                    }
+                if formulas.get(sheet, set()) - allowed:
+                    raise invalid(FORMULA_ERROR)
                 if sheet.startswith(f"T{3 - term} "):
                     continue
                 data = source.rows[sheet] = []
-                for index, cells in enumerate(rows[HEADER_ROW:], start=HEADER_ROW + 1):
-                    values = [cell_text(cell) for cell in cells]
-                    if not any(values):
+                for index, cells in enumerate(rows[header_row:], start=header_row + 1):
+                    values = [cell_text(cells[i]) for i in indexes]
+                    margin = cell_text(cells[0]) if legacy else ""
+                    if not margin and not any(values):
                         continue
-                    row = Row(sheet, index, dict(zip(columns, values[1:], strict=True)), legacy)
-                    if values[0]:
+                    row = Row(sheet, index, dict(zip(columns, values, strict=True)))
+                    if margin:
                         source.error(row, "A", "Keep the left margin blank.")
                     data.append(row)
     except ValidationError:
@@ -266,6 +371,14 @@ def validate_rows(book: Workbook) -> None:
                     )
                 if len(row["title"]) > 150:
                     book.error(row, "title", "Use up to 150 characters.")
+                codes = [code.strip().upper() for code in row["program_codes"].split(",") if code.strip()]
+                if len(codes) != len(set(codes)):
+                    book.error(row, "program_codes", "Each program can appear only once.")
+                semester = row.semester
+                allowed = {"CST"} if semester <= 2 else {"CS", "CT"}
+                if not codes or not set(codes).issubset(allowed):
+                    book.error(row, "program_codes", "Use CST in semesters 1–2 and CS/CT in semesters 3–10.")
+                row.values["program_codes"] = ",".join(sorted(set(codes)))
             elif sheet.endswith("Enrollments"):
                 unique(row, "student_id", sheet)
                 unique(row, "roll_number", sheet, row["program_code"], row["semester"])
@@ -279,5 +392,10 @@ def validate_rows(book: Workbook) -> None:
                     )
             else:
                 unique(
-                    row, "module_code", sheet, row.values.get("program_code", ""), row["section"]
+                    row,
+                    "module_code",
+                    sheet,
+                    row.values.get("program_code", ""),
+                    row["section"],
+                    row["lecturer_id"],
                 )

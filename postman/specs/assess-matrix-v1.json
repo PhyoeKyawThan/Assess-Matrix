@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Assess-Matrix draft contract",
-    "version": "0.40.0",
-    "description": "Term placements and teaching by program and optional section. A blank section is a literal unsplit cohort."
+    "version": "0.42.0",
+    "description": "Term placements and teaching by program and optional section. A blank section is a literal unsplit cohort.\n\nModules map to one or more compatible programs. A term placement automatically enrolls the student in every mapped module for their semester and program. Offering and roster records are generated internally; staff do not declare offerings or elective choices. The academic setup workbook uses eight sheets."
   },
   "servers": [
     {
@@ -69,7 +69,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Admin only. The eight-sheet workbook contains calendar, student, lecturer and module maps plus term enrollment and assignment rows. Module rosters are generated from semester and program mappings. Display lookup columns are ignored during import. Confirmation requires the same signed plan."
       }
     },
     "/academic-imports/preview/": {
@@ -200,7 +201,7 @@
             }
           }
         },
-        "description": "Admin only. Eight tabs, selected term. Enrollment adds section. Assignment adds program_code and section after lecturer_id. Ambiguous v1 assignments produce row issues at preview. Confirmation requires the same signed plan."
+        "description": "Admin only. The eight-sheet workbook contains the module catalog and term placement/assignment rows. Module rosters are generated from semester and program mappings. Confirmation requires the same signed plan."
       }
     },
     "/academic-imports/commit/": {
@@ -335,7 +336,7 @@
             }
           }
         },
-        "description": "Admin only. Eight tabs, selected term. Enrollment adds section. Assignment adds program_code and section after lecturer_id. Ambiguous v1 assignments produce row issues at preview. Confirmation requires the same signed plan."
+        "description": "Admin only. The eight-sheet workbook contains the module catalog and term placement/assignment rows. Module rosters are generated from semester and program mappings. Confirmation requires the same signed plan."
       }
     },
     "/academic-imports/": {
@@ -3317,7 +3318,7 @@
             }
           }
         ],
-        "description": "Administrators assign one active lecturer per offering. Student Affairs reads the institution catalog. Lecturers read only their own assignments."
+        "description": "Administrators assign distinct active lecturers per offering. Student Affairs reads the institution catalog. Lecturers read only their own assignments."
       },
       "post": {
         "operationId": "postTeachingAssignments",
@@ -3428,7 +3429,7 @@
           }
         },
         "x-object-scope": "administrative catalog or own assignments",
-        "description": "Administrators assign one active lecturer per offering. Student Affairs reads the institution catalog. Lecturers read only their own assignments.",
+        "description": "Administrators assign distinct active lecturers per offering. Student Affairs reads the institution catalog. Lecturers read only their own assignments.",
         "parameters": []
       }
     },
@@ -3544,7 +3545,7 @@
           }
         ],
         "x-object-scope": "administrative catalog or own assignments",
-        "description": "Administrators assign one active lecturer per offering. Student Affairs reads the institution catalog. Lecturers read only their own assignments."
+        "description": "Administrators assign distinct active lecturers per offering. Student Affairs reads the institution catalog. Lecturers read only their own assignments."
       },
       "patch": {
         "operationId": "patchTeachingAssignmentsById",
@@ -3666,7 +3667,7 @@
           }
         },
         "x-object-scope": "administrative catalog or own assignments",
-        "description": "Administrators assign one active lecturer per offering. Student Affairs reads the institution catalog. Lecturers read only their own assignments."
+        "description": "Administrators assign distinct active lecturers per offering. Student Affairs reads the institution catalog. Lecturers read only their own assignments."
       }
     },
     "/module-offerings/": {
@@ -3818,124 +3819,6 @@
           }
         ],
         "description": "Administrators write. Student Affairs reads the institution catalog. Lecturers read only their assigned offerings.Shared offerings require institutional approval. Offering reassignment is blocked once roster entries exist."
-      },
-      "post": {
-        "operationId": "postModuleOfferings",
-        "summary": "POST /module-offerings/",
-        "x-roles": [
-          "ADMIN"
-        ],
-        "x-contract-status": "approved-s04",
-        "security": [
-          {
-            "bearerAuth": []
-          },
-          {
-            "cookieAuth": [],
-            "csrf": []
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ModuleOfferingsRecord"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Duplicate offering, shared legacy data, conflicting cohort or assignment protected by plan or results.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ModuleOfferingsInput",
-                "examples": [
-                  {
-                    "academic_period_id": "01234567-89ab-4cde-8fab-0123456789ab",
-                    "module_id": "01234567-89ab-4cde-8fab-0123456789ab"
-                  }
-                ]
-              }
-            }
-          }
-        },
-        "x-object-scope": "administrative catalog or own assigned offerings",
-        "description": "Administrators create one offering for a module in an academic period. The server synchronizes enrollments for students placed in the module semester.",
-        "parameters": []
       }
     },
     "/module-offerings/{id}/": {
@@ -4236,7 +4119,7 @@
             "allowEmptyValue": true
           }
         ],
-        "description": "Administrators and Student Affairs place students in a program, semester and academic period. The server creates or reuses every module offering and roster entry for the selected semester atomically."
+        "description": "Administrators and Student Affairs place students in a program, semester and academic period. The server enrolls students in all modules matching their target semester and program atomically. Section-specific rosters and offerings are synchronized automatically."
       },
       "post": {
         "operationId": "postSemesterEnrollments",
@@ -4374,7 +4257,7 @@
           }
         },
         "x-object-scope": "institutional placements for Student Affairs",
-        "description": "Administrators and Student Affairs place students in a program, semester and academic period. The server creates or reuses every module offering and roster entry for the selected semester atomically.",
+        "description": "Administrators and Student Affairs place students in a program, semester and academic period. The server enrolls students in all modules matching their target semester and program atomically. Section-specific rosters and offerings are synchronized automatically.",
         "parameters": []
       }
     },
@@ -7540,7 +7423,7 @@
           }
         },
         "x-object-scope": "institutional academic period and selected locked module records",
-        "description": "Student Affairs selects locked sheets covering each placement once per module. A missing, duplicate, incompatible or already published group returns 409. Each module lists all contributing sheet IDs.",
+        "description": "Student Affairs selects locked sheets covering each applicable enrollment once. A missing, duplicate, incompatible or already published group returns 409. Each module lists all contributing sheet IDs.",
         "parameters": []
       }
     },
@@ -8293,7 +8176,7 @@
           }
         },
         "x-object-scope": "institutional placements for Student Affairs",
-        "description": "Administrators and Student Affairs place students in a program, semester and academic period. The server creates or reuses every module offering and roster entry for the selected semester atomically.",
+        "description": "Administrators and Student Affairs place students in a program, semester and academic period. The server enrolls students in all modules matching their target semester and program atomically. Section-specific rosters and offerings are synchronized automatically.",
         "parameters": []
       }
     },
@@ -9376,7 +9259,7 @@
     "/result-sheets/{id}/submit/": {
       "post": {
         "operationId": "postResultSheetsByIdSubmit",
-        "summary": "POST /result-sheets/{id}/submit/",
+        "summary": "Mark ready or withdraw for the current revision",
         "x-roles": [
           "LECTURER"
         ],
@@ -9504,7 +9387,25 @@
           }
         ],
         "x-object-scope": "assigned lecturer or Student Affairs review, according to role and state",
-        "description": "Submit completed items with a raw mark present for every roster entry. Store exact weighted evidence and its current display value. Pending non-graded statuses block submission."
+        "description": "Assigned lecturers only. The last approval submits atomically. A stale revision or incomplete evidence returns 409.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "withdraw": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {
+                "withdraw": false
+              }
+            }
+          }
+        }
       }
     },
     "/result-sheets/{id}/return/": {
@@ -9512,7 +9413,8 @@
         "operationId": "postResultSheetsByIdReturn",
         "summary": "POST /result-sheets/{id}/return/",
         "x-roles": [
-          "STUDENT_AFFAIRS"
+          "STUDENT_AFFAIRS",
+          "ADMIN"
         ],
         "x-contract-status": "approved-s08",
         "security": [
@@ -9656,7 +9558,8 @@
         "operationId": "postResultSheetsByIdVerify",
         "summary": "POST /result-sheets/{id}/verify/",
         "x-roles": [
-          "STUDENT_AFFAIRS"
+          "STUDENT_AFFAIRS",
+          "ADMIN"
         ],
         "x-contract-status": "approved-s08",
         "security": [
@@ -9782,7 +9685,7 @@
           }
         ],
         "x-object-scope": "assigned lecturer or Student Affairs review, according to role and state",
-        "description": "Verify the submitted evidence as Student Affairs."
+        "description": "Verify submitted evidence as Administrator or Student Affairs."
       }
     },
     "/result-sheets/{id}/lock/": {
@@ -9790,7 +9693,8 @@
         "operationId": "postResultSheetsByIdLock",
         "summary": "POST /result-sheets/{id}/lock/",
         "x-roles": [
-          "STUDENT_AFFAIRS"
+          "STUDENT_AFFAIRS",
+          "ADMIN"
         ],
         "x-contract-status": "approved-s08",
         "security": [
@@ -9916,7 +9820,7 @@
           }
         ],
         "x-object-scope": "assigned lecturer or Student Affairs review, according to role and state",
-        "description": "Lock verified evidence atomically. Official rounding and publication require university approval. Locked evidence is immutable."
+        "description": "Administrators and Student Affairs lock verified evidence atomically. Locked evidence is immutable."
       }
     },
     "/announcements/{id}/publish/": {
@@ -12056,7 +11960,8 @@
         "summary": "GET /module-offerings/{id}/result-sheet/",
         "x-roles": [
           "LECTURER",
-          "STUDENT_AFFAIRS"
+          "STUDENT_AFFAIRS",
+          "ADMIN"
         ],
         "x-contract-status": "approved-s08",
         "security": [
@@ -12161,7 +12066,7 @@
           }
         ],
         "x-object-scope": "assigned lecturer or Student Affairs review, according to role and state",
-        "description": "An assigned lecturer can read or open a draft. Student Affairs reads submitted and later sheets. The sheet includes immutable review evidence from the current submission."
+        "description": "An assigned lecturer can read or open a draft. Administrators and Student Affairs read non-draft sheets. The sheet includes immutable review evidence from the current submission."
       },
       "post": {
         "operationId": "postModuleOfferingsByIdResultSheet",
@@ -12292,7 +12197,7 @@
           }
         ],
         "x-object-scope": "assigned lecturer or Student Affairs review, according to role and state",
-        "description": "An assigned lecturer can read or open a draft. Student Affairs reads submitted and later sheets. The sheet includes immutable review evidence from the current submission."
+        "description": "An assigned lecturer can read or open a draft. Administrators and Student Affairs read non-draft sheets. The sheet includes immutable review evidence from the current submission."
       }
     },
     "/announcements/{id}/export/": {
@@ -14168,7 +14073,8 @@
         "operationId": "getResultSheets",
         "summary": "GET /module-offerings/{id}/result-sheet/",
         "x-roles": [
-          "STUDENT_AFFAIRS"
+          "STUDENT_AFFAIRS",
+          "ADMIN"
         ],
         "x-contract-status": "approved-s08",
         "security": [
@@ -14337,10 +14243,31 @@
               ]
             },
             "allowEmptyValue": true
+          },
+          {
+            "in": "query",
+            "name": "academic_year",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "module_code",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "term",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "x-object-scope": "assigned lecturer or Student Affairs review, according to role and state",
-        "description": "Student Affairs reviews submitted, returned, verified, and locked evidence sheets. Optional academic period, semester and status filters apply before pagination."
+        "description": "Administrators and Student Affairs review non-draft sheets. Year, term, period, semester, program, section, module and status filters apply before pagination."
       }
     },
     "/semester-enrollments/student-options/": {
@@ -15724,7 +15651,7 @@
           }
         },
         "x-object-scope": "existing active student accounts selected by username; placement authorized for selected academic period",
-        "description": "One sheet with username, program_code, semester, roll_number and optional section. A missing section means unsplit. Atomic batch."
+        "description": "One sheet with username, program_code, semester, roll_number and optional section. A missing section means unsplit. Atomic batch. Student placements automatically receive all matching modules for their semester and program."
       }
     }
   },
@@ -16607,22 +16534,41 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 10
+          },
+          "program_codes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "CST",
+                "CS",
+                "CT"
+              ]
+            },
+            "uniqueItems": true,
+            "minItems": 1,
+            "description": "CST for semesters 1–2. CS and/or CT for semesters 3–10."
           }
         },
         "required": [
           "code",
           "title",
-          "semester"
+          "semester",
+          "program_codes"
         ],
         "additionalProperties": false,
         "examples": [
           {
-            "code": "SYN-101",
+            "code": "SYN-301",
             "title": "Programming Fundamentals",
-            "semester": 1
+            "semester": 3,
+            "program_codes": [
+              "CS",
+              "CT"
+            ]
           }
         ],
-        "description": "Create a module directly in the semester catalog."
+        "description": "A semester module mapped to one or more compatible programs."
       },
       "ModulesPatch": {
         "type": "object",
@@ -16636,16 +16582,29 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 10
+          },
+          "program_codes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "CST",
+                "CS",
+                "CT"
+              ]
+            },
+            "uniqueItems": true,
+            "minItems": 1,
+            "description": "CST for semesters 1–2. CS and/or CT for semesters 3–10."
           }
         },
         "additionalProperties": false,
         "minProperties": 1,
         "examples": [
           {
-            "title": "Programming Foundations"
-          },
-          {
-            "semester": 3
+            "program_codes": [
+              "CS"
+            ]
           }
         ],
         "required": []
@@ -16672,24 +16631,43 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 10
+          },
+          "program_codes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "CST",
+                "CS",
+                "CT"
+              ]
+            },
+            "uniqueItems": true,
+            "minItems": 1,
+            "description": "CST for semesters 1–2. CS and/or CT for semesters 3–10."
           }
         },
         "required": [
           "id",
           "code",
           "title",
-          "semester"
+          "semester",
+          "program_codes"
         ],
         "additionalProperties": false,
         "examples": [
           {
             "id": "01234567-89ab-4cde-8fab-0123456789ab",
-            "code": "SYN-101",
+            "code": "SYN-301",
             "title": "Programming Fundamentals",
-            "semester": 1
+            "semester": 3,
+            "program_codes": [
+              "CS",
+              "CT"
+            ]
           }
         ],
-        "description": "A module in the semester-only catalog."
+        "description": "A semester module mapped to one or more compatible programs."
       },
       "TeachingAssignmentsInput": {
         "type": "object",
@@ -18356,6 +18334,15 @@
                   "type": "string",
                   "pattern": "^[0-9]+/[1-9][0-9]*$",
                   "description": "Exact rational total preserved alongside the decimal review display."
+                },
+                "evidence": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
                 }
               },
               "required": [
@@ -18399,6 +18386,27 @@
               "B",
               ""
             ]
+          },
+          "lecturers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ready_by": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "my_ready": {
+            "type": "boolean"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -19676,6 +19684,11 @@
       "MarkbookPage": {
         "type": "object",
         "properties": {
+          "graded_count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Graded roster entries across all pages for this item."
+          },
           "count": {
             "type": "integer",
             "minimum": 0
@@ -19700,6 +19713,7 @@
           }
         },
         "required": [
+          "graded_count",
           "count",
           "next",
           "previous",
@@ -19810,6 +19824,27 @@
               "B",
               ""
             ]
+          },
+          "lecturers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ready_by": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "my_ready": {
+            "type": "boolean"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -20636,6 +20671,14 @@
               "B",
               ""
             ]
+          },
+          "lecturer_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true
           }
         },
         "required": [
@@ -20649,7 +20692,8 @@
           "program_code",
           "section"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "description": "A catalog module and one compatible program and section in an academic period."
       },
       "ModuleAssignmentPage": {
         "type": "object",
@@ -20712,13 +20756,34 @@
               "CT"
             ],
             "description": "Required from semester 3. Defaults to CST for semesters 1 and 2."
+          },
+          "lecturer_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true,
+            "minItems": 1
           }
         },
         "required": [
-          "module_id",
-          "lecturer_id"
+          "module_id"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "lecturer_id"
+            ]
+          },
+          {
+            "required": [
+              "lecturer_ids"
+            ]
+          }
+        ],
+        "description": "Assign the complete lecturer team for a mapped module, program and optional section in this academic period."
       },
       "ModuleAssignmentReceipt": {
         "type": "object",
@@ -20762,6 +20827,14 @@
               "B",
               ""
             ]
+          },
+          "lecturer_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true
           }
         },
         "required": [

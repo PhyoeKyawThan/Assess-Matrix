@@ -1,176 +1,113 @@
-import { LocaleText, Text } from "@/shared/i18n/localized-text";
-import { useState, type PropsWithChildren } from "react";
-import { useAppTheme } from "@/shared/theme/theme-provider";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { Link, usePathname } from "expo-router";
+import { Link } from "expo-router";
+import { useEffect, useRef, useState, type ComponentRef, type PropsWithChildren } from "react";
+import { Modal, Pressable, ScrollView, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import { useAuth } from "@/features/auth/application/auth-context";
-import { ThemeToggle } from "@/shared/theme/theme-toggle";
-import { Icon } from "@/shared/components/icon";
-import { LanguageToggle } from "@/shared/i18n/language-toggle";
 import type { Role } from "@/features/auth/domain/types";
-import { color, darkColor, spacing, touchTarget, type Palette } from "@/shared/theme/tokens";
+import { Icon } from "@/shared/components/icon";
+import { useI18n } from "@/shared/i18n/i18n-provider";
+import { LanguageToggle } from "@/shared/i18n/language-toggle";
+import { Text } from "@/shared/i18n/localized-text";
+import { useAppTheme } from "@/shared/theme/theme-provider";
+import { ThemeToggle } from "@/shared/theme/theme-toggle";
 import { useResponsive } from "@/shared/theme/use-responsive";
 
-import { NAV_BY_ROLE } from "../domain/navigation";
+import { compactLabel } from "../domain/navigation";
+import { useWorkspace, WorkspaceContext } from "./use-workspace";
 
-const ROLE_LABEL: Record<Role, string> = {
-  ADMIN: "Administrator",
-  LECTURER: "Lecturer",
-  STUDENT_AFFAIRS: "Student Affairs",
-  STUDENT: "Student",
-};
+export function AppShell({ role, children }: PropsWithChildren<{ role: Role }>) {
+  const { isDesktop } = useResponsive();
+  const { t } = useI18n();
+  const { palette } = useAppTheme();
+  const [open, setOpen] = useState(false);
+  const workspace = useWorkspace(role);
+  const { name, nav, active, unread, roleLabel, pathname } = workspace;
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => { scroll.current?.scrollTo({ y: 0, animated: false }); }, [pathname]);
 
-const INBOX_ROUTE: Record<Role, "/admin/inbox" | "/lecturer/inbox" | "/student-affairs/inbox" | "/student/inbox"> = {
-  ADMIN: "/admin/inbox",
-  LECTURER: "/lecturer/inbox",
-  STUDENT_AFFAIRS: "/student-affairs/inbox",
-  STUDENT: "/student/inbox",
-};
-
-export function AppShell({
-  role,
-  children,
-}: PropsWithChildren<{ role: Role }>) {
-  const { isDesktop, isMobile } = useResponsive();
-  const pathname = usePathname();
-  const auth = useAuth();
-  const { colorScheme, palette } = useAppTheme();
-  const styles = colorScheme === "dark" ? darkStyles : lightStyles;
-  const [logoutError, setLogoutError] = useState(false);
-  const items = NAV_BY_ROLE[role];
-  const headerItem = isMobile ? items.find((item) => item.mobileHeader) : undefined;
-  const activeItem = items.find((item) => pathname === item.href ||
-    (item.href.split("/").length > 2 && pathname.startsWith(item.href)));
-
-  const navigation = (
-    <View style={isMobile ? styles.navigation : [styles.sidebar, !isDesktop && styles.rail]}>
-      {isDesktop ? (
-        <View style={styles.brand}>
-          <View style={styles.brandMark} />
-          <View>
-            <Text style={styles.brandTitle}><LocaleText>Assess-Matrix</LocaleText></Text>
-            <Text style={styles.brandMeta}>{ROLE_LABEL[role]}</Text>
-          </View>
-        </View>
-      ) : null}
-      <View style={isMobile ? styles.mobileNavItems : styles.desktopNavItems}>
-        {items.filter((item) => !isMobile || !item.mobileHeader).map((item) => {
-          const selected =
-            pathname === item.href ||
-            (item.href.split("/").length > 2 && pathname.startsWith(item.href));
-          return (
-            <Link href={item.href as never} asChild key={item.href}>
-              <Pressable
-                accessibilityRole="link"
-                accessibilityState={{ selected }}
-                style={StyleSheet.flatten([
-                  styles.navItem,
-                  isMobile && styles.mobileNavItem,
-                  selected && styles.navItemSelected,
-                ])}
-              >
-                <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-                  <Icon name={item.icon} size={18} color={selected ? palette.action : palette.muted} />
-                  <Text numberOfLines={1} style={[styles.navText, selected && styles.navTextSelected]}>{item.label}</Text>
-                </View>
-              </Pressable>
-            </Link>
-          );
-        })}
+  const navigation = <View style={{ width: 258, backgroundColor: "#174b44", padding: 14, gap: 12 }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8 }}>
+      <View style={{ backgroundColor: "#d8ef91", width: 40, height: 40, borderRadius: 14, alignItems: "center", justifyContent: "center" }}>
+        <Text style={{ color: "#1c2c2a", fontWeight: "800", fontSize: 18 }}>A</Text>
       </View>
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: "white", fontWeight: "700" }}>Assess-Matrix</Text>
+        <Text style={{ color: "#c2d8d0", fontSize: 11 }}>Academic workspace</Text>
+      </View>
+      {!isDesktop && <Pressable accessibilityLabel={t("Close menu")} accessibilityRole="button" hitSlop={12} onPress={() => setOpen(false)}>
+        <Icon name="close" size={24} color="white" />
+      </Pressable>}
     </View>
-  );
+    <View style={{ backgroundColor: "#22564d", borderRadius: 11, padding: 12, borderWidth: 1, borderColor: "#46756b" }}>
+      <Text style={{ color: "white", fontWeight: "700" }} numberOfLines={1}>{name}</Text>
+      <Text style={{ color: "#c2d8d0", fontSize: 12 }}>{roleLabel}</Text>
+    </View>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 4 }}>
+      {nav.map((item) => {
+        const selected = pathname === item.href;
+        return <Link href={item.href as never} asChild key={item.href}>
+          <Pressable accessibilityRole="link" accessibilityState={{ selected }} onPress={() => setOpen(false)}
+            style={{ minHeight: 44, borderRadius: 11, flexDirection: "row", gap: 10, alignItems: "center",
+              paddingHorizontal: 10, backgroundColor: selected ? "#2a665c" : "transparent",
+              borderLeftWidth: 3, borderLeftColor: selected ? "#d8ef91" : "transparent" }}>
+            <Icon name={item.icon} color={selected ? "#d8ef91" : "#b2d4c8"} />
+            <Text style={{ flex: 1, fontSize: 13, color: "white", fontWeight: "600" }}>{item.label}</Text>
+          </Pressable>
+        </Link>;
+      })}
+    </ScrollView>
+    <Pressable accessibilityRole="button" onPress={() => { setOpen(false); workspace.logout(); }}
+      style={{ flexDirection: "row", gap: 10, alignItems: "center", minHeight: 44, paddingHorizontal: 12 }}>
+      <Icon name="signOut" color="white" /><Text style={{ color: "white" }}>Sign out</Text>
+    </Pressable>
+  </View>;
 
-  return (
-    <View style={[styles.root, isMobile && { flexDirection: "column" }]}>
-      {!isMobile ? navigation : null}
+  return <WorkspaceContext.Provider value={workspace.counts}>
+    <SafeAreaView style={{ flex: 1, flexDirection: "row", backgroundColor: palette.surface }}>
+      {isDesktop ? navigation : <Modal transparent visible={open} onRequestClose={() => setOpen(false)} animationType="fade">
+        <SafeAreaView style={{ flex: 1, flexDirection: "row", backgroundColor: "#10231f80" }}>
+          {navigation}
+          <Pressable style={{ flex: 1 }} accessibilityLabel={t("Close menu")} onPress={() => setOpen(false)} />
+        </SafeAreaView>
+      </Modal>}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <View style={styles.header}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-            {activeItem && <Icon name={activeItem.icon} size={19} color={palette.action} />}
-            <Text numberOfLines={1} style={[styles.brandTitle, { flexShrink: 1 }]}>{activeItem?.label ?? ROLE_LABEL[role]}</Text>
-          </View>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-          {headerItem && pathname !== headerItem.href && <Link href={headerItem.href as never} asChild>
-            <Pressable accessibilityRole="link" accessibilityLabel={headerItem.label}
-              accessibilityState={{ selected: pathname === headerItem.href }}
-              style={[styles.signOut, { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5,
-                minWidth: isMobile ? 44 : undefined }]}>
-              <Icon name={headerItem.icon} size={17} color={palette.action} />{!isMobile && <Text numberOfLines={1} style={styles.signOutText}>{headerItem.label}</Text>}
-            </Pressable>
-          </Link>}
-          <ThemeToggle />
-          <LanguageToggle />
-          <Link href={INBOX_ROUTE[role] as never} asChild>
-            <Pressable accessibilityRole="link" style={[styles.signOut, { flexDirection: "row", alignItems: "center", gap: 5 }]}>
-              <Icon name="inbox" size={17} color={palette.action} />{!isMobile && <Text style={styles.signOutText}><LocaleText>Inbox</LocaleText></Text>}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 62, paddingHorizontal: 10,
+          borderBottomColor: palette.border, borderBottomWidth: 1 }}>
+          {!isDesktop && <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={t("Menu")}
+            style={{ width: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
+            <Icon name="menu" size={22} color={palette.text} />
+          </Pressable>}
+          <Text style={{ flex: 1, fontWeight: "700" }} numberOfLines={2}>{active.label}</Text>
+          <ThemeToggle /><LanguageToggle />
+          <Link href={workspace.inbox.href as never} asChild>
+            <Pressable accessibilityRole="link" accessibilityLabel={t("Inbox") + (unread ? " (" + unread + ")" : "")}
+              style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 11, borderWidth: 1, borderColor: palette.border }}>
+              <Icon name="inbox" color={palette.action} size={20} />
+              {unread > 0 && <View style={{ position: "absolute", right: 6, top: 6, borderRadius: 4, width: 7, height: 7, backgroundColor: palette.error }} />}
             </Pressable>
           </Link>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => { void auth.logout().catch(() => setLogoutError(true)); }}
-            style={[styles.signOut, { flexDirection: "row", alignItems: "center", gap: 5 }]}
-          >
-            <Icon name="signOut" size={17} color={palette.action} />{!isMobile && <Text style={styles.signOutText}><LocaleText>Sign out</LocaleText></Text>}
-          </Pressable>
-          </View>
         </View>
-        {logoutError && (
-          <Text accessibilityRole="alert" style={styles.error}><LocaleText>Could not sign out. Try again.</LocaleText></Text>
-        )}
-        <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
+        <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" style={{ backgroundColor: palette.background }}
+          contentContainerStyle={{ flexGrow: 1, padding: isDesktop ? 30 : 16, gap: 10 }}>
+          <Text style={{ color: palette.action, letterSpacing: 1, textTransform: "uppercase", fontWeight: "700", fontSize: 11 }}>{roleLabel}</Text>
+          {workspace.logoutError && <Text accessibilityRole="alert" style={{ color: palette.error }}>Could not sign out. Try again.</Text>}
+          {children}
+        </ScrollView>
+        {!isDesktop && <View style={{ flexDirection: "row", padding: 6, borderTopColor: palette.border, borderTopWidth: 1 }}>
+          {nav.slice(0, 5).map((item) => {
+            const selected = pathname === item.href;
+            const color = selected ? palette.action : palette.muted;
+            return <Link key={item.href} href={item.href as never} asChild>
+              <Pressable accessibilityRole="link" accessibilityState={{ selected }} accessibilityLabel={t(item.label)}
+                style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 3, padding: 5, minHeight: 54,
+                  backgroundColor: selected ? palette.brandTint : "transparent", borderRadius: 11 }}>
+                <Icon name={item.icon} color={color} size={20} />
+                <Text numberOfLines={1} style={{ fontSize: 11, color, fontWeight: "600" }}>{compactLabel(item)}</Text>
+              </Pressable>
+            </Link>;
+          })}
+        </View>}
       </View>
-      {isMobile ? navigation : null}
-    </View>
-  );
+    </SafeAreaView>
+  </WorkspaceContext.Provider>;
 }
-
-const createStyles = (color: Palette) => StyleSheet.create({
-  root: { backgroundColor: color.background, flex: 1, flexDirection: "row" },
-  content: { flexGrow: 1, maxWidth: 1200, padding: spacing.xl, width: "100%" },
-  navigation: {
-    backgroundColor: color.surface,
-    borderColor: color.border,
-    borderTopWidth: 1,
-  },
-  sidebar: {
-    backgroundColor: color.surface,
-    borderColor: color.border,
-    borderRightWidth: 1,
-    borderTopWidth: 0,
-    minWidth: 240,
-    position: "relative",
-    width: 240,
-  },
-  rail: { minWidth: 104, width: 104 },
-  header: {
-    alignItems: "center",
-    backgroundColor: color.surface,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingHorizontal: spacing.lg,
-  },
-  brand: { alignItems: "center", flexDirection: "row", gap: spacing.md, padding: spacing.xl },
-  brandMark: { backgroundColor: color.brand, borderRadius: 10, height: 40, width: 40 },
-  brandTitle: { color: color.text, fontSize: 18, fontWeight: "700" },
-  brandMeta: { color: color.muted, fontSize: 12 },
-  desktopNavItems: { gap: spacing.xs, paddingHorizontal: spacing.md },
-  mobileNavItems: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-around" },
-  mobileNavItem: { flexGrow: 1, maxWidth: "100%", paddingHorizontal: spacing.xs },
-  navItem: {
-    alignItems: "center",
-    borderRadius: 8,
-    justifyContent: "center",
-    minHeight: touchTarget,
-    paddingHorizontal: spacing.sm,
-  },
-  navItemSelected: { backgroundColor: color.brandTint },
-  navText: { color: color.muted, fontSize: 13, fontWeight: "600" },
-  navTextSelected: { color: color.onBrandTint },
-  signOut: { minHeight: touchTarget, justifyContent: "center" },
-  signOutText: { color: color.action, fontWeight: "700" },
-  error: { color: color.error, padding: spacing.lg },
-});
-const lightStyles = createStyles(color);
-const darkStyles = createStyles(darkColor);

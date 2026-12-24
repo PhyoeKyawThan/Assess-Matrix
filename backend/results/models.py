@@ -22,6 +22,20 @@ class ResultSheet(models.Model):
         return str(self.module_offering_id)
 
 
+class Readiness(models.Model):
+    sheet = models.ForeignKey(ResultSheet, on_delete=models.PROTECT, related_name="approvals")
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    revision = models.PositiveIntegerField()
+    recorded_at = models.DateTimeField(auto_now_add=True)
+    cleared_at = models.DateTimeField(null=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["sheet", "revision"])]
+
+    def __str__(self) -> str:
+        return f"{self.sheet_id} · {self.actor_id}"
+
+
 class ReviewSnapshot(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     sheet = models.ForeignKey(ResultSheet, on_delete=models.PROTECT, related_name="snapshots")

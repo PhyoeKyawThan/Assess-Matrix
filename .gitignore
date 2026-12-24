@@ -1,4 +1,6 @@
 # Local university source documents and generated enrollment workbooks
 /docs/requirements/
+/outputs/academic-setup-*/
+/backend/backup_*.sql
 /outputs/enrollment-import-*/
 /outputs/semester-placement-template-*/

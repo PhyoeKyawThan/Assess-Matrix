@@ -1,2 +1,5 @@
-import { RoleSection } from "@/features/shell/presentation/role-section";
-export default function Route() { return <RoleSection title="Users" />; }
+import { UsersScreen } from "@/features/users/presentation/users-screen";
+
+export default function Route() {
+  return <UsersScreen />;
+}

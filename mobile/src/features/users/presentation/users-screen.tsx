@@ -204,7 +204,8 @@ export function UsersScreen({ fixedRole }: { fixedRole?: AdminUser["role"] } = {
     <div className="users-screen" style={theme}>
       <style>{styles}</style>
       <div className="users-header">
-        <h1><LocaleText>{fixedRole === "STUDENT" ? "Students" : "Users"}</LocaleText></h1>
+        <div><h1>{t(fixedRole === "STUDENT" ? "Student directory" : "User directory")}</h1>
+          <p className="users-muted">{t(fixedRole === "STUDENT" ? "Find student accounts and review their academic history." : "Manage staff access and account setup.")}</p></div>
         <button type="button" className="users-primary" disabled={editor !== undefined}
           onClick={() => { setNotice(""); setEditor(null); }}><Icon name="add" size={17} />{" "}<LocaleText>{fixedRole === "STUDENT" ? "Add student" : "Add user"}</LocaleText></button>
       </div>
@@ -295,23 +296,23 @@ export function UsersScreen({ fixedRole }: { fixedRole?: AdminUser["role"] } = {
 }
 
 const styles = `
-  .users-screen { display: grid; gap: 16px; color: var(--users-text); font-family: system-ui, sans-serif; line-height: 1.45; }
+  .users-screen { display: grid; gap: 20px; min-width: 0; color: var(--users-text); line-height: 1.45; }
   .users-screen h1, .users-screen h2, .users-screen p { margin: 0; }
-  .users-screen h1 { font-size: 1.65rem; }
+  .users-screen h1 { letter-spacing: -.035em; line-height: 1.2; margin-bottom: 6px; }
   .users-screen h2 { font-size: 1.2rem; margin-bottom: 12px; }
   .users-header, .users-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .users-header { justify-content: space-between; }
-  .users-card { background: var(--users-surface); border: 1px solid var(--users-border); border-radius: 8px; padding: 14px; }
+  .users-card { background: var(--users-surface); border: 1px solid var(--users-border); border-radius: 18px; padding: 18px; box-shadow: 0 12px 32px #23352d0d; }
   .users-fields, .users-filters { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 178px), 1fr)); align-items: end; }
   .users-fields { align-items: start; margin-bottom: 14px; }
   .users-field { display: grid; gap: 5px; min-width: 0; }
   .users-screen label { font-weight: 600; }
   .users-screen input, .users-screen select, .users-screen button {
-    box-sizing: border-box; min-height: 44px; border: 1px solid var(--users-muted); border-radius: 6px; color: var(--users-text);
+    box-sizing: border-box; min-height: 46px; border: 1px solid var(--users-border); border-radius: 11px; color: var(--users-text);
     background: var(--users-surface); padding: 7px 10px; font: inherit;
   }
   .users-screen input, .users-screen select { width: 100%; }
-  .users-screen input[type="search"] { padding-left: 38px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23526875' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: 11px center; }
+  .users-screen input[type="search"] { padding-left: 38px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%236c7772' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: 11px center; }
   .users-screen button { font-weight: 600; cursor: pointer; display: inline-flex; gap: 7px; align-items: center; justify-content: center; }
   .users-screen button:disabled { opacity: .55; cursor: default; }
   .users-screen :focus-visible { outline: 2px solid var(--users-action); outline-offset: 2px; }
@@ -319,7 +320,7 @@ const styles = `
   .users-screen small, .users-muted, .users-count, .users-notice { color: var(--users-muted); font-weight: 400; overflow-wrap: anywhere; }
   .users-notice:empty { display: none; }
   .users-screen .users-error { color: var(--users-error); white-space: pre-line; margin-bottom: 10px; }
-  .users-dialog-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; background: #071c2dbb; }
+  .users-dialog-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; background: #1c2c2a99; }
   .users-dialog { width: min(100%, 560px); max-height: min(88vh, 760px); overflow-y: auto; }
   .users-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
   .users-record { display: grid; align-items: center; gap: 12px; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; overflow-wrap: anywhere; }

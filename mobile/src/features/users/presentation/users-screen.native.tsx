@@ -204,5 +204,37 @@ function UserEditor({ visible, account, fixedRole, ownId, saving, error, onClose
 }
 
 function makeStyles(p: ReturnType<typeof useAppTheme>["palette"]) {
-  return StyleSheet.create({ page: { flex: 1, gap: spacing.md, backgroundColor: p.background }, headingRow: { flexDirection: "row", alignItems: "center", gap: spacing.md }, headingIcon: { width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: p.brandTint }, title: { color: p.text, fontSize: 24, fontWeight: "800" }, sectionTitle: { flex: 1, color: p.text, fontSize: 18, fontWeight: "700" }, muted: { color: p.muted, fontSize: 14 }, card: { padding: spacing.md, gap: spacing.sm, borderWidth: 1, borderColor: p.border, borderRadius: 16, backgroundColor: p.surface }, userCard: { padding: spacing.md, gap: spacing.sm, borderWidth: 1, borderColor: p.border, borderRadius: 16, backgroundColor: p.surface }, userTop: { flexDirection: "row", alignItems: "center", gap: spacing.md }, userName: { color: p.text, fontSize: 16, fontWeight: "700" }, input: { minHeight: 46, paddingHorizontal: spacing.md, borderWidth: 1, borderColor: p.border, borderRadius: 10, color: p.text, backgroundColor: p.background }, picker: { color: p.text, backgroundColor: p.background }, actionRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm }, primaryButton: { minHeight: 44, paddingHorizontal: spacing.md, borderRadius: 10, backgroundColor: p.action, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.xs }, primaryText: { color: p.onAction, fontWeight: "700" }, secondaryButton: { minHeight: 44, paddingHorizontal: spacing.md, borderWidth: 1, borderColor: p.border, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: p.surface }, secondaryText: { color: p.text, fontWeight: "600" }, iconButton: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: p.border, borderRadius: 10, backgroundColor: p.surface }, badges: { flexDirection: "row", gap: spacing.sm }, roleBadge: { color: p.action, backgroundColor: p.brandTint, overflow: "hidden", borderRadius: 30, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, fontWeight: "700" }, statusBadge: { overflow: "hidden", borderRadius: 30, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, fontWeight: "700" }, active: { color: p.success, backgroundColor: "#E7F6EE" }, inactive: { color: p.warning, backgroundColor: "#FFF3D9" }, warning: { color: p.warning }, notice: { color: p.success }, errorCard: { padding: spacing.md, borderWidth: 1, borderColor: p.error, borderRadius: 12 }, error: { color: p.error, marginVertical: spacing.sm }, link: { color: p.action, fontWeight: "700" }, label: { color: p.text, fontWeight: "600", marginTop: spacing.sm }, disabled: { opacity: 0.45 }, modal: { gap: spacing.sm, padding: spacing.lg, borderTopLeftRadius: 22, borderTopRightRadius: 22, backgroundColor: p.surface } });
+  return StyleSheet.create({
+    page: { flex: 1, gap: spacing.md, backgroundColor: p.background },
+    headingRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+    headingIcon: { width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: p.brandTint },
+    title: { color: p.text, fontSize: 24, fontWeight: "800" },
+    sectionTitle: { flex: 1, color: p.text, fontSize: 18, fontWeight: "700" },
+    muted: { color: p.muted, fontSize: 14 },
+    card: { padding: spacing.md, gap: spacing.sm, borderWidth: 1, borderColor: p.border, borderRadius: 18, backgroundColor: p.surface },
+    userCard: { padding: spacing.md, gap: spacing.sm, borderWidth: 1, borderColor: p.border, borderRadius: 18, backgroundColor: p.surface },
+    userTop: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+    userName: { color: p.text, fontSize: 16, fontWeight: "700" },
+    input: { minHeight: 46, paddingHorizontal: spacing.md, borderWidth: 1, borderColor: p.border, borderRadius: 11, color: p.text, backgroundColor: p.surface },
+    picker: { color: p.text, backgroundColor: p.surface },
+    actionRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm },
+    primaryButton: { minHeight: 44, paddingHorizontal: spacing.md, borderRadius: 11, backgroundColor: p.action, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.xs },
+    primaryText: { color: p.onAction, fontWeight: "700" },
+    secondaryButton: { minHeight: 44, paddingHorizontal: spacing.md, borderWidth: 1, borderColor: p.border, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: p.surface },
+    secondaryText: { color: p.text, fontWeight: "600" },
+    iconButton: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: p.border, borderRadius: 11, backgroundColor: p.surface },
+    badges: { flexDirection: "row", gap: spacing.sm },
+    roleBadge: { color: p.action, backgroundColor: p.brandTint, overflow: "hidden", borderRadius: 30, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, fontWeight: "700" },
+    statusBadge: { overflow: "hidden", borderRadius: 30, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, fontWeight: "700" },
+    active: { color: p.success, backgroundColor: p.brandTint },
+    inactive: { color: p.warning, backgroundColor: p.warning + "22" },
+    warning: { color: p.warning },
+    notice: { color: p.success },
+    errorCard: { padding: spacing.md, borderWidth: 1, borderColor: p.error, borderRadius: 12 },
+    error: { color: p.error, marginVertical: spacing.sm },
+    link: { color: p.action, fontWeight: "700" },
+    label: { color: p.text, fontWeight: "600", marginTop: spacing.sm },
+    disabled: { opacity: 0.45 },
+    modal: { gap: spacing.sm, padding: spacing.lg, borderTopLeftRadius: 22, borderTopRightRadius: 22, backgroundColor: p.surface },
+  });
 }

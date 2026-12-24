@@ -1,6 +1,6 @@
-# Semester-only academic workflow
+# Semester-based program module workflow
 
-> Superseded on 2026-12-18: UCSH confirmed that module program classification is unnecessary. The current module catalog uses only code, name, and semester; student program identity remains on placements. Roster matching is semester-only. See [API 0.31.0](../api.md).
+> Historical decision record. The current workflow supersedes the one-program-neutral module mapping described here: modules map to CST for semesters 1–2 and CS, CT or both for semesters 3–10. See [API 0.42.0](../api.md).
 
 Simplify academic setup to match the university’s source data and the agreed direct module catalog. Remove curriculum versioning and legacy workflow where it no longer serves that model; plan the changes so they can be checked against the empty local database without treating it as permission to discard shared or production data.
 

@@ -19,7 +19,11 @@ from .services import Action, open_draft, transition
 
 
 class ResultSheetScope(SubmissionScope[ResultSheet]):
-    read_roles: tuple[User.Role, ...] = (User.Role.LECTURER, User.Role.STUDENT_AFFAIRS)
+    read_roles: tuple[User.Role, ...] = (
+        User.Role.LECTURER,
+        User.Role.STUDENT_AFFAIRS,
+        User.Role.ADMIN,
+    )
     serializer_class: type[ResultSheetSummarySerializer] = ResultSheetSerializer
 
     def get_queryset(self) -> QuerySet[ResultSheet]:
@@ -48,15 +52,32 @@ class OfferingResultSheet(ResultSheetScope):
 
 
 class ResultSheetQueue(ResultSheetScope, generics.ListAPIView[ResultSheet]):
-    read_roles = (User.Role.STUDENT_AFFAIRS,)
+    read_roles = (
+        User.Role.ADMIN,
+        User.Role.STUDENT_AFFAIRS,
+    )
     serializer_class = ResultSheetSummarySerializer
 
     def get_queryset(self) -> QuerySet[ResultSheet]:
-        rows = super().get_queryset()
+        rows = super().get_queryset().prefetch_related(
+            "module_offering__teachers__lecturer", "approvals__actor", "reviewevent_set__actor"
+        )
         params = self.request.query_params
         if "academic_period_id" in params:
             period = serializers.UUIDField().run_validation(params["academic_period_id"])
             rows = rows.filter(module_offering__academic_period_id=period)
+        for key, path in [
+            ("module_code", "module__code__icontains"),
+            ("academic_year", "academic_period__academic_year__name"),
+            ("term", "academic_period__term"),
+        ]:
+            if params.get(key):
+                value = (
+                    serializers.ChoiceField(choices=[1, 2]).run_validation(params[key])
+                    if key == "term"
+                    else params[key]
+                )
+                rows = rows.filter(**{"module_offering__" + path: value})
         if "semester" in params:
             semester = serializers.IntegerField(min_value=1, max_value=10).run_validation(
                 params["semester"]
@@ -75,18 +96,30 @@ class ResultSheetQueue(ResultSheetScope, generics.ListAPIView[ResultSheet]):
 
 
 class ResultSheetAction(ResultSheetScope):
-    write_roles = (User.Role.STUDENT_AFFAIRS,)
+    write_roles = (
+        User.Role.ADMIN,
+        User.Role.STUDENT_AFFAIRS,
+    )
     action: Action = "verify"
 
     def post(self, request: Request, id: UUID) -> Response:
         sheet = self.get_object()
         revision = expected_revision(request)
         reason = ""
-        if self.action == "return":
+        withdraw = False
+        if (
+            self.action == "submit"
+            and isinstance(request.data, dict)
+            and "withdraw" in request.data
+        ):
+            withdraw = serializers.BooleanField().run_validation(request.data["withdraw"])
+            if set(request.data) != {"withdraw"}:
+                raise serializers.ValidationError("Invalid readiness fields.")
+        elif self.action == "return":
             body = ReasonSerializer(data=request.data)
             body.is_valid(raise_exception=True)
             reason = body.validated_data["reason"]
         else:
             EmptyActionSerializer(data=request.data).is_valid(raise_exception=True)
-        sheet = transition(sheet, self.actor, self.action, revision, reason)
+        sheet = transition(sheet, self.actor, self.action, revision, reason, withdraw)
         return Response(self.get_serializer(sheet).data)

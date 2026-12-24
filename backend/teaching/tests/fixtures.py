@@ -15,6 +15,7 @@ def assigned_offering() -> tuple[APIClient, dict[str, Any], dict[str, Any]]:
         code="SYN-CST-01",
         title="Synthetic common module",
         semester=1,
+        program_codes=["CST"],
     )
     year = submit(
         admin, "academic-years", name="2027", starts_on="2027-01-01", ends_on="2027-12-31"
@@ -27,13 +28,13 @@ def assigned_offering() -> tuple[APIClient, dict[str, Any], dict[str, Any]]:
         starts_at="2027-01-01T00:00:00Z",
         ends_at="2027-07-01T00:00:00Z",
     )
-    offering = submit(
-        admin, "module-offerings", academic_period_id=period["id"], module_id=module["id"]
-    )
-    submit(
+    assignment = submit(
         admin,
-        "teaching-assignments",
-        module_offering_id=offering["id"],
-        lecturer_id=str(User.objects.get(username=User.Role.LECTURER).pk),
+        f"academic-periods/{period['id']}/module-assignments",
+        module_id=module["id"],
+        program_code="CST",
+        section="",
+        lecturer_ids=[str(User.objects.get(username=User.Role.LECTURER).pk)],
     )
+    offering = {"id": assignment["module_offering_id"]}
     return lecturer, offering, {"academic_period_id": period["id"], "academic_year_id": year["id"]}

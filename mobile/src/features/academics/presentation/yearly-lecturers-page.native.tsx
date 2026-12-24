@@ -1,5 +1,5 @@
 import { assignmentKey, cohortParams } from "../domain/teaching";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Picker } from "@react-native-picker/picker";
 
@@ -19,7 +19,7 @@ import { listChoices, saveCatalog } from "../data/catalog-api";
 const issue = (error: unknown) => error instanceof Error ? error.message : "The request failed.";
 const count = (n: number, label: string) => `${n} ${label}${n === 1 ? "" : "s"}`;
 
-export function YearlyLecturersPage() {
+export function YearlyLecturersPage(_props: { embedded?: boolean } = {}) {
   const { palette } = useAppTheme(); const { t } = useI18n();
   const [years, setYears] = useState<AcademicYearsRecord[]>(); const [periods, setPeriods] = useState<AcademicPeriodsRecord[]>([]); const [periodId, setPeriodId] = useState(""); const [catalogModules, setCatalogModules] = useState<ModulesRecord[]>();
   const [year, setYear] = useState(""); const [newYear, setNewYear] = useState(false);
@@ -48,12 +48,12 @@ export function YearlyLecturersPage() {
   function load() { setError(""); setNotice(""); setData(undefined); setGroup(draft); setSearch(searchDraft.trim()); setSemester(semesterDraft); setPage(1); setRevision((n) => n + 1); }
   function saved(receipt: ModuleAssignmentReceipt) {
     setData((current) => current && ({ ...current, results: current.results.map((row) => assignmentKey(row) === assignmentKey(receipt)
-      ? { ...row, module_offering_id: receipt.module_offering_id, lecturer_id: receipt.lecturer_id, lecturer_label: receipt.lecturer_label } : row) }));
+      ? { ...row, ...receipt, module_offering_id: receipt.module_offering_id, lecturer_id: receipt.lecturer_id, lecturer_label: receipt.lecturer_label } : row) }));
     setEditing(undefined); setNotice(`${receipt.lecturer_label} assigned for Term ${selectedPeriod?.term}.`);
   }
   return <ScrollView style={styles.page} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
     <View style={styles.heading}><View style={styles.headingIcon}><Icon name="teaching" size={22} color={palette.action} /></View><View style={{ flex: 1 }}>
-      <Text style={styles.title}>Module assignments</Text><Text style={styles.muted}>Assign one lecturer to each program and section for this term.</Text></View>
+      <Text style={styles.title}>Module assignments</Text><Text style={styles.muted}>Assign lecturers to each program and section for this term.</Text></View>
       <Pressable style={styles.outlineButton} onPress={() => { setError(""); setNewYear(true); }}><Icon name="add" color={palette.action} /><Text style={styles.actionText}>New year</Text></Pressable></View>
     {!!error && !editing && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
     {!!notice && <Text accessibilityRole="alert" style={styles.success}>{notice}</Text>}
@@ -104,17 +104,22 @@ function NewYearModal({ onClose, onCreated }: { onClose: () => void; onCreated: 
 }
 
 function LecturerModal({ year, period, module, error, onError, onClose, onSaved }: { year: AcademicYearsRecord; period: AcademicPeriodsRecord; module: ModuleAssignmentModule; error: string; onError: (e: string) => void; onClose: () => void; onSaved: (r: ModuleAssignmentReceipt) => void }) {
-  const { palette } = useAppTheme(); const { t } = useI18n();
+  const { palette } = useAppTheme();
   const [queryDraft, setQueryDraft] = useState(""); const [query, setQuery] = useState(""); const [queryRevision, setQueryRevision] = useState(0); const [lecturers, setLecturers] = useState<AdminUser[]>([]);
-  const [selection, setSelection] = useState(""); const [loading, setLoading] = useState(true); const [review, setReview] = useState(false); const [saving, setSaving] = useState(false); const s = makeStyles(palette);
+  const [team,setTeam]=useState<string[]>(module.lecturer_ids ?? []);
+  const [names,setNames]=useState<Record<string,string>>(()=>Object.fromEntries((module.lecturer_ids??[]).map((id,i)=>[id,module.lecturer_label?.split(", ")[i]??id])));
+  function toggle(id:string,name:string){
+    setNames(old=>({...old,[id]:name}));
+    setTeam(old=>old.includes(id)?old.filter(key=>key!==id):[...old,id]);
+  } const [loading, setLoading] = useState(true); const [review, setReview] = useState(false); const [saving, setSaving] = useState(false); const s = makeStyles(palette);
   useEffect(() => { let active = true;
     void listUsers({ search: query, role: "LECTURER", status: "true" }, 1).then((result) => { if (active) setLecturers(result.results); })
       .catch((caught: unknown) => { if (active) onError(issue(caught)); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [query, queryRevision, onError]);
-  const selected = useMemo(() => lecturers.find((row) => row.id === selection), [lecturers, selection]);
+  const selected=team.length>0;
   async function save() { if (!selected || saving) return; setSaving(true); onError("");
-    try { const response = await authenticatedFetch(`/academic-periods/${period.id}/module-assignments/`, { method: "POST", body: JSON.stringify({ module_id: module.module_id, program_code:module.program_code, section:module.section, lecturer_id: selected.id }) }); onSaved(await readJson<ModuleAssignmentReceipt>(response, "lecturer_id")); }
+    try { const response = await authenticatedFetch(`/academic-periods/${period.id}/module-assignments/`, { method: "POST", body: JSON.stringify({ module_id: module.module_id, program_code:module.program_code, section:module.section, lecturer_ids:team }) }); onSaved(await readJson<ModuleAssignmentReceipt>(response, "lecturer_id")); }
     catch (caught) { onError(issue(caught)); } finally { setSaving(false); }
   }
   return <Modal visible transparent animationType="slide" onRequestClose={onClose}><View style={s.scrim}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: "flex-end" }}><View style={s.modal}>
@@ -123,16 +128,17 @@ function LecturerModal({ year, period, module, error, onError, onClose, onSaved 
     {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
     {!review ? <>
       <Text style={s.label}>Lecturer username or email</Text><TextInput style={s.input} value={queryDraft} maxLength={254} onChangeText={setQueryDraft} placeholder="Search active lecturers" />
-      <Pressable style={s.outlineButton} onPress={() => { setLoading(true); setLecturers([]); setSelection(""); onError(""); setQuery(queryDraft.trim()); setQueryRevision((n) => n + 1); }}><Icon name="search" color={palette.action} /><Text style={s.actionText}>Find lecturers</Text></Pressable>
-      {loading ? <Text style={s.muted}>Loading lecturers…</Text> : <Picker selectedValue={selection} onValueChange={setSelection} style={s.picker}><Picker.Item label={t("Select lecturer")} value="" />{lecturers.map((row) => <Picker.Item key={row.id} value={row.id} label={`${row.username}${row.email ? ` · ${row.email}` : ""}`} />)}</Picker>}
+      <Pressable style={s.outlineButton} onPress={() => { setLoading(true); setLecturers([]);  onError(""); setQuery(queryDraft.trim()); setQueryRevision((n) => n + 1); }}><Icon name="search" color={palette.action} /><Text style={s.actionText}>Find lecturers</Text></Pressable>
+      {loading ? <Text style={s.muted}>Loading lecturers…</Text> : lecturers.map(row=><Pressable key={row.id} accessibilityRole="checkbox" accessibilityState={{checked:team.includes(row.id)}} style={s.outlineButton} onPress={()=>toggle(row.id,row.name ? row.name + " (" + row.username + ")" : row.username)}><Text style={s.body}>{team.includes(row.id)?"✓ ":""}{row.name || row.username} · {row.username}</Text></Pressable>)}
+      <Text style={s.label}>{team.map(id=>names[id]).join(", ")}</Text>
       <View style={s.actions}><Pressable disabled={!selected} style={[s.primaryButton, !selected && s.disabled]} onPress={() => setReview(true)}><Text style={s.primaryText}>Review assignment</Text></Pressable><Pressable style={s.outlineButton} onPress={onClose}><Text style={s.actionText}>Cancel</Text></Pressable></View>
     </> : <>
       <View style={s.reviewLine}><Text style={s.label}>Academic term</Text><Text style={s.body}>{year.name} · Term {period.term}</Text></View><View style={s.reviewLine}><Text style={s.label}>Module</Text><Text style={s.body}>{module.code} · {module.program_code} {module.section} · {module.title}</Text></View>
-      <View style={s.reviewLine}><Text style={s.label}>Current lecturer</Text><Text style={s.body}>{module.lecturer_label ?? "Unassigned"}</Text></View><View style={s.reviewLine}><Text style={s.label}>New lecturer</Text><Text style={s.body}>{selected?.username}</Text></View>
+      <View style={s.reviewLine}><Text style={s.label}>Current lecturer</Text><Text style={s.body}>{module.lecturer_label ?? "Unassigned"}</Text></View><View style={s.reviewLine}><Text style={s.label}>New lecturer</Text><Text style={s.body}>{team.map(id=>names[id]).join(", ")}</Text></View>
       <Text style={s.muted}>This assignment applies to this term only.</Text>
       <View style={s.actions}><Pressable disabled={saving} style={s.outlineButton} onPress={() => { onError(""); setReview(false); }}><Text style={s.actionText}>Back</Text></Pressable><Pressable disabled={saving} style={s.primaryButton} onPress={() => void save()}><Text style={s.primaryText}>{saving ? "Saving…" : "Save assignment"}</Text></Pressable></View>
     </>}
   </View></ScrollView></View></Modal>;
 }
 
-function makeStyles(p: ReturnType<typeof useAppTheme>["palette"]) { return StyleSheet.create({ page: { flex: 1, backgroundColor: p.background }, content: { gap: spacing.md, paddingBottom: spacing.xl }, heading: { flexDirection: "row", gap: spacing.sm, alignItems: "center" }, headingIcon: { width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: p.brandTint }, title: { color: p.text, fontSize: 22, fontWeight: "800" }, sectionTitle: { color: p.text, fontSize: 18, fontWeight: "700", flex: 1 }, muted: { color: p.muted, fontSize: 14, lineHeight: 20 }, label: { color: p.text, fontSize: 14, fontWeight: "600" }, input: { minHeight: 46, borderWidth: 1, borderColor: p.border, borderRadius: 10, paddingHorizontal: spacing.md, color: p.text, backgroundColor: p.background }, picker: { color: p.text, backgroundColor: p.background }, card: { padding: spacing.md, gap: spacing.sm, borderRadius: 16, borderWidth: 1, borderColor: p.border, backgroundColor: p.surface }, moduleCard: { padding: spacing.md, gap: spacing.md, borderRadius: 16, borderWidth: 1, borderColor: p.border, backgroundColor: p.surface }, moduleTitle: { flexDirection: "row", alignItems: "center", gap: spacing.sm }, moduleIcon: { width: 38, height: 38, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: p.brandTint }, moduleCode: { color: p.text, fontWeight: "800", fontSize: 16 }, moduleFoot: { flexDirection: "row", gap: spacing.sm, alignItems: "center", paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: p.border }, assignment: { color: p.success, fontWeight: "700", marginTop: spacing.xs }, actions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm }, primaryButton: { minHeight: 44, paddingHorizontal: spacing.md, borderRadius: 10, backgroundColor: p.action, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.xs }, primaryText: { color: p.onAction, fontWeight: "700" }, outlineButton: { minHeight: 44, paddingHorizontal: spacing.md, borderRadius: 10, borderWidth: 1, borderColor: p.border, backgroundColor: p.surface, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.xs }, actionText: { color: p.text, fontWeight: "600" }, paging: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, disabled: { opacity: .45 }, error: { color: p.error, padding: spacing.sm }, success: { color: p.success }, scrim: { flex: 1, justifyContent: "flex-end", backgroundColor: "#0008" }, modal: { gap: spacing.sm, padding: spacing.lg, backgroundColor: p.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22 }, modalHeading: { flexDirection: "row", alignItems: "center", gap: spacing.sm }, body: { color: p.text, flexShrink: 1 }, reviewLine: { gap: spacing.xs, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: p.border } }); }
+function makeStyles(p: ReturnType<typeof useAppTheme>["palette"]) { return StyleSheet.create({ page: { flex: 1, backgroundColor: p.background }, content: { gap: spacing.md, paddingBottom: spacing.xl }, heading: { flexDirection: "row", gap: spacing.sm, alignItems: "center" }, headingIcon: { width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: p.brandTint }, title: { color: p.text, fontSize: 22, fontWeight: "800" }, sectionTitle: { color: p.text, fontSize: 18, fontWeight: "700", flex: 1 }, muted: { color: p.muted, fontSize: 14, lineHeight: 20 }, label: { color: p.text, fontSize: 14, fontWeight: "600" }, input: { minHeight: 46, borderWidth: 1, borderColor: p.border, borderRadius: 10, paddingHorizontal: spacing.md, color: p.text, backgroundColor: p.background }, picker: { color: p.text, backgroundColor: p.background, width: "100%", minHeight: 46, height: 46, borderWidth: 1, borderColor: p.border, borderRadius: 10, paddingHorizontal: spacing.md }, card: { padding: spacing.md, gap: spacing.sm, borderRadius: 16, borderWidth: 1, borderColor: p.border, backgroundColor: p.surface }, moduleCard: { padding: spacing.md, gap: spacing.md, borderRadius: 16, borderWidth: 1, borderColor: p.border, backgroundColor: p.surface }, moduleTitle: { flexDirection: "row", alignItems: "center", gap: spacing.sm }, moduleIcon: { width: 38, height: 38, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: p.brandTint }, moduleCode: { color: p.text, fontWeight: "800", fontSize: 16 }, moduleFoot: { flexDirection: "row", gap: spacing.sm, alignItems: "center", paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: p.border }, assignment: { color: p.success, fontWeight: "700", marginTop: spacing.xs }, actions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm }, primaryButton: { minHeight: 44, paddingHorizontal: spacing.md, borderRadius: 10, backgroundColor: p.action, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.xs }, primaryText: { color: p.onAction, fontWeight: "700" }, outlineButton: { minHeight: 44, paddingHorizontal: spacing.md, borderRadius: 10, borderWidth: 1, borderColor: p.border, backgroundColor: p.surface, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.xs }, actionText: { color: p.text, fontWeight: "600" }, paging: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, disabled: { opacity: .45 }, error: { color: p.error, padding: spacing.sm }, success: { color: p.success }, scrim: { flex: 1, justifyContent: "flex-end", backgroundColor: "#0008" }, modal: { gap: spacing.sm, padding: spacing.lg, backgroundColor: p.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22 }, modalHeading: { flexDirection: "row", alignItems: "center", gap: spacing.sm }, body: { color: p.text, flexShrink: 1 }, reviewLine: { gap: spacing.xs, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: p.border } }); }

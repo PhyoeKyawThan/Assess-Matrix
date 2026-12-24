@@ -35,7 +35,7 @@ export function ReportsWeb() {
       {term && !report && !error && <p role="status"><LocaleText>Loading report…</LocaleText></p>}
       {report && <>
         <h3>{report.period_label}</h3>
-        <dl className="am-review-list">
+        <dl className="am-student-metrics">
           <div><dt><LocaleText>Enrolled students</LocaleText></dt><dd>{report.enrolled_student_count}</dd></div>
           <div><dt><LocaleText>Module offerings</LocaleText></dt><dd>{report.offering_count}</dd></div>
           <div><dt><LocaleText>Assigned offerings</LocaleText></dt><dd>{report.assigned_offering_count} / {report.offering_count}</dd></div>
@@ -51,7 +51,8 @@ export function ReportsWeb() {
             <td data-label={t("Result status")}>{t(resultStatusLabel(result_status))}</td>
             <td data-label={t("Comparable students")}>{analytics.graded_count} / {analytics.student_count}</td>
             <td data-label={t("Comparable items")}>{analytics.comparable_item_count}</td>
-            <td data-label={t("Mean")}>{t(percent(analytics.mean))}</td><td data-label={t("Median")}>{t(percent(analytics.median))}</td>
+            <td data-label={t("Mean")}>{t(percent(analytics.mean))}
+              {analytics.mean !== null && <progress className="am-meter" aria-label={t("Mean")} max={100} value={Number(analytics.mean)} />}</td><td data-label={t("Median")}>{t(percent(analytics.median))}</td>
           </tr>)}</tbody>
         </table></div> : <p><LocaleText>No module offerings are available for these filters.</LocaleText></p>}
         <Pager page={page} previous={report.previous} next={report.next} onChange={changePage} />

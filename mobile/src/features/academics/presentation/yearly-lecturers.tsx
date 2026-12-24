@@ -74,10 +74,15 @@ function LecturerEditor({ period, yearName, module, onSaved, onCancel }: {
   const [lecturers, setLecturers] = useState<AdminUser[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [selection, setSelection] = useState("");
+  const [team,setTeam]=useState<string[]>(module.lecturer_ids ?? []);
+  const [names,setNames]=useState<Record<string,string>>(()=>Object.fromEntries((module.lecturer_ids??[]).map((id,i)=>[id,module.lecturer_label?.split(", ")[i]??id])));
+  function toggle(id:string,name:string){
+    setNames(old=>({...old,[id]:name}));
+    setTeam(old=>old.includes(id)?old.filter(key=>key!==id):[...old,id]);
+  }
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const lecturer = lecturers.find(({ id }) => id === selection);
+  const lecturer=team.length>0;
 
   useEffect(() => heading.current?.focus(), [step]);
   useEffect(() => {
@@ -98,7 +103,7 @@ function LecturerEditor({ period, yearName, module, onSaved, onCancel }: {
     setError("");
     try {
       const response = await authenticatedFetch(`/academic-periods/${period.id}/module-assignments/`, {
-        method: "POST", body: JSON.stringify({ module_id: module.module_id, program_code:module.program_code, section:module.section, lecturer_id: lecturer.id }),
+        method: "POST", body: JSON.stringify({ module_id: module.module_id, program_code:module.program_code, section:module.section, lecturer_ids:team }),
       });
       onSaved(await readJson<ModuleAssignmentReceipt>(response, "lecturer_id"));
     } catch (caught) {
@@ -119,7 +124,6 @@ function LecturerEditor({ period, yearName, module, onSaved, onCancel }: {
           event.preventDefault();
           setLoading(true);
           setLecturers([]);
-          setSelection("");
           setError("");
           setQuery({ search: input.trim() });
         }}>
@@ -128,12 +132,10 @@ function LecturerEditor({ period, yearName, module, onSaved, onCancel }: {
           <div><button className="am-button" type="submit" disabled={loading}><LocaleText>Find lecturers</LocaleText></button></div>
         </form>
         {loading ? <p role="status"><LocaleText>Loading lecturers…</LocaleText></p> : lecturers.length > 0 ? (
-          <div className="am-field"><label htmlFor="yearly-lecturer"><LocaleText>Active lecturer</LocaleText></label>
-            <select id="yearly-lecturer" value={selection} onChange={(e) => setSelection(e.target.value)}>
-              <option value=""><LocaleText>Select lecturer</LocaleText></option>
-              {lecturers.map((row) => <option key={row.id} value={row.id}>{row.username}</option>)}
-            </select></div>
+          <fieldset className="am-form-grid"><legend><LocaleText>Lecturers</LocaleText></legend>
+          {lecturers.map(row=><label key={row.id}><input type="checkbox" checked={team.includes(row.id)} onChange={()=>toggle(row.id,row.name ? row.name + " (" + row.username + ")" : row.username)}/> {row.name || row.username} · {row.username}</label>)}</fieldset>
         ) : !error && <p><LocaleText>No active lecturers match.</LocaleText></p>}
+        <p>{team.map(id=>names[id]).join(", ")}</p>
         {hasMore && !loading && !error && <p className="am-meta"><LocaleText>Search by username or email to narrow the list.</LocaleText></p>}
         <div className="am-actions">
           <button className="am-button am-primary" type="button" disabled={!lecturer} onClick={() => setStep(2)}><LocaleText>Review assignment</LocaleText></button>
@@ -144,7 +146,7 @@ function LecturerEditor({ period, yearName, module, onSaved, onCancel }: {
           <div><dt><LocaleText>Academic year</LocaleText></dt><dd>{yearName} · Term {period.term}</dd></div>
           <div><dt><LocaleText>Module</LocaleText></dt><dd>{module.code} · {module.program_code} {module.section} · {module.title}</dd></div>
           <div><dt><LocaleText>Current lecturer</LocaleText></dt><dd>{module.lecturer_label ?? "Unassigned"}</dd></div>
-          <div><dt><LocaleText>New lecturer</LocaleText></dt><dd>{lecturer?.username}</dd></div>
+          <div><dt><LocaleText>New lecturer</LocaleText></dt><dd>{team.map(id=>names[id]).join(", ")}</dd></div>
         </dl>
         <p><LocaleText>This assignment applies to this term only.</LocaleText></p>
         <div className="am-actions">
@@ -240,7 +242,7 @@ export function YearlyLecturers() {
     onSaved={(receipt) => {
       setModules((current) => current && ({
         ...current, results: current.results.map((row) => assignmentKey(row) === assignmentKey(receipt)
-          ? { ...row, module_offering_id: receipt.module_offering_id, lecturer_id: receipt.lecturer_id, lecturer_label: receipt.lecturer_label } : row),
+          ? { ...row, ...receipt, module_offering_id: receipt.module_offering_id, lecturer_id: receipt.lecturer_id, lecturer_label: receipt.lecturer_label } : row),
       }));
       closeEditor();
       setNotice(`${editing.code} ${editing.program_code} ${editing.section} assigned to ${receipt.lecturer_label} for Term ${selectedPeriod?.term}.`);
@@ -250,7 +252,7 @@ export function YearlyLecturers() {
     <section className="am-panel" aria-labelledby="yearly-heading">
       <div className="am-page-head"><div>
         <h2 id="yearly-heading"><LocaleText>Module assignments</LocaleText></h2>
-        <p><LocaleText>Assign one lecturer to each program and section for this term.</LocaleText></p>
+        <p><LocaleText>Assign lecturers to each program and section for this term.</LocaleText></p>
       </div>
       <button id="yearly-new-button" type="button" className="am-button" onClick={(event) => {
           returnFocus.current = event.currentTarget.id;
@@ -258,6 +260,7 @@ export function YearlyLecturers() {
         }}><LocaleText>New academic year</LocaleText></button></div>
       {optionsError && <p role="alert" className="am-message am-error">{optionsError}</p>}
       {notice && <p role="status" className="am-message am-good">{notice}</p>}
+      <div className="am-form-grid">
       <div className="am-field"><label htmlFor="yearly-select"><LocaleText>Academic year</LocaleText></label>
         <select id="yearly-select" value={year} disabled={!years} onChange={(e) => { selectYear(e.target.value); }}>
           <option value="">{years ? "Select academic year" : "Loading academic years…"}</option>
@@ -267,29 +270,32 @@ export function YearlyLecturers() {
         <select id="assignment-term" value={periodId} onChange={(e) => { setPeriodId(e.target.value); setPage(1); setNotice(""); setError(""); setModules(undefined); }}>
           <option value="">Select term</option>{yearPeriods.map((period) => <option key={period.id} value={period.id}>Term {period.term}</option>)}
         </select></div>}
+      </div>
       {selectedYear && selectedPeriod && <>
         <form className="am-form-grid" onSubmit={(event) => { event.preventDefault(); apply(filters); }}>
           <div className="am-field"><label htmlFor="yearly-module-search"><LocaleText>Module code or title</LocaleText></label>
             <LocalizedInput id="yearly-module-search" type="search" value={filters.search} maxLength={150}
               onChange={(e) => setFilters({ ...filters, search: e.target.value })} /></div>
-          <label className="am-field"><LocaleText>Program</LocaleText>
-            <select value={filters.program} onChange={(event)=>setFilters({...filters,program:event.target.value})}>
+          <div className="am-field"><label htmlFor="yearly-program"><LocaleText>Program</LocaleText></label>
+            <select id="yearly-program" value={filters.program} onChange={(event)=>setFilters({...filters,program:event.target.value})}>
               <option value=""><LocaleText>All programs</LocaleText></option>{["CST","CS","CT"].map(code=><option key={code}>{code}</option>)}
             </select>
-          </label>
-          <label className="am-field"><LocaleText>Section</LocaleText>
-            <LocalizedInput value={filters.section} maxLength={12} placeholder="A, B, C…" onChange={(event)=>setFilters({...filters,section:event.target.value})}/>
-            <small><LocaleText>Enter a section to plan a class. Leave empty for all, or use * for unsplit.</LocaleText></small>
-          </label>
+          </div>
+          <div className="am-field"><label htmlFor="yearly-section"><LocaleText>Section</LocaleText></label>
+            <LocalizedInput id="yearly-section" aria-describedby="section-help" value={filters.section} maxLength={12} placeholder="A, B, C…" onChange={(event)=>setFilters({...filters,section:event.target.value})}/>
+          </div>
           <div className="am-field"><label htmlFor="yearly-semester"><LocaleText>Semester</LocaleText></label>
             <select id="yearly-semester" value={filters.semester} disabled={!modulesCatalog}
               onChange={(e) => setFilters({ ...filters, semester: e.target.value })}>
               <option value="">All semesters</option>
               {[...new Set((modulesCatalog ?? []).map((row) => row.semester))].sort((a,b) => a-b).map((value) => <option key={value} value={value}>{value}</option>)}
             </select></div>
-          <div className="am-actions">
+          <div className="am-summary-row" style={{ gridColumn: "1 / -1" }}>
+            <p className="am-meta" id="section-help"><LocaleText>Enter a section to plan a class. Leave empty for all, or use * for unsplit.</LocaleText></p>
+            <div className="am-actions">
             <button className="am-button am-primary" type="submit"><LocaleText>Apply filters</LocaleText></button>
             <button className="am-button" type="button" onClick={() => { setFilters(emptyFilters); apply(emptyFilters); }}><LocaleText>Clear</LocaleText></button>
+            </div>
           </div>
         </form>
         {error && <p role="alert" className="am-message am-error">{error}</p>}
@@ -297,7 +303,7 @@ export function YearlyLecturers() {
         {modules && <>
           <p role="status" className="am-meta">{count(modules.count, "module")}</p>
           {modules.results.length ? <div className="am-table-wrap">
-            <table role="table" aria-label="Module assignments" className="am-table">
+            <table role="table" aria-label="Module assignments" className="am-table am-assignments">
               <thead role="rowgroup"><tr role="row">
                 <th scope="col" role="columnheader"><LocaleText>Module</LocaleText></th><th scope="col" role="columnheader"><LocaleText>Assigned lecturer</LocaleText></th>
                 <th scope="col" role="columnheader"><LocaleText>Assignment</LocaleText></th>

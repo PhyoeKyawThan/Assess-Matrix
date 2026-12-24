@@ -1,9 +1,5 @@
 """Two explicit term imports, corrections and synthetic batch-scale checks."""
 
-from io import BytesIO
-from xml.etree import ElementTree
-from zipfile import ZipFile
-
 import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
@@ -30,31 +26,8 @@ pytestmark = pytest.mark.django_db
 
 
 def populated_template() -> bytes:
-    """Fill the actual download's first input cells while retaining its Excel formatting."""
-    stream = BytesIO()
-    fixture = sample()
-    ns = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
-    sheets = {f"xl/worksheets/sheet{i}.xml": name for i, name in enumerate(SHEETS, 1)}
-    with ZipFile(TEMPLATE) as source, ZipFile(stream, "w") as target:
-        for part in source.infolist():
-            body = source.read(part)
-            if part.filename in sheets:
-                root = ElementTree.fromstring(body)
-                for row, values in enumerate(fixture[sheets[part.filename]], 7):
-                    for col, value in enumerate(values, 66):
-                        cell = root.find(f".//{ns}c[@r='{chr(col)}{row}']")
-                        assert cell is not None
-                        if isinstance(value, int):
-                            cell.set("t", "n")
-                            ElementTree.SubElement(cell, ns + "v").text = str(value)
-                        elif value:
-                            cell.set("t", "inlineStr")
-                            ElementTree.SubElement(
-                                ElementTree.SubElement(cell, ns + "is"), ns + "t"
-                            ).text = value
-                body = ElementTree.tostring(root, encoding="utf-8")
-            target.writestr(part, body)
-    return stream.getvalue()
+    """Keep realistic workbook import data in the same plain row layout."""
+    return fixture_file(sample())
 
 
 def apply(client: APIClient, content: bytes, term: int) -> None:
@@ -136,7 +109,7 @@ def test_bulk_import_has_bounded_queries_and_distinct_program_rosters() -> None:
     data["T1 Enrollments"] = [
         [r[0], "CS" if i % 2 else "CT", 3, f"{i:03}"] for i, r in enumerate(data["Students"])
     ]
-    data["Modules"] = [[f"CS-{i}", f"Module {i}", 3] for i in range(1, 6)]
+    data["Modules"] = [[f"CS-{i}", f"Module {i}", 3, "CS,CT"] for i in range(1, 6)]
     data["T1 Assignments"] = [["CS-1", "L001", "CS", ""], ["CS-1", "L001", "CT", ""]]
     content = fixture_file(data)
     with CaptureQueriesContext(connection) as captured:

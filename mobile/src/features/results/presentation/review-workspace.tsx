@@ -1,3 +1,4 @@
+import { ReviewFilters, type Filters } from "./review-filters";
 import { LocaleText, Text, TextInput } from "@/shared/i18n/localized-text";
 import { useEffect, useState } from "react";
 import { useAppTheme } from "@/shared/theme/theme-provider";
@@ -11,7 +12,7 @@ import { spacing, type Palette } from "@/shared/theme/tokens";
 import { changeSheet, offeringSheet, reviewQueue, type ReviewAction } from "../data/results-api";
 
 const titles: Record<ReviewAction, string> = {
-  submit: "Submit for verification", return: "Return for correction", verify: "Verify evidence", lock: "Lock evidence",
+  submit: "Mark ready", return: "Return for correction", verify: "Verify evidence", lock: "Lock evidence",
 };
 const message = (error: unknown) => error instanceof Error ? error.message : "The request could not be completed.";
 
@@ -52,6 +53,7 @@ function SheetDetail({ id, lecturer, palette }: { id: string; lecturer: boolean;
       setBusy(false);
     }
   }
+  const actionLabel=(a:ReviewAction)=>a==="submit"&&sheet?.my_ready?"Withdraw readiness":titles[a];
   const actions: ReviewAction[] = lecturer
     ? sheet?.status === "DRAFT" || sheet?.status === "RETURNED" ? ["submit"] : []
     : sheet?.status === "SUBMITTED" ? ["return", "verify"] : sheet?.status === "VERIFIED" ? ["lock"] : [];
@@ -63,24 +65,29 @@ function SheetDetail({ id, lecturer, palette }: { id: string; lecturer: boolean;
     {sheet && <>
       <Text accessibilityRole="header" style={{ color: palette.text, fontSize: 20, fontWeight: "700" }}>{sheet.offering_label}</Text>
       <Text accessibilityLiveRegion="polite" style={{ color: palette.text }}>{sheet.status} · Revision {sheet.revision}</Text>
+      <Text style={{color:palette.text}}>{sheet.lecturers?.join(", ")}</Text>
+      <Text style={{color:palette.text}}>{sheet.ready_by?.length} / {sheet.lecturers?.length} <LocaleText>Ready</LocaleText> · {sheet.ready_by?.join(", ")}</Text>
+      {sheet.history?.map((line,i)=><Text key={i} style={{color:palette.muted}}>{line}</Text>)}
+      <Button label="Reload result sheet" palette={palette} onPress={()=>setLoad(n=>n+1)} disabled={busy}/>
       {!!sheet.return_reason && <Text style={{ color: palette.text }}>Return reason: {sheet.return_reason}</Text>}
       {!!sheet.records.length && <Text style={{ color: palette.muted }}><LocaleText>Review totals before official rounding</LocaleText></Text>}
       {sheet.records.map((record) => <View key={record.module_enrollment_id} style={{ gap: spacing.xs, paddingVertical: spacing.sm,
         borderBottomWidth: 1, borderColor: palette.border }}>
         <Text style={{ color: palette.text, fontWeight: "700" }}>{record.roll_number} · {record.student_name}</Text>
         <Text selectable style={{ color: palette.text }}>{record.total} / {record.allocation}</Text>
+        {record.evidence?.map((e,i)=><Text key={i} style={{color:palette.muted}}>{e.title || i+1} · {e.raw_mark} / {e.raw_max_mark} · {e.allocation} → {e.exact_contribution}</Text>)}
       </View>)}
       {pending === "return" && <TextInput accessibilityLabel="Return reason" placeholder="Return reason"
         placeholderTextColor={palette.muted} style={{ borderWidth: 1, borderColor: palette.border, color: palette.text, minHeight: 44, padding: spacing.sm }}
         value={reason} onChangeText={setReason} maxLength={500} multiline editable={!busy} />}
       {pending === "lock" && <Text style={{ color: palette.text }}><LocaleText>Locking makes this evidence revision immutable.</LocaleText></Text>}
-      {pending === "submit" && <Text style={{ color: palette.text }}><LocaleText>Submitting pauses mark and roster edits while the sheet is reviewed.</LocaleText></Text>}
+      {pending === "submit" && <Text style={{ color: palette.text }}><LocaleText>The final approval submits this section for review.</LocaleText></Text>}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
         {pending ? <>
-          <Button label={`Confirm: ${titles[pending]}`} palette={palette} onPress={() => void confirm()}
+          <Button label={`Confirm: ${actionLabel(pending)}`} palette={palette} onPress={() => void confirm()}
             disabled={busy || (pending === "return" && !reason.trim())} />
           <Button label="Cancel" palette={palette} onPress={() => setPending(undefined)} disabled={busy} />
-        </> : actions.map((action) => <Button key={action} label={titles[action]} palette={palette} onPress={() => setPending(action)} />)}
+        </> : actions.map((action) => <Button key={action} label={actionLabel(action)} palette={palette} onPress={() => setPending(action)} />)}
       </View>
     </>}
   </View>;
@@ -88,6 +95,7 @@ function SheetDetail({ id, lecturer, palette }: { id: string; lecturer: boolean;
 
 export function ReviewWorkspace({ lecturer = false }: { lecturer?: boolean } = {}) {
   const palette = useAppTheme().palette;
+  const [filters, setFilters] = useState<Filters>({});
   const [page, setPage] = useState(1);
   const [load, setLoad] = useState(0);
   const [selected, setSelected] = useState<string>();
@@ -97,14 +105,14 @@ export function ReviewWorkspace({ lecturer = false }: { lecturer?: boolean } = {
     let active = true;
     const fetch = lecturer ? listCatalog("module-offerings", page).then((data) => ({
       rows: data.results.map((row) => ({ id: row.id, label: String(row.label) })), previous: !!data.previous, next: !!data.next,
-    })) : reviewQueue(page).then((data) => ({
+    })) : reviewQueue(page, 20, filters).then((data) => ({
       rows: data.results.map((sheet) => ({ id: sheet.module_offering_id, label: `${sheet.offering_label} · ${sheet.status}` })),
       previous: !!data.previous, next: !!data.next,
     }));
     void fetch.then((rows) => { if (active) setListing(rows); })
       .catch((caught: unknown) => { if (active) setError(message(caught)); });
     return () => { active = false; };
-  }, [lecturer, page, load]);
+  }, [lecturer, page, load, filters]);
   function refresh(next = page) {
     setListing(undefined);
     setError("");
@@ -119,6 +127,7 @@ export function ReviewWorkspace({ lecturer = false }: { lecturer?: boolean } = {
       <Button label="Back to result sheets" palette={palette} onPress={() => { setSelected(undefined); refresh(); }} />
       <SheetDetail key={selected} id={selected} lecturer={lecturer} palette={palette} />
     </> : <>
+      {!lecturer && <ReviewFilters initial={filters} apply={values => { setFilters(values); refresh(1); }} />}
       {error && <>
         <Text accessibilityRole="alert" style={{ color: palette.error }}>{error}</Text>
         <Button label="Retry" palette={palette} onPress={() => refresh()} />

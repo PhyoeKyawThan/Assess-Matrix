@@ -2,7 +2,7 @@
 Base /api/v1/; UUID, snake_case, UTC ISO timestamps, Asia/Yangon display, decimal strings, JSON/multipart, page size 20 max 100. Error {code,detail,fields,request_id}; 400 validation, 401 unauthenticated, 403 denied, 404 hidden/missing, 409 state conflict, 413 size, 415 type, 429 rate, 503 unavailable. Explicit transition actions, atomic bulk operations, idempotency for retries and concurrency control. Native bearer vs browser cookie/CSRF documented separately.
 Resource inventory (relative paths; CRUD only where lifecycle permits):
 - auth/login, refresh, logout, password-reset, password-reset/confirm; me; users.
-- academic-years, academic-periods, modules (direct catalog: code, title, semester).
+- academic-years, academic-periods, modules (code, title, semester, compatible program mappings).
 - semester-enrollments (bulk), progression-decisions (apply), module-offerings, teaching-assignments, module-enrollments.
 - assessment-plans (publish, revise), assessment-categories, assessment-items (publish, close, complete, attachments).
 - assessment-items/{id}/submissions, submissions/{id}/versions, assessment-extensions, files/{id}/download.
@@ -10,7 +10,7 @@ Resource inventory (relative paths; CRUD only where lifecycle permits):
 - module-offerings/{id}/result-sheet; result-sheets/{id}/submit, return, verify, lock; announcements (publish, export).
 - me/enrollments, assessments, progress, academic-history, results, performance-targets; analytics/module-offerings/{id}; dashboard.
 - notifications (read, read-all), me/notification-preferences, me/devices; ai/performance-insights (async status), me/ai-insights.
-Current canonical contract is OpenAPI 0.40.0 in `postman/specs/assess-matrix-v1.json`. Modules are classified only by code, title, and semester; student program remains part of placement history. The server places each student into exactly one matching roster per semester module using the term, program and optional section. TypeScript types are generated from this contract and contract tests validate actual DRF responses. Postman collection mirrors active operations. Inventory is not a complete contract and must not be treated as one.
+Current canonical contract is OpenAPI 0.42.0 in `postman/specs/assess-matrix-v1.json`. Modules are mapped to compatible programs and semesters. Placement automatically enrolls students in all matching modules; term offerings and section rosters are generated internally. TypeScript types are generated from this contract and contract tests validate actual DRF responses. The Postman collection mirrors active operations. Inventory is not a complete contract and must not be treated as one.
 
 S02 approval: OpenAPI 0.6.0 approves only login, refresh, logout, CSRF,
 current-user and administrator user-management operations. See
@@ -242,3 +242,13 @@ and [workbook guide](academic-workbook.md).
 - A semester 3 module with CS A, CS B and CT unsplit has three offerings. A lecturer assigned CS A and CT sees only those two classes. Two different program cohorts may both use A. Filters and counts apply after authorization.
 - The annual workbook retains eight tabs. New enrollment rows append section. Assignment rows append program_code and section to module_code and lecturer_id. Old assignments require exactly one unambiguous unsplit cohort. An ambiguous preview returns a row issue and no token. The enrollment-only upload also accepts section.
 - Student Affairs selects locked sheets. Each selected module must cover every chosen placement exactly once across all its sheets. Preserve per-row offering and snapshot provenance. The API lists result_sheet_ids per module. Identical category titles, allocations and plan totals can share one report. Return 409 for incompatible structures until a reporting rule is agreed. Existing exports retain their original schema.
+
+## OpenAPI 0.41.0
+
+This contract version is superseded by 0.42.0 below. The elective fields described here are no longer accepted.
+
+## OpenAPI 0.42.0 · Semester module mappings
+
+Module writes require `program_codes`: `CST` for semesters 1–2, and `CS`, `CT`, or both for semesters 3–10. Placement, progression and workbook import automatically enroll each student in all modules matching the target semester and program. Staff cannot create module offerings directly; term offerings and rosters are synchronized from module mappings, placements and lecturer assignments. Module assignments accept a complete `lecturer_ids` team and optional section. The markbook returns `graded_count` across all pages.
+
+POST to `result-sheets/{id}/submit/` with the current quoted revision in `If-Match` and an empty object to approve or `{"withdraw":true}` to withdraw. Read `my_ready`, `ready_by`, `lecturers`, `history` and the returned status. The last approval submits the sheet. A stale revision or incomplete evidence returns 409. Both reviewing roles can filter by `academic_year`, `term`, `semester`, `program_code`, `section`, `module_code` and `status`. Return requires a nonblank reason. Student Affairs alone controls publication and export.

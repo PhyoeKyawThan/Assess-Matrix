@@ -217,20 +217,24 @@ export function StudentTasksWeb() {
           </select></div>
       </div>
       <p role="status" className="am-meta">{rows.length} {rows.length === 1 ? "task" : "tasks"} · Deadlines in Myanmar time</p>
-      {rows.length ? <div className="am-table-wrap"><table role="table" className="am-table" aria-label="Assigned assessments">
-        <thead role="rowgroup"><tr role="row">
-          <th scope="col" role="columnheader"><LocaleText>Assessment</LocaleText></th><th scope="col" role="columnheader"><LocaleText>Deadline</LocaleText></th>
-          <th scope="col" role="columnheader"><LocaleText>Status</LocaleText></th><th scope="col" role="columnheader"><LocaleText>Actions</LocaleText></th>
-        </tr></thead>
-        <tbody role="rowgroup">{rows.slice((current - 1) * pageSize, current * pageSize).map((row) => <tr key={row.id} role="row">
-          <th scope="row" role="rowheader">{row.title}</th>
-          <td role="cell" data-label="Deadline">{formatDate(row.effective_ends_at)}</td>
-          <td role="cell" data-label="Status"><div className="am-actions"><TaskStatus item={row} />
-            {row.released_mark && <span className="am-badge am-good"><LocaleText>Marks released</LocaleText></span>}</div></td>
-          <td role="cell" data-label="Actions"><Link className="am-button" aria-label={`Open task ${row.title}`}
-            href={{ pathname: "/student/tasks", params: { item: row.id } }}><LocaleText>Open task</LocaleText></Link></td>
-        </tr>)}</tbody>
-      </table></div> : <p>{items.length ? "No tasks match these filters." : "No assessments have been published for your modules."}</p>}
+      {rows.length ? <div aria-label="Assigned assessments">
+        {rows.slice((current - 1) * pageSize, current * pageSize).map((row) => {
+          const deadline = new Date(row.effective_ends_at);
+          return <article className="am-line" key={row.id}>
+            <time className="am-line-icon" dateTime={row.effective_ends_at}>
+              {deadline.toLocaleDateString("en-GB", { day: "2-digit", timeZone: CAMPUS_TIME_ZONE })}
+              <small>{deadline.toLocaleDateString("en-GB", { month: "short", timeZone: CAMPUS_TIME_ZONE })}</small>
+            </time>
+            <div className="am-line-copy"><strong>{row.title}</strong>
+              <p className="am-meta">{formatDate(row.effective_ends_at)} · {Number(row.allocated_mark)} <LocaleText>marks</LocaleText></p>
+            </div>
+            <div className="am-actions"><TaskStatus item={row} />
+              {row.released_mark && <span className="am-badge am-good"><LocaleText>Marks released</LocaleText></span>}</div>
+            <Link className="am-button" aria-label={`Open task ${row.title}`}
+              href={{ pathname: "/student/tasks", params: { item: row.id } }}><LocaleText>Open task</LocaleText></Link>
+          </article>;
+        })}
+      </div> : <p>{items.length ? "No tasks match these filters." : "No assessments have been published for your modules."}</p>}
       <Pager page={current} previous={current > 1 ? "previous" : null} next={current < pages ? "next" : null} onChange={setPage} />
     </section>}
   </div>;

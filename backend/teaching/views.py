@@ -71,7 +71,7 @@ class RosterScope(TeachingScope[ModuleEnrollment]):
         return filter_cohort(rows, self.request.query_params, "semester_enrollment__")
 
 
-class OfferingList(OfferingScope, generics.ListCreateAPIView[ModuleOffering]):
+class OfferingList(OfferingScope, generics.ListAPIView[ModuleOffering]):
     pass
 
 

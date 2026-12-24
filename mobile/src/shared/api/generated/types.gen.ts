@@ -175,27 +175,39 @@ export type AcademicPeriodsPage = {
 };
 
 /**
- * Create a module directly in the semester catalog.
+ * A semester module mapped to one or more compatible programs.
  */
 export type ModulesInput = {
     code: string;
     title: string;
     semester: number;
+    /**
+     * CST for semesters 1–2. CS and/or CT for semesters 3–10.
+     */
+    program_codes: Array<'CST' | 'CS' | 'CT'>;
 };
 
 export type ModulesPatch = {
     title?: string;
     semester?: number;
+    /**
+     * CST for semesters 1–2. CS and/or CT for semesters 3–10.
+     */
+    program_codes?: Array<'CST' | 'CS' | 'CT'>;
 };
 
 /**
- * A module in the semester-only catalog.
+ * A semester module mapped to one or more compatible programs.
  */
 export type ModulesRecord = {
     id: string;
     code: string;
     title: string;
     semester: number;
+    /**
+     * CST for semesters 1–2. CS and/or CT for semesters 3–10.
+     */
+    program_codes: Array<'CST' | 'CS' | 'CT'>;
 };
 
 export type TeachingAssignmentsInput = {
@@ -599,6 +611,9 @@ export type ResultSheet = {
          * Exact rational total preserved alongside the decimal review display.
          */
         exact_total: string;
+        evidence?: Array<{
+            [key: string]: string;
+        }>;
     }>;
     revision: number;
     offering_label: string;
@@ -611,6 +626,10 @@ export type ResultSheet = {
      * Canonical section. Empty string denotes unsplit. A filter with no section parameter includes all sections.
      */
     section: string;
+    lecturers?: Array<string>;
+    ready_by?: Array<string>;
+    my_ready?: boolean;
+    history?: Array<string>;
 };
 
 export type InsightInput = {
@@ -869,6 +888,10 @@ export type MarkbookRow = {
 };
 
 export type MarkbookPage = {
+    /**
+     * Graded roster entries across all pages for this item.
+     */
+    graded_count: number;
     count: number;
     next: string | null;
     previous: string | null;
@@ -898,6 +921,10 @@ export type ResultSheetSummary = {
      * Canonical section. Empty string denotes unsplit. A filter with no section parameter includes all sections.
      */
     section: string;
+    lecturers?: Array<string>;
+    ready_by?: Array<string>;
+    my_ready?: boolean;
+    history?: Array<string>;
 };
 
 export type ResultSheetPage = {
@@ -1083,6 +1110,9 @@ export type ModulesPage = {
     results: Array<ModulesRecord>;
 };
 
+/**
+ * A catalog module and one compatible program and section in an academic period.
+ */
 export type ModuleAssignmentModule = {
     module_id: string;
     code: string;
@@ -1099,6 +1129,7 @@ export type ModuleAssignmentModule = {
      * Canonical section. Empty string denotes unsplit. A filter with no section parameter includes all sections.
      */
     section: string;
+    lecturer_ids?: Array<string>;
 };
 
 export type ModuleAssignmentPage = {
@@ -1108,9 +1139,9 @@ export type ModuleAssignmentPage = {
     results: Array<ModuleAssignmentModule>;
 };
 
-export type ModuleAssignmentInput = {
+export type ModuleAssignmentInput = unknown & {
     module_id: string;
-    lecturer_id: string;
+    lecturer_id?: string;
     /**
      * Trim outer whitespace and uppercase ASCII letters. Use 1–12 letters, digits, underscores or hyphens, starting with a letter or digit. Empty means unsplit.
      */
@@ -1119,6 +1150,7 @@ export type ModuleAssignmentInput = {
      * Required from semester 3. Defaults to CST for semesters 1 and 2.
      */
     program_code?: 'CST' | 'CS' | 'CT';
+    lecturer_ids?: Array<string>;
 };
 
 export type ModuleAssignmentReceipt = {
@@ -1133,6 +1165,7 @@ export type ModuleAssignmentReceipt = {
      * Canonical section. Empty string denotes unsplit. A filter with no section parameter includes all sections.
      */
     section: string;
+    lecturer_ids?: Array<string>;
 };
 
 export type PeriodAnalyticsModule = {
@@ -2877,55 +2910,6 @@ export type GetModuleOfferingsResponses = {
 };
 
 export type GetModuleOfferingsResponse = GetModuleOfferingsResponses[keyof GetModuleOfferingsResponses];
-
-export type PostModuleOfferingsData = {
-    body: ModuleOfferingsInput;
-    path?: never;
-    query?: never;
-    url: '/module-offerings/';
-};
-
-export type PostModuleOfferingsErrors = {
-    /**
-     * Error
-     */
-    400: Error;
-    /**
-     * Error
-     */
-    401: Error;
-    /**
-     * Error
-     */
-    403: Error;
-    /**
-     * Error
-     */
-    404: Error;
-    /**
-     * Duplicate offering, shared legacy data, conflicting cohort or assignment protected by plan or results.
-     */
-    409: Error;
-    /**
-     * Error
-     */
-    429: Error;
-    /**
-     * Error
-     */
-    503: Error;
-};
-
-export type PostModuleOfferingsError = PostModuleOfferingsErrors[keyof PostModuleOfferingsErrors];
-
-export type PostModuleOfferingsResponses = {
-    /**
-     * Success
-     */
-    201: ModuleOfferingsRecord;
-};
-
-export type PostModuleOfferingsResponse = PostModuleOfferingsResponses[keyof PostModuleOfferingsResponses];
 
 export type GetModuleOfferingsByIdData = {
     body?: never;
@@ -5179,7 +5163,9 @@ export type PostAssessmentItemsByIdMarksBulkResponses = {
 export type PostAssessmentItemsByIdMarksBulkResponse = PostAssessmentItemsByIdMarksBulkResponses[keyof PostAssessmentItemsByIdMarksBulkResponses];
 
 export type PostResultSheetsByIdSubmitData = {
-    body?: never;
+    body?: {
+        withdraw?: boolean;
+    };
     headers: {
         'If-Match': string;
     };
@@ -7215,6 +7201,9 @@ export type GetResultSheetsData = {
          * Trim outer whitespace and uppercase ASCII letters. Use 1–12 letters, digits, underscores or hyphens, starting with a letter or digit. Empty means unsplit.
          */
         section?: string;
+        academic_year?: string;
+        module_code?: string;
+        term?: string;
     };
     url: '/result-sheets/';
 };

@@ -38,6 +38,10 @@ def module_evidence(
         if offering.program_code == LEGACY
         or (placement.program_code, placement.section) == (offering.program_code, offering.section)
     }
+    if offering.enrollment_mode == "ELECTIVE":
+        expected.intersection_update(
+            str(pk) for pk in offering.roster.values_list("semester_enrollment_id", flat=True)
+        )
     if not expected:
         raise StateConflict("This sheet does not belong to the selected cohort.")
     roster = {str(row.pk): str(row.semester_enrollment_id) for row in offering.roster.all()}
@@ -135,6 +139,17 @@ def module_evidence(
     }
 
 
+def coverage(placements: dict[str, Any]) -> dict[str, set[str]]:
+    result: dict[str, set[str]] = {}
+    for mid, pid in ModuleEnrollment.objects.filter(
+        semester_enrollment_id__in=[UUID(key) for key in placements]
+    ).values_list("module_offering__module_id", "semester_enrollment_id"):
+        result.setdefault(str(mid), set()).add(str(pid))
+    if {pk for ids in result.values() for pk in ids} != set(placements):
+        raise StateConflict("Every student needs an enrolled module.")
+    return result
+
+
 @transaction.atomic
 def prepare_announcement(
     actor: User,
@@ -193,9 +208,15 @@ def prepare_announcement(
             group["records"].extend(part["records"])
             group["result_sheet_ids"].extend(part["result_sheet_ids"])
     modules = list(grouped.values())
+    expected_rosters = coverage(placements)
+    if set(expected_rosters) != {m["module_id"] for m in modules}:
+        raise StateConflict("Include every enrolled module in this cohort.")
     for module in modules:
         covered = [row["placement_id"] for row in module["records"]]
-        if len(covered) != len(placements) or set(covered) != placements.keys():
+        if (
+            len(covered) != len(set(covered))
+            or set(covered) != expected_rosters[module["module_id"]]
+        ):
             raise StateConflict(
                 "Select exactly one locked result for every student in each module."
             )
@@ -238,10 +259,17 @@ def publish_announcement(announcement: Announcement, actor: User) -> Announcemen
     if announcement.program_code:
         cohort = cohort.filter(program_code=announcement.program_code)
     current = {str(p.pk): (p.program_code, p.section) for p in cohort}
+    expected_rosters = coverage(current)
+    if set(expected_rosters) != {m["module_id"] for m in modules}:
+        raise StateConflict("The cohort changed after preparation.")
     for module in modules:
         records = module["records"]
         frozen = {r["placement_id"]: (r["program_code"], r.get("section", "")) for r in records}
-        if current != frozen or len(records) != len(current):
+        if (
+            {k: current[k] for k in expected_rosters[module["module_id"]]} != frozen
+            or len(records) != len(frozen)
+            or len(current) != announcement.report["student_count"]
+        ):
             raise StateConflict(
                 "The cohort changed after preparation. Reconcile the locked results first."
             )

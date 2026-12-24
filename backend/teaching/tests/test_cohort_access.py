@@ -73,7 +73,7 @@ def test_same_module_reassignment_and_repeated_labels_never_grant_access() -> No
             ).status_code
             == 404
         )
-    url = f"/api/v1/teaching-assignments/{own.teaching_assignment.pk}/"
+    url = f"/api/v1/teaching-assignments/{own.teachers.get().pk}/"
     assert (
         admin.patch(
             url, {"lecturer_id": str(User.objects.get(username="L2").pk)}, format="json"

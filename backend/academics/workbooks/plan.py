@@ -42,6 +42,7 @@ class Plan:
     changes: list[dict[str, Any]] = field(default_factory=list)
     additions: dict[type[Model], list[Any]] = field(default_factory=lambda: defaultdict(list))
     updates: dict[type[Model], list[Any]] = field(default_factory=lambda: defaultdict(list))
+    removals: dict[type[Model], list[Any]] = field(default_factory=lambda: defaultdict(list))
     existing: set[str] = field(default_factory=set)
 
     def query[M: Model](self, query: QuerySet[M]) -> QuerySet[M]:
@@ -59,6 +60,12 @@ class Plan:
     def skip(self, resource: str, obj: Model) -> None:
         self.existing.add(str(obj.pk))
         self.count(resource, "skipped")
+
+    def remove(self, resource: str, obj: Model) -> None:
+        if obj not in self.removals[type(obj)]:
+            self.removals[type(obj)].append(obj)
+            counts = self.counts.setdefault(resource, {"created": 0, "updated": 0, "skipped": 0})
+            counts["deleted"] = counts.get("deleted", 0) + 1
 
     def change(
         self, resource: str, obj: Model, row: Row, key: str, column: str, before: str, after: str
@@ -140,7 +147,12 @@ def calendar(plan: Plan) -> AcademicPeriod | None:
 def accounts(plan: Plan) -> dict[str, User]:
     book = plan.book
     definitions = [
-        ("Students", "student_id", User.Role.STUDENT, book.enrollments),
+        (
+            "Students",
+            "student_id",
+            User.Role.STUDENT,
+            book.enrollments,
+        ),
         ("Lecturers", "lecturer_id", User.Role.LECTURER, book.assignments),
     ]
     logins = {
@@ -230,7 +242,8 @@ def accounts(plan: Plan) -> dict[str, User]:
 
 def catalog(plan: Plan) -> dict[str, Module]:
     book = plan.book
-    codes = {r["module_code"] for r in [*book.rows["Modules"], *book.assignments]}
+    references = list(book.assignments)
+    codes = {r["module_code"] for r in [*book.rows["Modules"], *references]}
     semesters = {r.semester for r in book.enrollments}
     query = Module.objects.filter(Q(code__in=codes) | Q(semester__in=semesters)).order_by("pk")
     modules = {module.code: module for module in plan.query(query)}
@@ -238,15 +251,17 @@ def catalog(plan: Plan) -> dict[str, Module]:
         code = row["module_code"]
         if code not in modules:
             modules[code] = plan.add(
-                "modules", Module(code=code, title=row["title"], semester=row.semester)
+                "modules", Module(code=code, title=row["title"], semester=row.semester, program_codes=row["program_codes"].split(","))
             )
-        elif (modules[code].title, modules[code].semester) != (row["title"], row.semester):
+        elif (modules[code].title, modules[code].semester, sorted(modules[code].program_codes)) != (
+            row["title"], row.semester, row["program_codes"].split(",")
+        ):
             book.error(
-                row, "module_code", "This code has a different title or semester in Modules."
+                row, "module_code", "This code has different details in Modules. Correct the module catalog first."
             )
         else:
             plan.skip("modules", modules[code])
-    for row in book.assignments:
+    for row in references:
         if row["module_code"] not in modules:
             book.error(row, "module_code", "Enter this code on Modules or use an existing module.")
     available = {module.semester for module in modules.values()}
@@ -357,6 +372,7 @@ def placements(
 def delivery(
     plan: Plan, period: AcademicPeriod, users: dict[str, User], modules: dict[str, Module]
 ) -> None:
+    """Plan auto-generated module offerings, complete rosters and lecturer teams."""
     book = plan.book
     anchor = book.rows[CALENDAR][0]
     offerings: dict[Delivery, ModuleOffering] = {
@@ -367,87 +383,90 @@ def delivery(
             .order_by("pk")
         )
     }
+    modules.update({offering.module.code: offering.module for offering in offerings.values()})
     saved = [o.pk for o in offerings.values()]
-    results = {
-        s.module_offering_id: s.status
-        for s in plan.query(ResultSheet.objects.filter(module_offering_id__in=saved))
+    result_states = {
+        row.module_offering_id: row.status
+        for row in plan.query(ResultSheet.objects.filter(module_offering_id__in=saved))
     }
-    protected = set(results) | set(
+    protected = set(result_states) | set(
         plan.query(AssessmentPlan.objects.filter(module_offering_id__in=saved)).values_list(
             "module_offering_id", flat=True
         )
     )
-    assigned = {
-        a.module_offering_id: a
-        for a in plan.query(
-            TeachingAssignment.objects.filter(module_offering_id__in=saved).select_related(
-                "lecturer"
-            )
-        )
-    }
+    staff: dict[UUID, dict[UUID, TeachingAssignment]] = defaultdict(dict)
+    for assignment in plan.query(
+        TeachingAssignment.objects.filter(module_offering_id__in=saved)
+    ):
+        staff[assignment.module_offering_id][assignment.lecturer_id] = assignment
     frozen = {
         (o.module.semester, o.program_code, o.section)
         for o in offerings.values()
-        if results.get(o.pk) in FROZEN_STATES
+        if result_states.get(o.pk) in FROZEN_STATES
     }
+
     cohorts: dict[Cohort, list[SemesterEnrollment]] = defaultdict(list)
-    groups: dict[int, set[tuple[str, str]]] = defaultdict(set)
-    for placement in placements(plan, period, users, frozen):
+    placements_in_scope = placements(plan, period, users, frozen)
+    plan.existing.update(
+        f"placement:{row.pk}:{row.semester}:{row.program_code}:{row.section}:{row.roll_number}"
+        for row in plan.query(SemesterEnrollment.objects.filter(academic_period=period))
+    )
+    for placement in placements_in_scope:
         cohorts[placement.semester, placement.program_code, placement.section].append(placement)
-        groups[placement.semester].add((placement.program_code, placement.section))
-    for o in offerings.values():
-        if o.program_code != LEGACY and (o.pk in assigned or o.pk in protected):
-            groups[o.module.semester].add((o.program_code, o.section))
-    assignments: dict[Delivery, Row] = {}
+
+    assignment_rows: dict[Delivery, list[Row]] = defaultdict(list)
+    assignment_codes: set[tuple[str, str, str, str]] = set()
+    groups: dict[tuple[int, str], set[str]] = defaultdict(set)
+    for (semester, program, section) in cohorts:
+        groups[semester, program].add(section)
+    for offering in offerings.values():
+        if offering.program_code != LEGACY and (
+            staff[offering.pk] or offering.pk in protected
+        ):
+            groups[offering.module.semester, offering.program_code].add(offering.section)
     for row in book.assignments:
         module = modules[row["module_code"]]
-        semester = module.semester
-        if row.legacy:
-            choices = groups[semester] or ({("CST", "")} if semester <= 2 else set())
-            if len(choices) != 1 or any(section for _, section in choices):
-                book.error(
-                    row,
-                    "program_code",
-                    "Ambiguous old assignment. Use the new template with program and section.",
-                )
-                continue
-            program, section = next(iter(choices))
-        else:
-            section = row["section"]
-            try:
-                program = offering_program(semester, row["program_code"])
-            except ValidationError:
-                book.error(
-                    row, "program_code", "Choose a valid program for this module's semester."
-                )
-                continue
-        groups[semester].add((program, section))
-        assignments[module.pk, program, section] = row
+        program, section = row["program_code"], row["section"]
+        valid = {"CST"} if module.semester <= 2 else {"CS", "CT"}
+        if program not in valid or program not in module.program_codes:
+            book.error(row, "program_code", "This module is not mapped to the selected program.")
+            continue
+        groups[module.semester, program].add(section)
+        assignment_rows[module.pk, program, section].append(row)
+        assignment_codes.add((module.code, program, section, row["lecturer_id"]))
 
-    # Check the combined state, including students and assignments omitted from the file.
+    # Enforce one section mode for each semester/program across placements and assignments.
     mixed = {
         (semester, program)
-        for semester, values in groups.items()
-        for program, section in values
-        if section and (program, "") in values
+        for (semester, program), sections in groups.items()
+        if "" in sections and any(sections)
     }
     for row in book.enrollments:
         if (row.semester, row["program_code"]) in mixed:
             book.error(row, "section", MIXED)
-    for (_, program, _), row in assignments.items():
-        if (modules[row["module_code"]].semester, program) in mixed:
-            book.error(row, "section", MIXED)
+    by_id = {module.pk: module for module in modules.values()}
+    for key, rows in assignment_rows.items():
+        if (by_id[key[0]].semester, key[1]) in mixed:
+            book.error(rows[0], "section", MIXED)
     if mixed and not book.issues:
         book.error(anchor, "section", MIXED)
 
-    # Bound the join before constructing a module/section pair for every class.
-    modules_by_semester: dict[int, list[UUID]] = defaultdict(list)
-    for module in modules.values():
-        modules_by_semester[module.semester].append(module.pk)
-    size = sum(
-        len(placements) * len(modules_by_semester[stage])
-        for (stage, _, _), placements in cohorts.items()
-    )
+    targets: set[Delivery] = set()
+    size = 0
+    for (semester, program, section), members in cohorts.items():
+        matching = [
+            module for module in modules.values()
+            if module.semester == semester and program in module.program_codes
+        ]
+        if not matching:
+            for placement in members:
+                book.error(
+                    next((r for r in book.enrollments if r["student_id"] == placement.student.username), anchor),
+                    "semester",
+                    f"No modules are mapped to semester {semester} and {program}.",
+                )
+        targets.update((module.pk, program, section) for module in matching)
+        size += len(members) * len(matching)
     if size > MAX_ROSTER_ROWS:
         book.error(
             anchor,
@@ -455,126 +474,150 @@ def delivery(
             "Process fewer semesters together. This import exceeds 50,000 roster links.",
         )
         return
-    targets = set(assignments)
-    for (stage, program, section), members in cohorts.items():
-        module_ids = modules_by_semester[stage]
-        targets.update((mid, program, section) for mid in module_ids)
-        if module_ids:
-            # Revalidate the actual roster even if a swap leaves every count unchanged.
-            plan.existing.update(
-                f"{p.pk}:{stage}:{program}:{section}" for p in members if not p._state.adding
-            )
-    by_id = {module.pk: module for module in modules.values()}
-    # Include the resolved cohort in the token even if the counts stay unchanged.
+    targets.update(assignment_rows)
+    # Keep staffed and protected existing offerings, including sections with no current students.
+    for key, offering in offerings.items():
+        if offering.program_code == LEGACY:
+            if offering.pk in protected:
+                book.error(anchor, "academic_year", RECONCILE)
+            continue
+        if offering.program_code in offering.module.program_codes and (
+            staff[offering.pk] or offering.pk in protected
+        ):
+            targets.add(key)
+        elif offering.program_code not in offering.module.program_codes and offering.pk in protected:
+            book.error(anchor, "academic_year", PROTECTED)
+
+    # Each cohort is automatically attached to every mapped module. Assignment rows may
+    # additionally create an offering for a class that has not been enrolled yet.
+    created_offerings: dict[Delivery, ModuleOffering] = dict(offerings)
     for key in sorted(targets, key=lambda k: (by_id[k[0]].code, k[1], k[2])):
         mid, program, section = key
         module = by_id[mid]
-        if (mid, LEGACY, "") in offerings:
-            book.error(assignments.get(key, anchor), "module_code", RECONCILE)
+        if program not in module.program_codes:
+            row = assignment_rows.get(key, [anchor])[0]
+            book.error(row, "program_code", "This module is not mapped to the selected program.")
             continue
-        plan.existing.add(f"{module.code}:{module.semester}:{program}:{section}")
-        if not module._state.adding:
-            plan.existing.add(str(module.pk))
-        if key not in offerings:
-            offerings[key] = plan.add(
+        if (mid, LEGACY, "") in offerings:
+            book.error(assignment_rows.get(key, [anchor])[0], "module_code", RECONCILE)
+            continue
+        offering = created_offerings.get(key)
+        if offering is None:
+            offering = plan.add(
                 "offerings",
                 ModuleOffering(
-                    academic_period=period, module=module, program_code=program, section=section
+                    academic_period=period,
+                    module=module,
+                    program_code=program,
+                    section=section,
+                    enrollment_mode="REQUIRED",
+                    elective_group="",
                 ),
             )
-        else:
-            plan.skip("offerings", offerings[key])
-        offering = offerings[key]
-        if key not in assignments:
-            continue
-        row = assignments[key]
-        lecturer = users[row["lecturer_id"]]
-        previous = assigned.get(offering.pk)
-        if previous and previous.lecturer_id == lecturer.pk:
-            plan.skip("assignments", previous)
-        elif offering.pk in protected:
-            book.error(row, "lecturer_id", PROTECTED)
-        elif previous:
-            plan.change(
-                "assignments",
-                previous,
-                row,
-                f"{module.code} · {program} {section}".strip(),
-                "lecturer_id",
-                previous.lecturer.username,
-                lecturer.username,
-            )
-            previous.lecturer = lecturer
-        else:
-            plan.add("assignments", TeachingAssignment(module_offering=offering, lecturer=lecturer))
-    if any(key not in offerings for key in targets):
+            created_offerings[key] = offering
+        elif not offering._state.adding:
+            plan.skip("offerings", offering)
+        existing_team = staff[offering.pk]
+        requested = assignment_rows.get(key, [])
+        requested_ids = {users[row["lecturer_id"]].pk for row in requested}
+        if requested and existing_team.keys() != requested_ids:
+            if offering.pk in protected:
+                book.error(requested[0], "lecturer_id", PROTECTED)
+                continue
+            if len(existing_team) == len(requested_ids) == 1:
+                previous = next(iter(existing_team.values()))
+                new_lecturer_id = next(iter(requested_ids))
+                new_lecturer = users[next(row["lecturer_id"] for row in requested)]
+                plan.change(
+                    "assignments", previous, requested[0],
+                    f"{module.code} · {program} {section}".strip(),
+                    "lecturer_id", previous.lecturer.username, new_lecturer.username,
+                )
+                previous.lecturer = new_lecturer
+                existing_team = {new_lecturer_id: previous}
+            else:
+                for lecturer_id, previous in existing_team.items():
+                    if lecturer_id not in requested_ids:
+                        plan.remove("assignments", previous)
+                existing_team = {k: v for k, v in existing_team.items() if k in requested_ids}
+        for row in requested:
+            lecturer = users[row["lecturer_id"]]
+            prior = existing_team.get(lecturer.pk)
+            if prior:
+                plan.skip("assignments", prior)
+            elif offering.pk in protected:
+                book.error(row, "lecturer_id", PROTECTED)
+            else:
+                plan.add(
+                    "assignments", TeachingAssignment(module_offering=offering, lecturer=lecturer)
+                )
+
+    if any(key not in created_offerings for key in targets):
         return
-    selected_ids = {offerings[key].pk for key in targets if not offerings[key]._state.adding}
-    roster = {}
+    old_entries = list(
+        plan.query(
+            ModuleEnrollment.objects.filter(
+                Q(module_offering_id__in=[o.pk for o in offerings.values()])
+                | Q(semester_enrollment_id__in=plan.moves)
+            ).select_related("module_offering", "semester_enrollment")
+        )
+    )
+    roster: dict[tuple[UUID, UUID], ModuleEnrollment] = {}
+    for entry in old_entries:
+        pair = (entry.module_offering.module_id, entry.semester_enrollment_id)
+        if pair in roster:
+            book.error(anchor, "section", "More than one module roster link exists for a student.")
+            return
+        roster[pair] = entry
+
+    targets_for_cohort = [created_offerings[key] for key in targets]
     protected_students = set(
         plan.query(
             PerformanceTarget.objects.filter(
-                module_offering_id__in=saved,
-                student_id__in=[
-                    p.student_id for c in cohorts.values() for p in c if p.pk in plan.moves
-                ],
+                module_offering_id__in=[o.pk for o in offerings.values()],
+                student_id__in=[p.student_id for p in placements_in_scope if p.pk in plan.moves],
             )
         ).values_list("student_id", flat=True)
     )
-    entries = ModuleEnrollment.objects.filter(
-        Q(module_offering_id__in=selected_ids) | Q(semester_enrollment_id__in=plan.moves)
-    ).select_related("module_offering")
-    for entry in plan.query(entries):
-        pair = (entry.module_offering.module_id, entry.semester_enrollment_id)
-        if pair in roster:
-            book.error(
-                anchor, "section", "More than one roster link exists for this student and module."
-            )
-            return
-        roster[pair] = entry
-    for key in targets:
-        offering = offerings[key]
-        for placement in cohorts[offering.module.semester, offering.program_code, offering.section]:
+    for key in sorted(targets, key=lambda k: (by_id[k[0]].code, k[1], k[2])):
+        offering = created_offerings[key]
+        members = cohorts.get((offering.module.semester, offering.program_code, offering.section), [])
+        if offering.pk in protected and result_states.get(offering.pk) in FROZEN_STATES:
+            expected = {(offering.module_id, placement.pk) for placement in members}
+            missing = expected - roster.keys()
+            if missing:
+                book.error(anchor, "academic_year", f"The {offering.module.code} roster is frozen.")
+                continue
+        for placement in members:
             prior = roster.get((offering.module_id, placement.pk))
             if prior and prior.module_offering_id == offering.pk:
                 plan.skip("rosters", prior)
-            elif results.get(offering.pk) in FROZEN_STATES:
-                book.error(anchor, "academic_year", f"The {offering.module.code} roster is frozen.")
-                break
-            elif placement.pk in plan.moves and (
-                offering.pk in protected or placement.student_id in protected_students
-            ):
-                book.error(
-                    plan.moves[placement.pk],
-                    "section",
-                    "Assessment work, results or a performance target protect this placement.",
-                )
-            elif prior:
+                continue
+            if offering.pk in protected:
+                book.error(anchor, "academic_year", f"The {offering.module.code} roster is protected.")
+                continue
+            if prior:
+                old = prior.module_offering
                 if (
                     placement.pk not in plan.moves
-                    or prior.module_offering_id in protected
-                    or prior.module_offering.program_code == LEGACY
+                    or old.program_code == LEGACY
+                    or old.pk in protected
+                    or placement.student_id in protected_students
                 ):
                     book.error(
                         plan.moves.get(placement.pk, anchor),
                         "section",
-                        "Reconcile this student's protected or mismatched roster first.",
+                        "Assessment work, results or a performance target protect this placement.",
                     )
                     continue
-                plan.existing.add(
-                    f"{prior.pk}:{prior.module_offering_id}:{offering.module.code}:{placement.section}"
-                )
                 prior.module_offering = offering
                 plan.updates[ModuleEnrollment].append(prior)
                 plan.count("rosters", "updated")
             else:
-                if not placement._state.adding:
-                    plan.existing.add(str(placement.pk))
                 plan.add(
                     "rosters",
                     ModuleEnrollment(module_offering=offering, semester_enrollment=placement),
                 )
-
 
 def build_plan(book: Workbook, *, lock: bool = False) -> Plan:
     plan = Plan(book, lock)

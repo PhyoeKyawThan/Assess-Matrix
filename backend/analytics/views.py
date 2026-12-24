@@ -106,7 +106,7 @@ class PeriodAnalytics(SubmissionScope[ModuleOffering]):
         )
         page = self.paginate_queryset(
             filtered.select_related(
-                "module", "academic_period__academic_year", "teaching_assignment", "resultsheet"
+                "module", "academic_period__academic_year", "resultsheet"
             ).order_by("module__semester", "module__code", "pk")
         )
         if page is None:
@@ -119,7 +119,7 @@ class PeriodAnalytics(SubmissionScope[ModuleOffering]):
                     "program_code": offering.program_code,
                     "section": offering.section,
                     "semester": offering.module.semester,
-                    "lecturer_assigned": hasattr(offering, "teaching_assignment"),
+                    "lecturer_assigned": offering.teachers.exists(),
                     "result_status": (
                         offering.resultsheet.status if hasattr(offering, "resultsheet") else None
                     ),
@@ -135,9 +135,9 @@ class PeriodAnalytics(SubmissionScope[ModuleOffering]):
                     SemesterEnrollment.objects.filter(academic_period=period), request.query_params
                 ).count(),
                 "offering_count": offerings.count(),
-                "assigned_offering_count": offerings.filter(
-                    teaching_assignment__isnull=False
-                ).count(),
+                "assigned_offering_count": offerings.filter(teaching_assignment__isnull=False)
+                .distinct()
+                .count(),
                 "locked_offering_count": offerings.filter(
                     resultsheet__status=ResultSheet.State.LOCKED
                 ).count(),

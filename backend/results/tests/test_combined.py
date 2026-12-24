@@ -7,7 +7,7 @@ from python_calamine import CalamineWorkbook
 from academics.models import AcademicPeriod
 from academics.test_catalog import client_for, validate_response
 from academics.tests.test_cohort_import import groups
-from academics.tests.test_workbook import fixture_file
+from academics.tests.test_workbook import fixture_file, sample
 from academics.tests.test_workbook_year import apply
 from accounts.models import User
 from results.models import Announcement, PublishedResult, ReviewSnapshot
@@ -19,17 +19,19 @@ pytestmark = pytest.mark.django_db
 
 
 def locked_classes(
-    monkeypatch: pytest.MonkeyPatch, incompatible: bool = False
+    monkeypatch: pytest.MonkeyPatch, incompatible: bool = False, data=None
 ) -> tuple[str, list[str]]:
     admin = client_for(User.Role.ADMIN)
     affairs = client_for(User.Role.STUDENT_AFFAIRS)
-    apply(admin, fixture_file(groups()), 1)
+    if data is None:
+        data = groups()
+        data["Modules"] = data["Modules"][:1]
+    apply(admin, fixture_file(data), 1)
     period = AcademicPeriod.objects.get()
     ids = []
-    for offering in ModuleOffering.objects.filter(module__code="M1").order_by(
-        "program_code", "section"
-    ):
-        teacher = actor(offering.teaching_assignment.lecturer.username)
+    for offering in ModuleOffering.objects.all().order_by("program_code", "section"):
+        team = [actor(t.lecturer.username) for t in offering.teachers.all()]
+        teacher = team[0]
         item = task(offering)
         if incompatible and offering.section == "B":
             item.category.title = "Different category"
@@ -41,13 +43,16 @@ def locked_classes(
         assert teacher.post(url + "publish/", {}, format="json").status_code == 200
         monkeypatch.setattr("django.utils.timezone.now", lambda: period.ends_at)
         revision = teacher.get(url + "markbook/")["ETag"]
-        grade = {
-            "module_enrollment_id": str(offering.roster.get().pk),
-            "raw_mark": str(7 + len(ids)),
-            "status": "GRADED",
-        }
+        grades = [
+            {
+                "module_enrollment_id": str(entry.pk),
+                "raw_mark": str(7 + len(ids)),
+                "status": "GRADED",
+            }
+            for entry in offering.roster.all()
+        ]
         marks = teacher.post(
-            url + "marks/bulk/", {"marks": [grade]}, format="json", HTTP_IF_MATCH=revision
+            url + "marks/bulk/", {"marks": grades}, format="json", HTTP_IF_MATCH=revision
         )
         completed = teacher.post(url + "complete/", {}, format="json", HTTP_IF_MATCH=marks["ETag"])
         assert completed.status_code == 200
@@ -56,6 +61,15 @@ def locked_classes(
         )
         ids.append(draft.json()["id"])
         for n, action in enumerate(("submit", "verify", "lock"), 1):
+            if n == 1:
+                for colleague in team[1:]:
+                    partial = colleague.post(
+                        f"/api/v1/result-sheets/{ids[-1]}/submit/",
+                        {},
+                        format="json",
+                        HTTP_IF_MATCH='"1"',
+                    )
+                    assert partial.json()["status"] == "DRAFT"
             client = teacher if n == 1 else affairs
             response = client.post(
                 f"/api/v1/result-sheets/{ids[-1]}/{action}/",
@@ -177,3 +191,38 @@ def test_snapshot_cannot_disguise_incomplete_items_or_a_different_display_total(
         response = client.post("/api/v1/announcements/", data, format="json")
         assert response.status_code == 409
     assert not Announcement.objects.exists()
+
+
+def test_publish_semester_mapped_modules_for_every_student(monkeypatch: pytest.MonkeyPatch) -> None:
+    data = sample()
+    data["Students"].append(["S002", "Second student", ""])
+    data["Modules"] = [["M1", "Mapped one", 1, "CST"], ["M2", "Mapped two", 1, "CST"]]
+    data["T1 Enrollments"].append(["S002", "CST", 1, "002", ""])
+    data["T1 Assignments"] = [["M1", "L001", "CST", ""], ["M2", "L001", "CST", ""]]
+    period, ids = locked_classes(monkeypatch, data=data)
+    admin = client_for(User.Role.ADMIN)
+    url = "/api/v1/announcements/"
+    body = {
+        "academic_period_id": period,
+        "semester": 1,
+        "program_code": "CST",
+        "result_sheet_ids": ids,
+    }
+    assert admin.post(url, body, format="json").status_code == 403
+    affairs = client_for(User.Role.STUDENT_AFFAIRS)
+    assert (
+        affairs.post(url, {**body, "result_sheet_ids": ids[:-1]}, format="json").status_code == 409
+    )
+    result = affairs.post(url, body, format="json")
+    assert result.status_code == 201, result.json()
+    final = url + result.json()["id"] + "/"
+    assert affairs.post(final + "publish/", {}, format="json").status_code == 200
+    assert admin.get(final + "export/").status_code == 403
+    for login in ("S001", "S002"):
+        rows = actor(login).get("/api/v1/me/results/").json()["results"]
+        assert {r["module_code"] for r in rows} == {"M1", "M2"}
+    book = CalamineWorkbook.from_filelike(BytesIO(affairs.get(final + "export/").content))
+    assert len(book.sheet_names) == 3
+    rows = book.get_sheet_by_index(0).to_python()[4:]
+    assert len(rows) == 2 and all(row.count("—") == 0 for row in rows)
+    assert affairs.get(final + "export/?file_format=pdf").content.startswith(b"%PDF-")

@@ -1,4 +1,4 @@
-import { Pager } from "@/features/academics/presentation/web-placement";
+import { Pager, Steps } from "@/features/academics/presentation/web-placement";
 import { Icon } from "@/shared/components/icon";
 import { useI18n } from "@/shared/i18n/i18n-provider";
 import { LocaleText } from "@/shared/i18n/localized-text";
@@ -12,6 +12,8 @@ export function PublicationWorkspace() {
   const status = (value: string) => t(value === "PUBLISHED" ? "Published" : "Draft");
   return <div className="am-flow">
     <header className="am-page-head"><div><h1><LocaleText>Result publication</LocaleText></h1><p><LocaleText>Prepare official assessment results from locked module sheets.</LocaleText></p></div></header>
+    <Steps labels={["Choose cohort", "Select sheets", "Review publication", "Published"]}
+      current={row ? row.status === "PUBLISHED" ? 4 : 3 : state.period && state.program !== undefined ? 2 : 1} />
     {state.error && <p role="alert" className="am-message am-error">{state.error}</p>}
     {row ? <section className="am-panel">
       <div className="am-page-head"><h2><LocaleText>Review publication</LocaleText></h2><button className="am-button" disabled={state.busy} onClick={state.close}><LocaleText>Back</LocaleText></button></div>
@@ -30,7 +32,7 @@ export function PublicationWorkspace() {
         {state.sheetError && <><p role="alert">{state.sheetError}</p><button onClick={state.retrySheets} className="am-button"><LocaleText>Retry</LocaleText></button></>}
         {state.period && !state.sheets && !state.sheetError && <p role="status"><LocaleText>Loading…</LocaleText></p>}
         {state.sheets?.length === 0 && <p><LocaleText>No locked result sheets for this term and semester.</LocaleText></p>}
-        <div className="am-flow">{state.sheets?.map((sheet) => <label key={sheet.id} className="am-panel" style={{ padding: 12 }}><input type="checkbox" disabled={state.busy} checked={state.selected.includes(sheet.id)} onChange={() => state.toggle(sheet.id)} /> {sheet.offering_label}</label>)}</div>
+        <div className="am-form-grid">{state.sheets?.map((sheet) => <label key={sheet.id} className="am-selection"><input type="checkbox" disabled={state.busy} checked={state.selected.includes(sheet.id)} onChange={() => state.toggle(sheet.id)} /> {sheet.offering_label}</label>)}</div>
         <button className="am-button am-primary" disabled={state.busy || !state.period || state.program === undefined || !state.selected.length} onClick={() => void state.prepare()}><LocaleText>Review publication</LocaleText></button>
       </section>
       <section className="am-panel"><h2><LocaleText>Publication history</LocaleText></h2>{!state.data && !state.error && <p role="status"><LocaleText>Loading…</LocaleText></p>}

@@ -136,6 +136,7 @@ export function Markbook({ itemId, itemState }: { itemId: string; itemState: str
     {selected && data && <MarkEditor key={selected.module_enrollment_id} row={selected} itemId={itemId}
       etag={data.etag} palette={palette} saved={reload} cancel={() => setSelected(undefined)} />}
     {!data && !error && <Text style={{ color: palette.muted }}><LocaleText>Loading roster…</LocaleText></Text>}
+    {data && <Text accessibilityLiveRegion="polite"><LocaleText>Graded</LocaleText> {data.data.graded_count} / {data.data.count} · <LocaleText>Outstanding</LocaleText> {data.data.count - data.data.graded_count}</Text>}
     {data?.data.results.map((row) => <Button key={row.module_enrollment_id} palette={palette}
       disabled={busy || !["OPEN", "CLOSED", "COMPLETED"].includes(state)}
       selected={selected?.module_enrollment_id === row.module_enrollment_id}

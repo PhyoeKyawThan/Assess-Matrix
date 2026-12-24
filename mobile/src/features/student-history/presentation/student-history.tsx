@@ -113,11 +113,12 @@ export function StudentHistoryScreen() {
   return (
     <div className="student-history" data-theme={colorScheme}>
       <style>{styles}</style>
-      <h1><LocaleText>Student history</LocaleText></h1>
-      <form onSubmit={search}>
+      <header className="am-page-head"><div><h1><LocaleText>Student history</LocaleText></h1>
+        <p><LocaleText>Find a student and review their recorded academic history.</LocaleText></p></div></header>
+      <form className="am-panel" onSubmit={search}>
         <label htmlFor="history-search"><LocaleText>Student username or full name</LocaleText></label>
         <div className="history-actions">
-          <LocalizedInput id="history-search" value={input} onChange={(event) => setInput(event.target.value)} maxLength={301} required />
+          <LocalizedInput id="history-search" type="search" value={input} onChange={(event) => setInput(event.target.value)} maxLength={301} required />
           <button type="submit" disabled={!input.trim()}><Icon name="search" size={17} />{" "}<LocaleText>Search</LocaleText></button>
         </div>
       </form>
@@ -144,26 +145,27 @@ export function StudentHistoryScreen() {
 }
 
 const styles = `
-.student-history { color: var(--am-ink, #102d40); display: grid; gap: 14px; }
-.student-history h1 { font-size: 26px; margin: 0 0 16px; }
+.student-history { color: var(--am-ink, #1c2c2a); display: grid; gap: 16px; }
+.student-history h1 { font-size: clamp(26px,3vw,34px); margin: 0; letter-spacing: -.035em; }
 .student-history h2 { margin: 24px 0 14px; }
 .student-history h3 { margin: 0; font-size: 18px; }
 .student-history p { margin-block: 8px; }
 .history-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 6px; }
-.student-history input, .student-history button { color: inherit; background: var(--am-panel, #fff); border: 1px solid var(--am-border, #8196a3); border-radius: 9px; min-height: 44px; padding: 9px 12px; font: inherit; box-sizing: border-box; }
+.student-history input, .student-history button { color: inherit; background: var(--am-panel, #fffefa); border: 1px solid var(--am-border, #e3e4dc); border-radius: 11px; min-height: 44px; padding: 9px 12px; font: inherit; box-sizing: border-box; }
 .student-history button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; font-weight: 650; }
-.student-history input { flex: 1 1 220px; max-width: 380px; min-width: 0; }
-.student-history input[type="search"] { padding-left: 38px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23526875' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: 11px center; }
-.student-history button[aria-pressed=true] { background: var(--am-subtle, #eaf9fe); border-color: var(--am-focus, #08799c); }
+.student-history input { flex: 1 1 220px; min-width: 0; }
+.student-history input[type="search"] { padding-left: 38px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%236c7772' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: 11px center; }
+.student-history button[aria-pressed=true] { background: var(--am-subtle, #d9eee8); border-color: var(--am-focus, #176b62); }
+.student-history .history-actions button[type=submit] { background: var(--am-action); color: var(--am-action-ink); }
 .student-history button:disabled { opacity: .6; }
 .history-students { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; }
-.history-semester { margin-block: 12px; padding: clamp(14px,2vw,22px); border: 1px solid var(--am-border, #8196a3); border-radius: 14px; background: var(--am-panel, #fff); }
+.history-semester { margin-block: 12px; padding: clamp(14px,2vw,22px); border: 1px solid var(--am-border, #e3e4dc); border-radius: 16px; background: var(--am-panel, #fffefa); }
 .history-table { overflow-x: auto; }
 .history-table table { width: 100%; min-width: 0; border-collapse: collapse; }
-.history-table th, .history-table td { padding: 10px 8px; text-align: left; vertical-align: top; border-top: 1px solid #8196a3; }
+.history-table th, .history-table td { padding: 10px 8px; text-align: left; vertical-align: top; border-top: 1px solid var(--am-border, #e3e4dc); }
 .history-table ul { padding-inline-start: 16px; margin: 0; }
 .history-table li + li { margin-top: 6px; }
-.student-history[data-theme="dark"] { color: #f2f8fa; }
-.student-history[data-theme="dark"] input, .student-history[data-theme="dark"] button { background: #132733; }
-.student-history[data-theme="dark"] button[aria-pressed=true] { background: #1A3442; }
+.student-history[data-theme="dark"] { color: #f2f3ed; }
+.student-history[data-theme="dark"] input, .student-history[data-theme="dark"] button { background: #1a2724; }
+.student-history[data-theme="dark"] button[aria-pressed=true] { background: #24453e; }
 `;

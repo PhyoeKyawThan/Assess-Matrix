@@ -97,8 +97,8 @@ def test_import_resolves_student_username_and_matches_openapi_response() -> None
     period = make_period()
     first = User.objects.create_user(username="student-one", role=User.Role.STUDENT)
     second = User.objects.create_user(username="student-two", role=User.Role.STUDENT)
-    Module.objects.create(code="SYN-101", title="Synthetic semester one", semester=1)
-    Module.objects.create(code="SYN-201", title="Synthetic semester two", semester=2)
+    Module.objects.create(code="SYN-101", title="Synthetic semester one", semester=1, program_codes=["CST"])
+    Module.objects.create(code="SYN-201", title="Synthetic semester two", semester=2, program_codes=["CST"])
 
     response = post_import(
         client,
@@ -194,7 +194,13 @@ def test_import_rejects_duplicate_users_and_csv_extensions() -> None:
 def test_single_sheet_section_column_splits_rosters_and_filters_before_paging() -> None:
     client = client_for(User.Role.STUDENT_AFFAIRS)
     period = make_period()
-    Module.objects.create(code="CS-X", title="Module", semester=3)
+    from teaching.models import ModuleOffering
+
+    module = Module.objects.create(code="CS-X", title="Module", semester=3, program_codes=["CS", "CT"])
+    for section in ("A", "B"):
+        ModuleOffering.objects.create(
+            academic_period=period, module=module, program_code="CS", section=section
+        )
     for login in ("one", "two"):
         User.objects.create_user(username=login, role=User.Role.STUDENT)
     response = post_import(

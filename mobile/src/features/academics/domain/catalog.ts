@@ -39,11 +39,12 @@ export const catalog: Record<CatalogResource, Resource> = {
   },
   modules: {
     label: "Modules",
-    display: ["code", "title", "semester"],
+    display: ["code", "title", "semester", "program_codes"],
     fields: [
       { key: "code", label: "Module code" },
       { key: "title", label: "Module name", edit: true },
       { key: "semester", label: "Semester", kind: "integer", choices: Array.from({ length: 10 }, (_, index) => String(index + 1)), edit: true },
+      { key: "program_codes", label: "Programs", choices: ["CST", "CS", "CT"], multiple: true, edit: true },
     ],
   },
   users: { label: "Users", display: ["username", "role"], fields: [] },
@@ -69,12 +70,7 @@ export const catalog: Record<CatalogResource, Resource> = {
   },
   "module-offerings": {
     label: "Module offerings", display: ["label"],
-    fields: [
-      { key: "academic_period_id", label: "Academic period", related: "academic-periods" },
-      { key: "module_id", label: "Module", related: "modules" },
-      { key: "program_code", label: "Program", choices: ["CST", "CS", "CT"] },
-      { key: "section", label: "Section (optional)", optional: true },
-    ],
+    fields: [],
   },
   "teaching-assignments": {
     label: "Teaching assignments", display: ["id"],

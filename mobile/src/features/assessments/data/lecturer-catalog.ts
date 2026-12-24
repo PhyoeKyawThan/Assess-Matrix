@@ -6,7 +6,7 @@ import type {
   AssessmentCategoriesRecord, AssessmentExtensionsRecord, AssessmentPlansRecord, Item, ModuleOfferingsRecord,
 } from "@/shared/api/generated";
 
-async function loadCatalog(includeExtensions: boolean) {
+export async function loadCatalog(includeExtensions: boolean) {
   const [offerings, plans, categories, items, extensions] = await Promise.all([
     listChoices<ModuleOfferingsRecord>("module-offerings"),
     listChoices<AssessmentPlansRecord>("assessment-plans"),

@@ -122,9 +122,15 @@ export function PrepareNextTerm() {
               <select value={choice.target_program_code ?? ""} onChange={(event) => setEdits((old) => ({ ...old, [row.source_enrollment_id]: { ...choice, target_program_code: event.target.value as "CS" | "CT" } }))}>
                 <option value="">Select program</option>{row.target_program_options.map((program) => <option key={program} value={program}>{program}</option>)}
               </select></label> : choice?.outcome === "PROMOTE" ? row.target_program_options[0] : "—"}
-            {!row.target_enrollment_id && choice?.outcome === "PROMOTE" && <label className="am-field"><LocaleText>Target section (optional)</LocaleText>
-              <LocalizedInput maxLength={12} value={choice.target_section ?? ""} onChange={(event)=>{ const value=event.target.value; setEdits((old)=>({...old,[row.source_enrollment_id]: {...choice,target_section:value}})); }} />
-            </label>}</td>
+            {!row.target_enrollment_id && choice?.outcome === "PROMOTE" && <>
+              <label className="am-field"><LocaleText>Target section (optional)</LocaleText>
+                <LocalizedInput maxLength={12} value={choice.target_section ?? ""} onChange={event => {
+                  const target_section = event.target.value;
+                  setEdits(old => ({...old,[row.source_enrollment_id]: {...choice,target_section}}));
+                }} />
+              </label>
+
+            </>}</td>
         </tr>;
       })}</tbody></table></div>
         <Pager page={page} previous={data.previous} next={data.next} onChange={(next) => { setPage(next); setData(undefined); }} />
