@@ -45,7 +45,7 @@ function ReleasedResults({ trend }: { trend: Progress["trend"] }) {
           const mark = task?.released_mark;
           return <tr key={entry.item_id} role="row">
             <th scope="row" role="rowheader">{task ? <Link className="am-student-link"
-              href={{ pathname: "/student/tasks", params: { item: task.id } }}>{entry.title}</Link> : entry.title}</th>
+              href={{ pathname: "/student" }}>{entry.title}</Link> : entry.title}</th>
             <td role="cell" data-label="Raw mark">{mark?.raw_mark != null && task
               ? `${mark.raw_mark} / ${task.raw_max_mark}` : "—"}</td>
             <td role="cell" data-label="Contribution">{entry.contribution} / {entry.allocated_mark}</td>
@@ -141,7 +141,7 @@ export function StudentProgressWeb() {
 
   return <div className="am-flow">
     <header className="am-page-head"><div><h1><LocaleText>Progress</LocaleText></h1><p><LocaleText>See module results, released feedback, and personal targets.</LocaleText></p></div>
-      <Link className="am-button" href="/student/tasks"><LocaleText>Go to Tasks</LocaleText></Link></header>
+      <Link className="am-button" href="/student"><LocaleText>Go to Tasks</LocaleText></Link></header>
     {selected ? <ModuleProgress key={selected.module_offering_id} entry={selected} back={() => {
       setSelected(undefined); setRevision((value) => value + 1); requestAnimationFrame(() => heading.current?.focus());
     }} /> : <section className="am-panel" aria-labelledby="student-history-heading">

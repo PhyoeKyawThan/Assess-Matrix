@@ -1,6 +1,6 @@
 # Assess Matrix — Backend rebuild master development plan
 
-**Status:** Phase 02 logical relational design in progress. Phases 00 and 01 are complete; institutional policies U01–U07 remain open and scoped.
+**Status:** Phases 00–06 are complete. Phase07 implementation and focused SQLite response-contract verification are complete; applying migration 0007 and verifying transaction/lock behavior on the configured MySQL target remain pending. Owner-approved v2.8 adds term-scoped program, semester and curriculum setup; its existing term workbook derives setup links from explicit rows, and the dashboard includes one-click active module setup. U06 placement correction remains separately gated; U04, U05 and U07 policies remain scoped to dependent features.
 **Branch:** `feat/backend-rebuild`
 **Baseline:** `feat/backend-rebuild` includes `feat/core-excel-global-entry` through merge commit `95b23f6` (24 December 2026). The rebuild uses only its clean-room requirements, not the legacy implementation as a design source.
 **Scope:** Backend, database, REST API, local verification and deployment readiness. Frontend changes are deferred until backend acceptance.
@@ -10,7 +10,7 @@
 
 - An academic year contains Term 1 and Term 2 with independently defined dates.
 - Every term's Excel workbook is the authoritative source for enrollment. No promotion, automatic semester advancement, graduation eligibility or automated pass/fail rules.
-- Use a permanent student code and lecturer code; a student's roll number, program, semester and optional section belong to their term placement.
+- Use normalized email as the stable account identity for students and lecturers; the university has no separate profile codes. A student's roll number, program, semester and optional section belong to their term placement.
 - Support CST, CS and CT as configurable programs. Semester ranges and actual transitions are defined by the university; do not assume which program uses semesters 1–8 or 1–10.
 - Derive class offerings and module rosters from term, program, semester, curriculum and section. Blank section represents an unsplit cohort, never a wildcard.
 - Share assessment category names and allocations for sections of the same curriculum module in the same term. Lecturer assignments can differ.
@@ -25,12 +25,12 @@
 
 | ID | Decision still to confirm | Interim behavior / phase dependency |
 | --- | --- | --- |
-| U01 | Permanent student and lecturer identifiers, account lifecycle and whether an account may hold multiple active roles | Require stable external codes; do not infer identity from roll number, email or name. Do not assume permission union across multiple roles. |
-| U02 | Actual program/semester mappings, common modules, split groups and elective exceptions | Configure explicit curriculum mapping for each program/semester; no inferred progression or cross-program roster. Require an explicit rule for electives before supporting them (05–07). |
-| U03 | Co-teaching same classroom and who can edit/submit | Model assignments separately; provisionally allow one active responsible lecturer per offering. Reject ambiguous multi-lecturer imports; do not silently choose one. Revisit before enabling co-teaching (06/10/11). |
+| U01 | Account lifecycle and multiple active roles | Resolved: normalized unique email is the cross-term match and login ID; no separate university student/lecturer codes; reuse account/profile; new imports start with email as password and must change it after login; one account may hold student and lecturer roles selected separately. |
+| U02 | Actual program/semester mappings, common modules, split groups and elective exceptions | Resolved: require explicit active program/semester/module mappings and exact section matches; no inferred progression, cross-program roster or elective enrollment. |
+| U03 | Co-teaching same classroom and who can edit/submit | Resolved: allow multiple lecturers per offering; each assigned lecturer can submit for their section and view student rosters for other sections of the same term/program/semester/module. Preview must show all lecturers assigned to the same offering. |
 | U04 | Required assessment categories, total allocations, item consistency and marks precision | Use explicit authorized shared plan, configurable categories, direct decimal marks. Items may have section-specific dates; confirm whether names/structure must be identical too. Choose precision and rounding in 02–03; never silently round. |
 | U05 | Missing, absent, excused and late work policies | Record distinct states, block official result submission for unresolved cases. No automatic conversion to zero or penalty (08–11). |
-| U06 | Verification, official report scope and corrections after locking/publication | Lecturer submits, Student Affairs verifies/locks, Admin or Student Affairs publishes. Block changes to frozen evidence; document approved correction/supersession route before enabling it (11). |
+| U06 | Verification, official report scope and corrections after locking/publication | Admin and Student Affairs may preview and confirm term workbook setup. Lecturer submits, Student Affairs verifies/locks, Admin or Student Affairs publishes. Block changes to frozen evidence; document correction/supersession route before enabling it (11). |
 | U07 | Retention, privacy, recovery contact and external notification policy | Minimize data, private attachments, local synthetic tests, disable external delivery by default until policy/configuration confirmed (04/09/13–15). |
 
 Phase 00 records confirmed answers and explicit temporary scope boundaries. Unresolved policies only block features that depend on them; the core design and independent implementation can continue. Do not invent rules or mark a policy confirmed on the user's behalf.
@@ -74,8 +74,8 @@ erDiagram
 | Entity | Core fields | Constraints / purpose |
 | --- | --- | --- |
 | User | id, login_id, password_hash, role, active, email, display_name | Unique normalized login; four roles; use Django password hashing, never return password hash. |
-| Student | id, user_id, student_code | One account per profile; permanent unique student_code. |
-| Lecturer | id, user_id, lecturer_code | One account per profile; permanent unique lecturer_code. |
+| Student | id, user_id | One account per profile; email identifies the account; database ID is internal. |
+| Lecturer | id, user_id | One account per profile; email identifies the account; database ID is internal. |
 | AcademicYear | id, label, start_date, end_date | Unique label, ordered dates. |
 | Term | id, academic_year_id, number, start_date, end_date, setup_revision | Unique(year,number), number 1/2, dates within year and non-overlapping. Draft term allowed until import. |
 | Program | id, code, name, enabled | Unique code; configured CST/CS/CT; no hard-coded duration. |
@@ -101,7 +101,7 @@ erDiagram
 | Module | id, code, name, active | Stable catalog code; if official code is not globally unique, decide explicit catalog namespace in 02. |
 | CurriculumModule | id, module_id, semester_id | Unique(module,semester); semester determines program. Retire mappings rather than mutating historical evidence. |
 | ModuleOffering | id, term_id, curriculum_module_id, section, status | Unique(term,curriculum_module,section); canonical empty string for unsplit. |
-| ModuleAssignment | id, offering_id, lecturer_id, assigned_at, ended_at | Unique identity for assignment; enforce one active responsible assignment per offering transactionally; retain assignment history. |
+| ModuleAssignment | id, offering_id, lecturer_id, assigned_at, ended_at | Unique identity for assignment; allow multiple active lecturers per offering, reject duplicate active lecturer/offering pairs, and retain assignment history. |
 | ModuleEnrollment | id, offering_id, term_enrollment_id, status | Unique(offering,term_enrollment); same term, semester and section; no mixed split/unsplit cohort. Preserve dependent records during corrections. |
 
 A lecturer may teach multiple offerings. Lecturer ID does not belong on Module or AssessmentPlan. Offerings preserve stable class identity even if a lecturer changes.
@@ -218,14 +218,14 @@ Use one .xlsx template for a selected academic year and term. Metadata is part o
 | Sheet | Columns (proposal) |
 | --- | --- |
 | Term | schema_version, academic_year, year_start, year_end, term_number, term_start, term_end |
-| Students | student_code, roll_number, full_name, email, program_code, semester_number, section |
-| Lecturers | lecturer_code, full_name, email |
+| Students | email, display_name (required for new account), roll_number, program_code, semester_number, section |
+| Lecturers | email, display_name (required for new account) |
 | Modules | module_code, module_name, program_code, semester_number |
-| Assignments | module_code, program_code, semester_number, section, lecturer_code |
+| Assignments | module_code, program_code, semester_number, section, lecturer_email |
 | Assessment Plans (optional at setup) | module_code, program_code, semester_number, plan_total, category_code, category_allocated_marks |
 | Assessment Items (optional at setup) | module_code, program_code, semester_number, section, category_code, item_code, item_name, allocated_marks, mode, opens_at, closes_at |
 
-Programs/semesters and categories are reusable configuration. Module rows map curriculum explicitly. The plan total must agree across category rows. Optional assessment sheets are implemented in Phase 08; initial Phase 07 template is setup-only, versioned, and must reject unsupported non-empty sheets. Student marks are ongoing, using a separate lecturer-scoped workbook prefilled with offering, student_code, current roll and item_code; editable columns obtained_marks/status/feedback. A term import never writes marks or publishes results on its own.
+Programs/semesters and categories are reusable configuration. Module rows map curriculum explicitly. The plan total must agree across category rows. Optional assessment sheets are implemented in Phase 08; initial Phase 07 template is setup-only, versioned, and must reject unsupported non-empty sheets. Student marks are ongoing, using a separate lecturer-scoped workbook prefilled with offering, student email, current roll and item_code; editable columns obtained_marks/status/feedback. A term import never writes marks or publishes results on its own. The university has no separate student or lecturer code; student roll number is term-scoped.
 
 ```mermaid
 sequenceDiagram
@@ -279,13 +279,13 @@ flowchart TD
 **Depends on:** this plan. **Deliverables:** product specification, role/action matrix, scope boundaries, university decision log, branch baseline.
 - [x] Review the repository context and explicitly retire legacy implementation behavior as a rebuild source.
 - [x] Document term setup, identity and placement, curriculum matching, direct marks, publication and exclusions.
-- [x] Scope U01–U07 with safe interim behavior; institutional answers remain open and are not assumed.
+- [x] Scope U01–U07 with safe interim behavior; record owner resolutions and keep only unresolved policy details open.
 - [x] Define synthetic acceptance scenarios and fresh-database/no-transfer default.
 - [x] Record frontend freeze and toolchain choice, including the dependency-install limitation.
 - [x] Record role boundaries, traceability and expected core workflow outcomes.
 - [x] Project owner approved beginning the plan on 24 December 2026; baseline evidence is in `backend-rebuild-requirements.md` and this commit.
 
-**Gate evidence:** owner approval recorded 24 December 2026. U01–U07 remain open and block only their dependent features. Requirements baseline: `backend-rebuild-requirements.md`.
+**Gate evidence:** owner approval recorded 24 December 2026. Unresolved policies block only dependent features. Requirements baseline: `backend-rebuild-requirements.md`.
 
 ### Phase 01 — Conceptual database design from the sketch
 
@@ -316,62 +316,70 @@ flowchart TD
 ### Phase 03 — Physical database and API contract design
 
 **Depends on:** 02. **Deliverables:** physical schema specification, migration strategy, OpenAPI baseline, test design, Postman requests/examples.
-- [ ] Define Django model types/MySQL constraints, indexes, date/time and decimal conventions, canonical section representation and FK deletion rules.
-- [ ] Specify constraints that require transactional service validation, concurrency lock order and optimistic concurrency contracts.
-- [ ] Design fresh migrations on a separate database; if legacy data is required, map old fields and decide how old weighted marks/evidence are preserved. Do not convert or erase historical results without reconciliation.
-- [ ] Specify API prefix/version, route/method inventory, schemas, permissions, statuses, errors, filtering, pagination, import formats and state transitions.
-- [ ] Draft synthetic fixtures and expected API payloads for every success, invalid input, permission failure and conflict.
-- [ ] Validate OpenAPI syntax and operation ID uniqueness; reconcile Postman against inventory. Review constraints against MySQL behavior during implementation.
-- [ ] Record design verification, checklist and commit; freeze initial contracts with versioned changes thereafter.
+- [x] Propose physical table/column names, Django-compatible types, MySQL constraints/indexes, date/time and provisional decimal conventions, canonical section representation and FK deletion rules in `backend-physical-schema.md` (B03.2 design complete; implementation verification remains later).
+- [x] Specify constraints that require transactional service validation, concurrency lock order and optimistic concurrency contracts in `backend-physical-schema.md` and `contracts/openapi.json`.
+- [x] Record a new-database-only migration boundary and explicitly exclude legacy data transfer in `backend-physical-schema.md`; actual migration SQL remains implementation work.
+- [x] Specify a fresh `/api/v2` prefix/version, route/method inventory, schemas, role metadata, statuses, errors, filtering, pagination, import formats, idempotency and revision behavior in `contracts/openapi.json`.
+- [x] Generate TypeScript declarations and contract-test cases with synthetic workbook/PDF fixtures; align a new Postman collection. Compare actual DRF responses as each route is implemented in Phase 04 and later; no academic route exists yet.
+- [x] Run the structural OpenAPI/schema/example and artifact-parity validator; exact MySQL behavior remains implementation verification.
+- [x] Record owner approval of `contracts/openapi.json` on 2026-12-24 and freeze the initial contract baseline; subsequent changes are versioned contract changes.
 
-**Gate:** implementation-ready database specification and API contract, including tests and clear scope for every endpoint.
+**Gate:** implementation-ready database specification and API contract, including test cases and clear scope for every endpoint. **Status: complete** — B03.1–B03.3 are closed; actual DRF checks remain in the implementation slices.
 
 ### Phase 04 — Django foundation, authentication and accounts
 
+**Status:** Complete. Account/authentication routes are checked against the approved v2.3 contract, which amended email identity and import account provisioning. Password recovery remains disabled under U07.
+
 **Depends on:** 03. **Deliverables:** fresh backend application, initial auth migrations, account API, CI/local commands.
-- [ ] Build isolated Django/DRF project and settings for local, test and production; lock dependencies, configure MySQL, environment-based secrets, health probes, logging and consistent error envelope.
-- [ ] Create custom User and student/lecturer profile models early, seed permissions/roles, implement account activation and deactivation.
-- [ ] Implement login, token refresh/revocation/logout, password reset, me, scoped account administration and audit; define native bearer/web authentication and CSRF behavior in the API contract for future clients.
-- [ ] Unit/API tests: login success/failure, invalid/expired/revoked tokens, inactive users, role changes, safe recovery responses, rate limits, forbidden list/detail/writes, no secret exposure.
-- [ ] Run fresh migrations on SQLite and disposable MySQL, Django system checks, lint/type checks and API schema validation.
+- [x] Build isolated Django/DRF project and settings for local/test/production, lock dependencies, configure environment-based secrets, health probes, logging and consistent error envelope. The configured MySQL connection passes Django checks.
+- [x] Create custom User, role assignment, preference, student and lecturer profile models; implement account activation/deactivation.
+- [x] Implement native bearer and browser session login, refresh, logout, `/me`, mandatory password change for imported accounts, preferences, admin account read/create/update, audit reads and idempotent lifecycle actions. U07 recovery returns its contracted policy-gate error. CSRF token endpoint is present.
+- [x] Contract-tested login success/failure, expired/replayed/revoked token, inactive account, role restriction, throttling, account reads/updates/lifecycle, idempotency/revision conflict, audit response, anonymous access and U01/U07 gate errors. Account responses expose no password or token persistence fields.
+- [x] Run fresh migrations on disposable in-memory SQLite tests and on the configured MySQL database after confirming it had no tables. All migrations apply; system checks, migration drift and OpenAPI structural validation pass. `compileall` completes without syntax errors.
 - [ ] Record evidence and commit.
 
 **Gate:** secure authenticated API foundation with no frontend dependency.
 
 ### Phase 05 — Academic catalogs and calendar
 
+**Status:** Complete. v2.2 and the v2.7 bulk-semester amendment are approved.
+
 **Depends on:** 04. **Deliverables:** academic year, term, program, semester, module and curriculum CRUD/read APIs.
-- [ ] Implement academic models and migrations; validate term date boundaries, year/term uniqueness and configured semester ranges.
-- [ ] Implement reusable master records, curriculum mapping, filters and controlled archive/update behavior.
-- [ ] Provide staff term setup/read APIs and relevant student/lecturer profiles; no promotion endpoints.
-- [ ] Tests: create two terms, invalid dates/overlap, repeated catalog codes, CST/CS/CT mapping, unsupported semesters, protected archive/deletion, unauthorized writes, query counts and API response schemas.
-- [ ] Check migrations, model drift, regression suite and documentation; commit.
+- [x] Implement academic models and migrations; validate term date boundaries, year/term uniqueness and configured semester ranges.
+- [x] Implement reusable master records, curriculum mapping, search/pagination filters and controlled archive/update behavior. Records are deactivated rather than deleted.
+- [x] Provide Administrator setup and Administrator/Student Affairs read APIs; reuse Phase04 student/lecturer profiles. No promotion endpoints.
+- [x] Test two non-overlapping terms, invalid/out-of-year/overlapping dates, duplicate catalog codes and mappings, CST/CS/CT mapping, configurable semester numbers, protected delete behavior, role-restricted writes, list query count and actual response schemas.
+- [x] Apply the migration to the clean-room MySQL database; check migration drift, full regression suite, contract generation/validation and docs.
+- [x] Add Administrator-only atomic bulk creation for selected program semesters; existing active or inactive rows are skipped and reported. The responsive UI supports selecting multiple semester chips in one save. Focused catalog contract tests and mobile typecheck pass.
 
 **Gate:** valid reusable catalog supports a new term without manual promotions or duplicating catalog entries.
 
 ### Phase 06 — Term enrollment, offering and assignment services
 
 **Depends on:** 05. **Deliverables:** roster derivation service, teaching/placement APIs, migration and scoped query layer.
-- [ ] Implement TermEnrollment, ModuleOffering, ModuleAssignment and ModuleEnrollment with uniqueness and protected relations.
-- [ ] Generate correct rosters from term + curriculum + program/semester + exact section; expose staff and lecturer list/roster endpoints.
-- [ ] Implement assignment/reassignment, active assignment validation and correction workflow, lock or reject changes with dependent academic evidence.
-- [ ] Apply lecturer scope to all list/detail/bulk operations and histories; use shared authorization helpers for future phases.
-- [ ] Tests: changed roll/program/section, repeated semester, CS A/B, CT or CST unsplit, same module across programs, missing/co-teaching assignment, duplicate placements, reassignment revocation, concurrent roster creation, historical isolation.
-- [ ] Verify database constraints and query counts on MySQL; document and commit.
+- [x] Implement term placements, module offerings, module enrollments and teaching assignment history with protected relations and MySQL-safe uniqueness.
+- [x] Derive rosters only from active explicit curriculum mappings matching term, program semester and exact section; expose staff and active-assigned lecturer list/roster routes.
+- [x] Implement assignment/end/reassignment with multiple active lecturer assignments per offering. Each lecturer may submit for their responsibility and view students across sections of the same module cohort.
+- [ ] **Deferred as B06.2 (U06 gate):** enable placement corrections only after correction authority and history policy are approved. The contracted operation returns a documented `policy_gate` conflict; this does not block the deterministic roster and assignment foundation.
+- [x] Add synthetic edge-case coverage for changed roll/program/section across terms, CS A/B splits, unsplit CT/CST cohorts, duplicate placements, assignment conflicts and history/reassignment.
+- [x] Verify concurrent placement creation on configured clean-room MySQL using two synthetic students: both placements succeeded, one offering was created, and both enrollments were retained. Synthetic rows were cleaned up. Django’s isolated test database remains unavailable under current grants, so the concurrency check ran directly against the clean-room database.
+- [x] Apply Phase06 migrations on MySQL and verify the concurrent offering/enrollment invariant. Query-count optimization remains a later performance check in Phase14.
 
-**Gate:** deterministic correct rosters, class access and historical placement records without Excel or UI workarounds.
+**Gate:** deterministic correct rosters, class access, assignment history and MySQL concurrency passed for the Phase06 safe scope. Phase06 is complete. U06 placement correction remains disabled and is tracked separately as B06.2 until policy is approved.
 
-### Phase 07 — Global term Excel import
+### Phase 07 — Term workbook and academic setup
+
+**Status:** Implementation complete for the approved v2.3/v2.8 safe scope. Academic setup is term-specific: Academic Year → Term → TermProgram → TermProgramSemester → TermCurriculumModule. Programs, semesters and curriculum mappings remain reusable global catalog records; each term gets its own active/inactive links, so a later term is entered independently and older term setup can be archived and retained. The v1.1 XLSX template, row validation, actor-bound preview, digest/revision confirmation, idempotency, atomic writes and import history are implemented and SQLite-tested. Migration 0007 and MySQL lock/transaction verification remain pending; see `backend-api-rebuild-backlog.md`.
 
 **Depends on:** 05–06. **Deliverables:** versioned template, import preview/confirm/receipt APIs and generated example workbook.
-- [ ] Build .xlsx template, prefill stable catalog and account identifiers, validate workbook metadata and scoped sheet data.
-- [ ] Normalize field types/leading zeros; validate file safety, identity/reference, curriculum and assignment completeness; return row-specific errors and proposed changes.
-- [ ] Create actor-bound expiring preview, store digest/revision, atomically confirm through Phase 06 services, generate receipt and history. No automatic deletion or promotion.
-- [ ] Tests: valid workbook, 12 students across three cohorts/two modules = 24 module enrollments; Term 2 changed roll/section and repeated semester; empty/invalid/duplicate/missing values, formulas/macros/oversize, stale preview, cross-actor preview, concurrent confirmations, injected rollback, idempotent replay; missing row does not delete.
-- [ ] Run synthetic 50/200/500 student tests, record timing and SQL counts separately from production performance. Check real MySQL transactions.
-- [ ] Document workbook/schema version and example responses; commit.
+- [x] Build v1.1 `.xlsx` template with normalized email identity, term-scoped roll number, explicit active program/semester/module mapping rows and an available-before-term template route; confirmation materializes the v2.8 term-scoped hierarchy from those rows.
+- [x] Validate workbook metadata, exact sheet columns, email identities, active catalog mappings, display names, duplicate placements/assignments and offering co-teaching; preserve existing account/profile data and report row-specific errors, warnings and counts.
+- [x] Reject unsafe/malformed, macro-enabled, externally linked, formula-containing and oversized workbook uploads.
+- [x] Create expiring previews with actor scope, source hash, preview digest and base term revision. Confirm atomically with `If-Match`; enforce idempotency, write audit evidence and expose batch detail/history.
+- [x] Test synthetic valid and invalid workbooks, Student Affairs preview, email-password bootstrap with forced password change, co-teaching, response contract parity, term hierarchy, archived-term guards, bulk term-module links and active-link roster filtering.
+- [ ] Run 50/200/500-student timing and SQL-count benchmarks and verify transactions against MySQL before deployment; these are rollout/performance checks tracked under Phase 14.
 
-**Gate:** entire academic term setup through a single workbook, no separate student promotion or per-student module enrollment step.
+**Gate:** complete for safe term setup. No separate student promotion or per-student module enrollment step is required. Missing workbook rows do not delete existing records.
 
 ### Phase 08 — Shared assessment plan and items
 
@@ -472,7 +480,7 @@ flowchart TD
 
 | ID | Scenario | Expected result | Phase |
 | --- | --- | --- | --- |
-| T01 | Same student code imported in Term 1 and Term 2 with new roll/semester/section | One permanent account, distinct placements, unchanged old academic evidence | 06–07,14 |
+| T01 | Same normalized student email imported in Term 1 and Term 2 with new roll/semester/section | One permanent account/profile, distinct placements, unchanged old academic evidence | 06–07,14 |
 | T02 | Repeat semester or change CST to CS/CT in workbook | Enrolled exactly as specified, no promotion computation | 06–07 |
 | T03 | CS A/B and CT unsplit, same module code | Correct independent roster and assignment; blank section never wildcard | 06–07 |
 | T04 | Replay preview confirmation, then preview same workbook again | Same receipt and no duplicate rows; second preview unchanged | 07 |
@@ -516,11 +524,11 @@ The active `feat/backend-rebuild` branch contains the `feat/core-excel-global-en
 | 00 Requirements | Complete | Owner approved 2026-12-24; requirements baseline and scope recorded |
 | 01 Conceptual database | Complete | Domain model and synthetic scenario walkthrough reviewed 2026-12-24; commit recorded in Git history |
 | 02 Logical database | Complete | Logical ER, dictionary, invariants and state machines reviewed 2026-12-24; commit recorded in Git history |
-| 03 Physical DB and API | Pending | — |
-| 04 Foundation | Pending | — |
-| 05 Academic catalogs | Pending | — |
-| 06 Enrollment and teaching | Pending | — |
-| 07 Global Excel import | Pending | — |
+| 03 Physical DB and API | Complete | Owner approved OpenAPI v2.4 2026-12-25, adding Module.semester_number and matching active curriculum mappings; generated artifacts and structural/example parity validation passed |
+| 04 Foundation | Complete | MySQL migrations `accounts.0001`–`0003` and `audit.0001` applied on the confirmed fresh database; 16 DRF/OpenAPI tests, SQLite test migrations, system checks and migration drift check pass |
+| 05 Academic catalogs | Complete | `academics.0001_initial` applied on clean-room MySQL; 24 DRF/OpenAPI tests, term constraints, role checks, query budget and migration drift pass |
+| 06 Enrollment and teaching | Complete | Synthetic DRF/API and MySQL concurrency evidence recorded above; U06 correction remains separately gated |
+| 07 Term workbook and academic setup | Implementation complete; MySQL closeout pending | Approved v2.3/v2.8; term-scoped links, workbook derivation, active roster enforcement and responsive setup UI; focused SQLite response-contract tests pass; MySQL migration/lock checks pending |
 | 08 Assessment planning | Pending | — |
 | 09 Submissions | Pending | — |
 | 10 Direct marking | Pending | — |
@@ -530,4 +538,4 @@ The active `feat/backend-rebuild` branch contains the `feat/core-excel-global-en
 | 14 Integration verification | Pending | — |
 | 15 Release handoff | Pending | — |
 
-**Next action:** Begin Phase 03 physical database and new OpenAPI contract design. No academic application behavior or API operations have been implemented. Frontend development is outside this branch plan.
+**Next action:** Verify the configured MySQL target is the intended clean-room database before applying the additive term-setup migration, then check migration and transaction/lock behavior before closing Phase07. Keep U06 placement correction and U07 recovery scoped to their unresolved policies. Do not point this backend at the legacy database.

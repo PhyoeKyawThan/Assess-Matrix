@@ -1,5 +1,2 @@
-import { CatalogScreen } from "@/features/academics/presentation/catalog-screen";
-
-export default function EnrollmentRoute() {
-  return <CatalogScreen title="Enrollment" sections={["semester-enrollments"]} />;
-}
+import { WorkspacePage } from "@/features/current-api/workspace";
+export default function Page() { return <WorkspacePage role="student_affairs" section="overview" />; }

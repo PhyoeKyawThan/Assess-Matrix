@@ -20,7 +20,7 @@ export function LecturerModulesWeb() {
       <h1>{t("My modules")}</h1>
       <p>{t("Open an assigned module to manage assessments and result sheets.")}</p>
     </div>
-      <Link href="/lecturer/assessments" className="am-button am-primary">{t("Assessments")}</Link>
+      <Link href="/lecturer/teaching" className="am-button am-primary">{t("Assessments")}</Link>
     </header>
     <nav className="am-segments" aria-label={t("Teaching")}>
       <button type="button" className="am-button" aria-pressed={!roster} onClick={() => setRoster(false)}>{t("Module offerings")}</button>
@@ -45,8 +45,8 @@ export function LecturerModulesWeb() {
           <span className="am-line-icon"><Icon name="teaching" size={21} /></span>
           <div className="am-line-copy"><strong>{module.module_code}</strong><p className="am-meta">{module.label}</p></div>
           <div className="am-actions">
-            <Link className="am-button" href={{ pathname: "/lecturer/assessments", params: { offering: module.id } }}>{t("Assessments")}</Link>
-            <Link className="am-button" href={{ pathname: "/lecturer/markbook", params: { offering: module.id } }}>{t("Markbook")}</Link>
+            <Link className="am-button" href={{ pathname: "/lecturer/teaching" } as never}>{t("Assessments")}</Link>
+            <Link className="am-button" href={{ pathname: "/lecturer/teaching" } as never}>{t("Markbook")}</Link>
           </div>
         </article>)}</div>
       </section>}

@@ -1,0 +1,4410 @@
+{
+  "info": {
+    "name": "Assess Matrix API v2.8 (approved clean-room baseline)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Generated from contracts/openapi.json. v2.8 adds term-scoped program, semester, and curriculum setup."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000/api/v2"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "revision",
+      "value": "\"1\""
+    },
+    {
+      "key": "idempotencyKey",
+      "value": "synthetic-key-change-me-001"
+    },
+    {
+      "key": "csrfToken",
+      "value": ""
+    },
+    {
+      "key": "page",
+      "value": "1"
+    },
+    {
+      "key": "page_size",
+      "value": "20"
+    }
+  ],
+  "item": [
+    {
+      "name": "auth_get_csrf_token",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/csrf-token",
+        "description": "Initialize a browser CSRF token\nAllowed roles: public"
+      }
+    },
+    {
+      "name": "auth_login",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "description": "Create native bearer or browser session\nAllowed roles: public",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"login_id\": \"synthetic.admin@example.invalid\",\n  \"password\": \"Synthetic-Only-Password-123\",\n  \"client_kind\": \"native\",\n  \"role_context\": \"administrator\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "auth_change_password",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/me/password",
+        "description": "Change the current account password\nAllowed roles: administrator, student_affairs, lecturer, student",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"current_password\": \"Synthetic-Only-Password-123\",\n  \"new_password\": \"Another-Synthetic-Only-Password-456\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "auth_refresh",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/refresh",
+        "description": "Refresh native bearer or browser session\nAllowed roles: public",
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "auth_logout",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/logout",
+        "description": "Revoke the current session\nAllowed roles: public"
+      }
+    },
+    {
+      "name": "auth_request_password_reset",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/password-reset-requests",
+        "description": "Request password recovery with a non-enumerating receipt\nAllowed roles: public",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "auth_confirm_password_reset",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/password-reset-confirmations",
+        "description": "Confirm a password reset and revoke active sessions\nAllowed roles: public",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "accounts_get_me",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/me",
+        "description": "Read the current account and active role context\nAllowed roles: administrator, student_affairs, lecturer, student",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "accounts_patch_my_preferences",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{revision}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/me/preferences",
+        "description": "Update personal preferences\nAllowed roles: administrator, student_affairs, lecturer, student",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "accounts_list_users",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/users?page={{page}}&page_size={{page_size}}&search={{search}}&role={{role}}&is_active={{is_active}}",
+        "description": "List accounts\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "accounts_create_user",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/users",
+        "description": "Create an account and profile\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "accounts_get_user",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/users/:user_id",
+        "description": "Read an account\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "accounts_update_user",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{revision}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/users/:user_id",
+        "description": "Update an account\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "accounts_activate_user",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{revision}}",
+            "disabled": false
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/users/:user_id/activate",
+        "description": "Activate an account\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "accounts_deactivate_user",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{revision}}",
+            "disabled": false
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/users/:user_id/deactivate",
+        "description": "Deactivate an account\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "academics_list_academic_years",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/academic-years?page={{page}}&page_size={{page_size}}&search={{search}}",
+        "description": "List academic years\nAllowed roles: administrator, student_affairs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "academics_create_academic_year",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/academic-years",
+        "description": "Create academic year\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "academics_get_academic_year",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/academic-years/:resource_id",
+        "description": "Read academic year\nAllowed roles: administrator, student_affairs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "academics_update_academic_year",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{revision}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/academic-years/:resource_id",
+        "description": "Update academic year\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "academics_list_programs",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/programs?page={{page}}&page_size={{page_size}}&search={{search}}",
+        "description": "List programs\nAllowed roles: administrator, student_affairs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "academics_create_program",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/programs",
+        "description": "Create program\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "academics_get_program",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/programs/:resource_id",
+        "description": "Read program\nAllowed roles: administrator, student_affairs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "academics_update_program",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{revision}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/programs/:resource_id",
+        "description": "Update program\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "academics_list_program_semesters",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/program-semesters?page={{page}}&page_size={{page_size}}&search={{search}}",
+        "description": "List program semesters\nAllowed roles: administrator, student_affairs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "academics_create_program_semester",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/program-semesters",
+        "description": "Create program semester\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "academics_get_program_semester",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/program-semesters/:resource_id",
+        "description": "Read program semester\nAllowed roles: administrator, student_affairs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "academics_update_program_semester",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{revision}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/program-semesters/:resource_id",
+        "description": "Update program semester\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "academics_list_modules",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/modules?page={{page}}&page_size={{page_size}}&search={{search}}",
+        "description": "List modules\nAllowed roles: administrator, student_affairs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "academics_create_module",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/modules",
+        "description": "Create module\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"SYN-CS101\",\n  \"name\": \"Synthetic Foundations\",\n  \"semester_number\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "academics_get_module",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/modules/:resource_id",
+        "description": "Read module\nAllowed roles: administrator, student_affairs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "academics_update_module",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{revision}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/modules/:resource_id",
+        "description": "Update module\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"semester_number\": 3\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "academics_list_curriculum_modules",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/curriculum-modules?page={{page}}&page_size={{page_size}}&search={{search}}",
+        "description": "List curriculum modules\nAllowed roles: administrator, student_affairs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "academics_create_curriculum_module",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/curriculum-modules",
+        "description": "Create curriculum module\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "academics_get_curriculum_module",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/curriculum-modules/:resource_id",
+        "description": "Read curriculum module\nAllowed roles: administrator, student_affairs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "academics_update_curriculum_module",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{revision}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/curriculum-modules/:resource_id",
+        "description": "Update curriculum module\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "academics_list_terms",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/terms?page={{page}}&page_size={{page_size}}&search={{search}}&academic_year_id={{academic_year_id}}",
+        "description": "List terms\nAllowed roles: administrator, student_affairs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "academics_create_term",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/terms",
+        "description": "Create a term\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "academics_get_term",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/terms/:term_id",
+        "description": "Read a term\nAllowed roles: administrator, student_affairs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "academics_update_term",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{revision}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/terms/:term_id",
+        "description": "Update a term\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "academics_bulk_create_program_semesters",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/program-semesters/bulk",
+        "description": "Create selected semesters for one program\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"program_id\": \"3001\",\n  \"semester_numbers\": [\n    1,\n    2,\n    3,\n    4,\n    5,\n    6,\n    7,\n    8\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "academics_list_term_programs",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/term-programs?page={{page}}&page_size={{page_size}}&search={{search}}&term_id={{term_id}}",
+        "description": "List term-scoped term programs\nAllowed roles: administrator, student_affairs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "academics_create_term_program",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/term-programs",
+        "description": "Add a term program to term setup\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"term_id\": \"2001\",\n  \"program_id\": \"3001\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "academics_update_term_program",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{revision}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/term-programs/:resource_id",
+        "description": "Archive or restore a term-scoped term program\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"is_active\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "academics_list_term_program_semesters",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/term-program-semesters?page={{page}}&page_size={{page_size}}&search={{search}}&term_program_id={{term_program_id}}",
+        "description": "List term-scoped term program semesters\nAllowed roles: administrator, student_affairs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "academics_create_term_program_semester",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/term-program-semesters",
+        "description": "Add a term program semester to term setup\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"term_program_id\": \"3201\",\n  \"program_semester_id\": \"3101\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "academics_update_term_program_semester",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{revision}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/term-program-semesters/:resource_id",
+        "description": "Archive or restore a term-scoped term program semester\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"is_active\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "academics_list_term_curriculum_modules",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/term-curriculum-modules?page={{page}}&page_size={{page_size}}&search={{search}}&term_program_semester_id={{term_program_semester_id}}",
+        "description": "List term-scoped term curriculum modules\nAllowed roles: administrator, student_affairs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "academics_create_term_curriculum_module",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/term-curriculum-modules",
+        "description": "Add a term curriculum module to term setup\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"term_program_semester_id\": \"3301\",\n  \"curriculum_module_id\": \"4101\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "academics_update_term_curriculum_module",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{revision}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/term-curriculum-modules/:resource_id",
+        "description": "Archive or restore a term-scoped term curriculum module\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"is_active\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "academics_bulk_create_term_curriculum_modules",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/term-curriculum-modules/bulk",
+        "description": "Add selected active curriculum modules to term setup\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"term_program_semester_id\": \"3301\",\n  \"curriculum_module_ids\": [\n    \"4101\",\n    \"4102\"\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "academics_list_students",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/students?page={{page}}&page_size={{page_size}}&search={{search}}",
+        "description": "List student profiles\nAllowed roles: administrator, student_affairs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "academics_list_lecturers",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/lecturers?page={{page}}&page_size={{page_size}}&search={{search}}",
+        "description": "List lecturer profiles\nAllowed roles: administrator, student_affairs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "academics_list_term_placements",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/term-placements?page={{page}}&page_size={{page_size}}&search={{search}}&term_id={{term_id}}&program_id={{program_id}}&semester_number={{semester_number}}&section_code={{section_code}}",
+        "description": "List term-specific student placements\nAllowed roles: administrator, student_affairs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "academics_create_term_placement",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/term-placements",
+        "description": "Record a term-specific placement\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"student_id\": \"1001\",\n  \"term_id\": \"2001\",\n  \"program_id\": \"3001\",\n  \"semester_number\": 3,\n  \"roll_number\": \"SYN-001\",\n  \"section_code\": \"A\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "academics_get_term_placement",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/term-placements/:placement_id",
+        "description": "Read a term placement\nAllowed roles: administrator, student_affairs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "academics_correct_term_placement",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{revision}}",
+            "disabled": false
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/term-placements/:placement_id/corrections",
+        "description": "Apply an audited placement correction\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "teaching_list_module_offerings",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/module-offerings?page={{page}}&page_size={{page_size}}&search={{search}}&term_id={{term_id}}&program_id={{program_id}}&semester_number={{semester_number}}&section_code={{section_code}}",
+        "description": "List scoped module offerings\nAllowed roles: administrator, student_affairs, lecturer",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "teaching_list_my_offerings",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/me/offerings?page={{page}}&page_size={{page_size}}&search={{search}}",
+        "description": "List offerings assigned to the current lecturer\nAllowed roles: lecturer",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "teaching_get_roster",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/module-offerings/:offering_id/roster?page={{page}}&page_size={{page_size}}&search={{search}}",
+        "description": "Read an offering roster\nAllowed roles: administrator, student_affairs, lecturer",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "teaching_create_assignment",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/module-offerings/:offering_id/assignments",
+        "description": "Assign a responsible lecturer\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "teaching_end_assignment",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{revision}}",
+            "disabled": false
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/teaching-assignments/:assignment_id/end",
+        "description": "End a teaching assignment\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "teaching_list_assignments",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/module-offerings/:offering_id/assignments?page={{page}}&page_size={{page_size}}&search={{search}}",
+        "description": "Read assignment history\nAllowed roles: administrator, student_affairs, lecturer",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "imports_get_academic_template",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/academic-imports/template?academic_year_id={{academic_year_id}}&term_number={{term_number}}",
+        "description": "Download the versioned term setup workbook\nAllowed roles: administrator, student_affairs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "imports_preview_academic_workbook",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/academic-imports/previews",
+        "description": "Validate and stage a term setup workbook\nAllowed roles: administrator, student_affairs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "term_id",
+              "type": "text",
+              "value": "2001"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": "./fixtures/term-setup-synthetic.xlsx"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "imports_get_academic_batch",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/academic-imports/:batch_id",
+        "description": "Read an import preview or receipt\nAllowed roles: administrator, student_affairs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "imports_confirm_academic_batch",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{revision}}",
+            "disabled": false
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/academic-imports/:batch_id/confirm",
+        "description": "Atomically confirm a current import preview\nAllowed roles: administrator, student_affairs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "imports_list_term_history",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/terms/:term_id/import-history?page={{page}}&page_size={{page_size}}&search={{search}}",
+        "description": "Read term import history\nAllowed roles: administrator, student_affairs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "imports_preview_module_catalog",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/module-import-previews",
+        "description": "Validate and stage a module catalog workbook\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": "./fixtures/module-catalog-synthetic.xlsx"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "imports_list_module_catalog_previews",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/module-import-previews?page={{page}}&page_size={{page_size}}&search={{search}}",
+        "description": "Read module catalog import history\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "imports_get_module_catalog_preview",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/module-import-previews/:batch_id",
+        "description": "Read a module catalog preview\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "imports_confirm_module_catalog",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/module-import-previews/:batch_id/confirm",
+        "description": "Atomically confirm a current module catalog preview\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"preview_digest\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "assessments_list_categories",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/assessment-categories?page={{page}}&page_size={{page_size}}&search={{search}}",
+        "description": "List assessment catalog categories\nAllowed roles: administrator, student_affairs, lecturer",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "assessments_create_category",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/assessment-categories",
+        "description": "Create an assessment category\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "assessments_list_plans",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/assessment-plans?page={{page}}&page_size={{page_size}}&search={{search}}&term_id={{term_id}}&module_id={{module_id}}",
+        "description": "List plans visible to the caller\nAllowed roles: administrator, student_affairs, lecturer",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "assessments_create_plan",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/assessment-plans",
+        "description": "Create a draft plan for a module and responsible lecturer\nAllowed roles: administrator, lecturer",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"term_id\": \"2001\",\n  \"module_id\": \"4001\",\n  \"lecturer_id\": \"5001\",\n  \"total_mark\": \"40.00\",\n  \"scheduled_start_at\": \"2027-01-10T09:00:00+06:30\",\n  \"scheduled_end_at\": \"2027-04-20T17:00:00+06:30\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "assessments_get_plan",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/assessment-plans/:plan_id",
+        "description": "Read an assessment plan\nAllowed roles: administrator, student_affairs, lecturer",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "assessments_update_plan",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{revision}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/assessment-plans/:plan_id",
+        "description": "Update a draft assessment plan\nAllowed roles: administrator, lecturer",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "assessments_replace_plan_categories",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{revision}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/assessment-plans/:plan_id/categories",
+        "description": "Replace draft plan category allocations\nAllowed roles: administrator, lecturer",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "assessments_list_plan_categories",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/assessment-plans/:plan_id/categories?page={{page}}&page_size={{page_size}}&search={{search}}",
+        "description": "Read plan category allocations\nAllowed roles: administrator, student_affairs, lecturer",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "assessments_activate_plan",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{revision}}",
+            "disabled": false
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/assessment-plans/:plan_id/activate",
+        "description": "Activate a complete authorized plan\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "assessments_list_items",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/module-offerings/:offering_id/assessment-items?page={{page}}&page_size={{page_size}}&search={{search}}",
+        "description": "List offering assessment items\nAllowed roles: administrator, student_affairs, lecturer, student",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "assessments_create_item",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/module-offerings/:offering_id/assessment-items",
+        "description": "Create a draft assessment item\nAllowed roles: administrator, lecturer",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"assessment_plan_id\": \"6001\",\n  \"plan_category_id\": \"7001\",\n  \"item_code\": \"QUIZ-01\",\n  \"item_name\": \"Synthetic quiz\",\n  \"distributed_mark\": \"10.00\",\n  \"mode_code\": \"online\",\n  \"opens_at\": \"2027-02-01T09:00:00+06:30\",\n  \"closes_at\": \"2027-02-05T17:00:00+06:30\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "assessments_get_item",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/assessment-items/:item_id",
+        "description": "Read an assessment item\nAllowed roles: administrator, student_affairs, lecturer, student",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "assessments_update_item",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{revision}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/assessment-items/:item_id",
+        "description": "Update a draft assessment item\nAllowed roles: administrator, lecturer",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "assessments_publish_item",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{revision}}",
+            "disabled": false
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/assessment-items/:item_id/publish",
+        "description": "Publish an assessment item\nAllowed roles: administrator, lecturer",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "assessments_cancel_item",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{revision}}",
+            "disabled": false
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/assessment-items/:item_id/cancel",
+        "description": "Cancel an assessment item when protected work permits\nAllowed roles: administrator, lecturer",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "assessments_preview_import",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/assessment-import-previews",
+        "description": "Validate an assessment setup workbook\nAllowed roles: administrator, lecturer",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "term_id",
+              "type": "text",
+              "value": "2001"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": "./fixtures/assessment-setup-synthetic.xlsx"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "assessments_confirm_import",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{revision}}",
+            "disabled": false
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/assessment-import-previews/:batch_id/confirm",
+        "description": "Atomically confirm assessment setup\nAllowed roles: administrator, lecturer",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "submissions_list_my_tasks",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/me/tasks?page={{page}}&page_size={{page_size}}&search={{search}}",
+        "description": "List the current student's available tasks\nAllowed roles: student",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "submissions_list_item_submissions",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/assessment-items/:item_id/submissions?page={{page}}&page_size={{page_size}}&search={{search}}",
+        "description": "List submissions for an assigned item\nAllowed roles: administrator, student_affairs, lecturer",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "submissions_create_submission",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/assessment-items/:item_id/submissions",
+        "description": "Create a submission version\nAllowed roles: student",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "submissions_list_versions",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/submissions/:submission_id/versions?page={{page}}&page_size={{page_size}}&search={{search}}",
+        "description": "Read immutable submission versions\nAllowed roles: administrator, student_affairs, lecturer, student",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "submissions_create_attachment",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/submission-versions/:version_id/attachments",
+        "description": "Upload a private attachment to a submission version\nAllowed roles: student",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": "./fixtures/submission-synthetic.pdf"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "submissions_download_attachment",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/attachments/:attachment_id/download",
+        "description": "Download a private authorized attachment\nAllowed roles: administrator, student_affairs, lecturer, student",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "submissions_create_extension",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/assessment-items/:item_id/extensions",
+        "description": "Grant a scoped deadline extension\nAllowed roles: administrator, student_affairs, lecturer",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "submissions_update_extension",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{revision}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/assessment-extensions/:extension_id",
+        "description": "Update a scoped deadline extension\nAllowed roles: administrator, student_affairs, lecturer",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "marking_get_markbook",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/assessment-items/:item_id/markbook?page={{page}}&page_size={{page_size}}&search={{search}}",
+        "description": "Read a scoped markbook\nAllowed roles: administrator, student_affairs, lecturer",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "marking_write_marks",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{revision}}",
+            "disabled": false
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/assessment-items/:item_id/marks",
+        "description": "Atomically write direct item marks\nAllowed roles: lecturer",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"marks\": [\n    {\n      \"student_id\": \"1001\",\n      \"total_mark\": \"8.50\",\n      \"grading_state\": \"graded\",\n      \"feedback\": \"Synthetic feedback\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "marking_release_marks",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{revision}}",
+            "disabled": false
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/assessment-items/:item_id/marks/release",
+        "description": "Release marks and feedback to students\nAllowed roles: lecturer",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "marking_get_template",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/module-offerings/:offering_id/markbook-template",
+        "description": "Download a scoped markbook template\nAllowed roles: lecturer",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "marking_preview_import",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/mark-import-previews",
+        "description": "Validate a lecturer-scoped mark workbook\nAllowed roles: lecturer",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "offering_id",
+              "type": "text",
+              "value": "8001"
+            },
+            {
+              "key": "assessment_item_id",
+              "type": "text",
+              "value": "7001"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": "./fixtures/markbook-synthetic.xlsx"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "marking_confirm_import",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{revision}}",
+            "disabled": false
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/mark-import-previews/:batch_id/confirm",
+        "description": "Atomically confirm a current mark preview\nAllowed roles: lecturer",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "marking_list_my_marks",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/me/marks?page={{page}}&page_size={{page_size}}&search={{search}}",
+        "description": "Read only the current student's released marks\nAllowed roles: student",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "results_list_sheets",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/module-offerings/:offering_id/result-sheets?page={{page}}&page_size={{page_size}}&search={{search}}",
+        "description": "List offering result sheets\nAllowed roles: administrator, student_affairs, lecturer",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "results_create_sheet",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/module-offerings/:offering_id/result-sheets",
+        "description": "Create an offering result sheet\nAllowed roles: lecturer",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "results_submit_sheet",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{revision}}",
+            "disabled": false
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/result-sheets/:sheet_id/submit",
+        "description": "Submit a result sheet\nAllowed roles: lecturer",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "results_return_sheet",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{revision}}",
+            "disabled": false
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/result-sheets/:sheet_id/return",
+        "description": "Return a result sheet\nAllowed roles: administrator, student_affairs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "results_verify_sheet",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{revision}}",
+            "disabled": false
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/result-sheets/:sheet_id/verify",
+        "description": "Verify a result sheet\nAllowed roles: administrator, student_affairs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "results_lock_sheet",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{revision}}",
+            "disabled": false
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/result-sheets/:sheet_id/lock",
+        "description": "Lock a result sheet\nAllowed roles: administrator, student_affairs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "results_prepare_publication",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/publications/previews",
+        "description": "Prepare an explicit publication manifest from locked snapshots\nAllowed roles: administrator, student_affairs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"term_id\": \"2001\",\n  \"scope_code\": \"module_offering\",\n  \"scope_id\": \"8001\",\n  \"result_sheet_ids\": [\n    \"9001\"\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "results_get_publication",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/publications/:publication_id",
+        "description": "Read a publication manifest\nAllowed roles: administrator, student_affairs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "results_publish",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{revision}}",
+            "disabled": false
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/publications/:publication_id/publish",
+        "description": "Publish an approved manifest explicitly\nAllowed roles: administrator, student_affairs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "results_export_publication",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/publications/:publication_id/exports?format={{format}}",
+        "description": "Export the frozen published report\nAllowed roles: administrator, student_affairs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "results_list_my_results",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/me/results?page={{page}}&page_size={{page_size}}&search={{search}}",
+        "description": "Read the current student's published results\nAllowed roles: student",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "analytics_get_my_progress",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/me/progress?offering_id={{offering_id}}",
+        "description": "Read deterministic progress from released marks\nAllowed roles: student",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "analytics_get_my_history",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/me/history?page={{page}}&page_size={{page_size}}&search={{search}}",
+        "description": "Read the current student's academic and assessment history\nAllowed roles: student",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "analytics_get_offering",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/module-offerings/:offering_id/analytics?page={{page}}&page_size={{page_size}}&search={{search}}",
+        "description": "Read authorized offering analytics\nAllowed roles: administrator, student_affairs, lecturer",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "analytics_list_my_targets",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/me/targets?page={{page}}&page_size={{page_size}}&search={{search}}",
+        "description": "List personal targets\nAllowed roles: student",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "analytics_create_target",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/me/targets",
+        "description": "Create a personal target\nAllowed roles: student",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "analytics_update_target",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{revision}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/me/targets/:target_id",
+        "description": "Update a personal target\nAllowed roles: student",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "notifications_list_mine",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/me/notifications?page={{page}}&page_size={{page_size}}&search={{search}}",
+        "description": "List private inbox notifications\nAllowed roles: administrator, student_affairs, lecturer, student",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "notifications_mark_read",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/notifications/:notification_id/read",
+        "description": "Mark an owned notification read\nAllowed roles: administrator, student_affairs, lecturer, student",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "notifications_mark_all_read",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/me/notifications/read-all",
+        "description": "Mark all current-account notifications read\nAllowed roles: administrator, student_affairs, lecturer, student",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "notifications_register_device",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/me/devices",
+        "description": "Register a device for optional push delivery\nAllowed roles: administrator, student_affairs, lecturer, student",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "notifications_revoke_device",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/me/devices/:device_id",
+        "description": "Revoke an owned device registration\nAllowed roles: administrator, student_affairs, lecturer, student",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "operations_list_audit_events",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/audit-events?page={{page}}&page_size={{page_size}}&search={{search}}&target_type={{target_type}}&target_id={{target_id}}",
+        "description": "Read authorized audit events\nAllowed roles: administrator, student_affairs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "operations_health_live",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/health/live",
+        "description": "Process liveness probe\nAllowed roles: public"
+      }
+    },
+    {
+      "name": "operations_health_ready",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/health/ready",
+        "description": "Dependency readiness probe without sensitive details\nAllowed roles: public"
+      }
+    }
+  ]
+}

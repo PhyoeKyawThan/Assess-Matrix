@@ -1,6 +1,6 @@
 # Backend rebuild requirements baseline
 
-**Status:** Phase 00 approved and complete. Institutional decisions U01–U07 remain open and are not marked confirmed.
+**Status:** Phase 00 approved and complete. U01–U03 decisions and U06 term-workbook permission are recorded; U04–U07 contain unresolved policy details scoped to later dependent work.
 **Authority:** [Backend rebuild master plan](backend-rebuild-plan.md).
 **Implementation root:** `assess_matrix_backend/`.
 **Last reviewed:** 2026-12-24 by project owner; approval to begin the rebuild was given in the project conversation.
@@ -13,7 +13,7 @@ In scope for the rebuild:
 
 - Account identity and four role scopes.
 - Academic year and two independently dated terms.
-- Stable student and lecturer codes, with student placement details attached to a term.
+- Email-based stable account identity for students and lecturers, with student placement details attached to a term. The university has no separate profile codes.
 - Explicit program, semester, curriculum, section, offering and roster relationships.
 - Workbook-based term setup, scoped lecturer markbooks and atomic preview/confirmation workflows.
 - Shared assessment plans and direct marks against allocated item marks.
@@ -35,8 +35,8 @@ The legacy application remains outside the new implementation boundary. Its exis
 | Role | Allowed scope in the proposed workflow | Boundaries |
 |---|---|---|
 | Administrator | Manage accounts; academic year/term and catalog setup; curriculum mappings and teaching assignments; authorized shared assessment-plan management; explicitly confirm publication. | Cannot bypass lifecycle checks or edit frozen evidence. |
-| Student Affairs | Review academic records and authorized corrections; verify and lock result sheets; confirm publication and export official reports. | Exact setup-write scope is unresolved under U06; keep restricted until confirmed. |
-| Lecturer | Access assigned offerings only; view their rosters; manage assessment activities; review submissions; enter marks and feedback; submit result sheets. | No access to other offerings, peer student data or unpublished official results outside assigned scope. |
+| Student Affairs | Set up terms using the approved workbook import; review academic records and authorized corrections; verify and lock result sheets; confirm publication and export official reports. | Workbook preview and confirmation are allowed; catalog writes outside the term workbook still follow their own API contract. |
+| Lecturer | Access assigned offerings only; submit for their responsible section; view student rosters in other sections of the same term/program/semester/module. | No access to other offerings, peer student data outside that module cohort, or unpublished official results outside assigned scope. |
 | Student | Read own placements/classes, available tasks, own submissions, released marks/feedback, personal analytics and published official results. | No access to another student's records or unreleased marks. |
 
 All object and bulk-row scope is checked by the backend before results are returned or writes are applied. Client-side checks do not grant authority. Exact operations and response schemas will be approved in the new OpenAPI contract before implementation.
@@ -53,17 +53,26 @@ All object and bulk-row scope is checked by the backend before results are retur
 
 ## 4. Decision register
 
-None of these decisions is institution-confirmed. The interim behaviors below allow independent design to continue while blocking only dependent features.
+Unresolved points below are not institution-confirmed. Owner decisions are recorded where supplied; partial decisions do not close a decision ID. Interim behaviors allow independent design to continue while blocking only dependent features.
 
 | ID | Open question | Safe interim behavior | Affected work |
 |---|---|---|---|
-| U01 | What permanent external codes identify students and lecturers, how are accounts created/activated, and can one account hold multiple active roles? | Require stable external codes. Never derive identity from roll number, email or name. Do not define an institutional account-import rule or permission union across multiple roles yet. | Account schema, role assignment and provisioning (04), workbook references (07). |
-| U02 | Which program/semester mappings, shared modules, split groups and electives are valid? | Require explicit mappings and exact section matches. Do not infer progression, cross-program eligibility or elective enrollment. Reject unsupported/ambiguous rows. | Academic catalog and roster derivation (05–07). |
-| U03 | Can an offering be co-taught, and who can edit or submit? | Model assignments separately; provision one active responsible lecturer per offering. Reject ambiguous multi-lecturer imports; do not select a lecturer silently. | Teaching (06), assessment/mark permissions (08–10), result submission (11). |
+| U01 | How are accounts created/activated, and can one account hold multiple active roles? | **Resolved 2026-12-24:** there are no separate university student/lecturer codes. Normalized unique email matches imports and is the login ID; reuse an existing account/profile and only change term-scoped data on later imports; create unmatched accounts with email as initial password and force a change after login; one account may hold student and lecturer profiles/roles selected separately at login. | Account schema, role assignment and provisioning (04), workbook references (07). |
+| U02 | Which program/semester mappings, shared modules, split groups and electives are valid? | **Resolved 2026-12-24:** accept only explicit active program + semester + module mappings and exact section matches. Do not infer progression, cross-program eligibility or elective enrollment. Reject unsupported/ambiguous rows. | Academic catalog and roster derivation (05–07). |
+| U03 | Can an offering be co-taught, and who can edit or submit? | **Resolved 2026-12-24:** allow multiple lecturers for an offering; every assigned lecturer may submit work for their responsible section and may view student rosters in other sections of the same term/program/semester/module. Import preview must show all lecturers for a group with multiple assignments. | Teaching (06), import (07), assessment/mark permissions (08–10), result submission (11). |
 | U04 | Which assessment categories, totals, item-consistency rules, decimal precision and rounding policy are authorized? | Require an explicit shared plan and exact allocation checks. Store direct decimal marks. Do not silently round or assume a scale. Resolve precision/rounding before mark writes and reports. | Plan activation (08), marking (10), analytics/reports (11–12). |
 | U05 | How are missing, absent, excused and late work handled? | Keep states distinct; do not convert to zero or add penalties. Block official submission while any required state is unresolved. | Submissions (09), marks (10), result readiness (11), analytics (12). |
-| U06 | Who verifies/locks, what is the official report scope, and how are locked/published corrections approved? | Lecturer submits; Student Affairs verifies/locks; Admin or Student Affairs may explicitly publish. Freeze locked evidence. Do not enable correction/supersession after publication or broaden Student Affairs setup writes until an approved route exists. | Role matrix, setup permissions (00/04–07), results/publication (11). |
+| U06 | Who verifies/locks, what is the official report scope, and how are locked/published corrections approved? | Owner decision: Administrator and Student Affairs may preview and confirm term workbook setup. Lecturer submits; Student Affairs verifies/locks; Admin or Student Affairs may explicitly publish. Freeze locked evidence. Correction/supersession after publication and other setup-write scope remain gated. | Role matrix, setup permissions (00/04–07), results/publication (11). |
 | U07 | What retention, privacy, recovery-contact and external-notification rules apply? | Minimize stored data; synthetic fixtures only; keep files private; disable external delivery until policy and configuration are approved. | Accounts/recovery (04), files (09), notifications/operations (13–15). |
+
+### U01 owner decision recorded (2026-12-24)
+
+- Email is trimmed and case-folded across the complete address, unique per account, and is the login ID for student and lecturer imports. When an imported record matches an account, reuse its existing profile; do not duplicate or update the persistent profile. New account creation is expected on first import when no normalized email matches.
+- One account may have both student and lecturer profiles/roles. The user selects one active role at login; role permissions are not unioned.
+- For a newly created account, the owner specified that the initial password is the email value and that the user must change it after first login. Re-importing a matched account must not reset its password.
+- This initial credential is predictable to anyone who knows the email address, leaving an account-takeover window until the user changes it. The contract proposal requires a forced-change gate on first login; implementation must not treat the email value as a normal long-term password.
+- Resolved: normalized email uniqueness and login identifier; no external student/lecturer codes; persistent profile reuse; separate student/lecturer roles selected at login. The current physical/API schema does not yet support these decisions or the forced password-change requirement.
+- The current schema does not make email unique. Any schema or API changes must follow a reviewed, versioned contract amendment before implementation.
 
 If an answer is not available for Phase 00, retain it as open with the interim behavior and phase boundary above. Do not change its status to confirmed by assumption.
 
@@ -73,7 +82,7 @@ These scenarios guide conceptual, API and test design. They contain no real stud
 
 | ID | Scenario | Expected behavior |
 |---|---|---|
-| A00-01 | Same permanent student code appears in two terms with changed roll, semester and section. | One permanent identity; distinct term placements; prior placement and result evidence remain unchanged. |
+| A00-01 | Same normalized student email appears in two terms with changed roll, semester and section. | One permanent account/profile; distinct term placements; prior placement and result evidence remain unchanged. |
 | A00-02 | A student repeats a semester or changes program in a later term. | Use the explicit workbook placement; no marks-based or calendar-based advancement. Create only offerings allowed by confirmed mappings. |
 | A00-03 | CS sections A/B and a CT unsplit cohort share a module code. | Each roster is exact; blank section does not match A/B; no cross-cohort enrollment. |
 | A00-04 | Workbook has duplicate identifiers, an ambiguous lecturer, or one invalid row. | Preview identifies sheet/row/field; confirmation is unavailable; no partial academic writes occur. |

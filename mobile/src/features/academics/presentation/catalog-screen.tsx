@@ -596,7 +596,7 @@ export function CatalogScreen({ sections = resources, title = "Academic manageme
   return (
     <View style={{ gap: spacing.lg }}>
       {!embedded && <PageHeading title={title} subtitle={descriptions[resource]}>
-        {readOnly && resource === "module-offerings" && <Link href="/lecturer/assessments" asChild>
+        {readOnly && resource === "module-offerings" && <Link href="/lecturer/teaching" asChild>
           <Pressable accessibilityRole="link" style={{ flexDirection: "row", alignItems: "center", minHeight: 44, gap: 8,
             paddingHorizontal: 14, borderRadius: 11, backgroundColor: palette.action }}>
             <Icon name="assessments" color={palette.onAction} />

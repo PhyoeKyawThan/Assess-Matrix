@@ -1,5 +1,2 @@
-import { CatalogScreen } from "@/features/academics/presentation/catalog-screen";
-
-export default function LecturerRoute() {
-  return <CatalogScreen title="My modules" sections={["module-offerings", "module-enrollments"]} readOnly />;
-}
+import { WorkspacePage } from "@/features/current-api/workspace";
+export default function Page() { return <WorkspacePage role="lecturer" section="overview" />; }

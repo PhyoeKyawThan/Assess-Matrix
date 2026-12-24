@@ -1,0 +1,77 @@
+# Clean-room API contract artifacts
+
+The owner-approved v2.8 API baseline is generated from `generate_contract.py`.
+The v2.1 amendment added the account revision needed by existing `If-Match`
+operations and was approved on 2026-12-24. The v2.2 amendment adds revisions to
+academic year/program/semester/module/curriculum mapping responses; terms use
+their existing `setup_revision`. The owner approved v2.2 on 2026-12-24. The generator also
+produces `api.d.ts`, an operation inventory, the contract-case matrix, and the
+new Postman collection. The legacy v1 collection and API specification are not
+inputs.
+
+## Regenerate and validate
+
+From the repository root:
+
+```sh
+python3 assess_matrix_backend/contracts/generate_contract.py
+python3 assess_matrix_backend/contracts/create_synthetic_fixtures.py
+python3 assess_matrix_backend/contracts/validate_contract.py
+```
+
+The generated TypeScript declarations cover every component schema and every
+operation's request/response shape. IDs are strings to avoid JavaScript integer
+precision loss. Decimal values are strings and are never silently rounded.
+
+The Postman collection is
+[`assess-matrix-v2.postman_collection.json`](assess-matrix-v2.postman_collection.json).
+It includes all contract operations, role notes, auth/revision/idempotency
+headers, query placeholders, and synthetic request examples. Its `.xlsx` and
+`.pdf` files are generated in `fixtures/` and contain synthetic values only.
+
+## Baseline and phase boundary
+
+The owner approved v2.1, v2.2 and v2.3 on 2026-12-24, v2.4–v2.8 on 2026-12-25. Regenerate
+artifacts with the project's generator after each contract change.
+`x-allowed-roles`, `x-object-scope`, and `x-open-decision-gates` are explicit
+contract metadata. Remaining U04/U05/U07 policy gates still apply to dependent
+operations. Student Affairs can confirm term workbook setup under v2.3;
+unrelated catalog and result permissions remain as contracted. Results are
+locked evidence, and publication requires a separate explicit action.
+
+Contract fixture cases describe the expected operation and failure scenarios.
+Actual DRF response verification is performed as each route is implemented in
+Phase 04 or later; health, account and Phase 05 catalog routes are covered by
+actual-response tests.
+
+
+## v2.5 module catalog import
+
+The owner-approved v2.5 baseline adds Administrator-only module workbook preview, history, detail, and atomic confirmation. The single-sheet `Modules` workbook contains `code`, `name`, and `semester_number`; the import updates the global catalog only and does not create curriculum mappings. `module-catalog-synthetic.xlsx` is synthetic contract data.
+
+
+## v2.6 visible module import preview
+
+The owner approved v2.6 on 2026-12-25. Module import preview, history and detail responses include normalized staged module rows with the proposed action and prior catalog values, without exposing internal IDs or revisions. The Administrator UI presents these rows in a responsive table or card list before confirmation.
+
+
+## v2.7 bulk program semester setup
+
+The owner approved `POST /program-semesters/bulk` on 2026-12-25. Administrators
+can create multiple selected semester rows for one program atomically. Existing
+rows, including inactive ones, are returned in `skipped_existing` and remain
+unchanged. New rows are active. The responsive UI shows existing semesters as
+configured and sends the remaining selection in one idempotent request.
+
+
+## v2.8 term-specific academic setup
+
+The owner approved the term-scoped hierarchy on 2026-12-25. Each Term links
+Programs, their configured ProgramSemesters, and matching CurriculumModules.
+Archived terms are read-only; deactivated links remain in history and are not
+silently reactivated by bulk create or workbook import. The existing term
+workbook derives setup links from explicit Placements and ModuleAssignments
+rows. Preview counts show new and already-present links at all three levels,
+and placement enrollment uses only active term curriculum links. The
+responsive Academic setup page selects a Term, Program and ProgramSemester,
+then adds every active matching catalog Module with one action.

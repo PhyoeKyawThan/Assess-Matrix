@@ -119,7 +119,7 @@ export function AssessmentsWeb() {
       <header className="am-page-head"><div>
         <h1><LocaleText>Assessments</LocaleText></h1>
         <p><LocaleText>Build plans, schedule coursework, and review submissions.</LocaleText></p>
-      </div><Link href="/lecturer/markbook" className="am-button"><LocaleText>Go to Markbook</LocaleText></Link></header>
+      </div><Link href="/lecturer/teaching" className="am-button"><LocaleText>Go to Markbook</LocaleText></Link></header>
       <nav className="am-segments" aria-label={t("Assessment setup")}>
         {tabs.map((entry) => <button key={entry.id} type="button" aria-pressed={entry.id === resource}
           className={entry.id === resource ? "am-button am-primary" : "am-button"}
@@ -178,7 +178,7 @@ export function AssessmentsWeb() {
               <button type="button" className="am-button" aria-label={`Open ${row.title}`}
                 onClick={() => open(row)}><LocaleText>Open</LocaleText></button>
               {resource === "assessment-items" && row.state !== "DRAFT" &&
-                <Link href={{ pathname: "/lecturer/markbook", params: { item: row.record.id } }}
+                <Link href={{ pathname: "/lecturer/teaching" } as never}
                   className="am-button" aria-label={`Open markbook for ${row.title}`}><LocaleText>Markbook</LocaleText></Link>}
             </div></td>
           </tr>)}</tbody>
@@ -191,7 +191,7 @@ export function AssessmentsWeb() {
           {active && <div className="am-page-head">
             <p className="am-meta">{active.state ? `${displayState(active.state)} · ` : ""}{active.detail}</p>
             {resource === "assessment-items" && active.state !== "DRAFT" &&
-              <Link href={{ pathname: "/lecturer/markbook", params: { item: active.record.id } }}
+              <Link href={{ pathname: "/lecturer/teaching" } as never}
                 className="am-button"><LocaleText>Open this markbook</LocaleText></Link>}
           </div>}
           <CatalogEditor key={active?.record.id ?? resource} resource={resource} item={active?.record ?? null}

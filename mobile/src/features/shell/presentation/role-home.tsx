@@ -71,7 +71,7 @@ export function RoleHome({ role }: { role: "ADMIN" | "STUDENT" }) {
   return <View style={{ gap: 20 }}>
     <PageHeading title={isAdmin ? "Academic operations" : "Your academic overview"}
       subtitle={isAdmin ? "Your overview of setup, teaching assignments, and academic records." : "Check upcoming work, released progress, and official results."}>
-      <Link href={isAdmin ? "/admin/academic-setup" : "/student/tasks"} asChild>
+      <Link href={isAdmin ? "/admin/academic" : "/student"} asChild>
         <Pressable accessibilityRole="link" style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16,
           minHeight: 44, borderRadius: 11, backgroundColor: palette.action }}>
           <Icon name={isAdmin ? "upload" : "tasks"} color={palette.onAction} />
@@ -97,6 +97,7 @@ export function RoleHome({ role }: { role: "ADMIN" | "STUDENT" }) {
       <View style={{ flexGrow: 2, flexBasis: 410, flexShrink: 1, minWidth: 0 }}>
         {isAdmin ? <Panel title="Quick access">
           <Shortcut href="/admin/calendar" title="Academic calendar" detail="Manage academic years and terms." icon="calendar" />
+          <Shortcut href="/admin/modules" title="Modules" detail="Manage the module catalog and semesters." icon="teaching" />
           <Shortcut href="/admin/yearly-lecturers" title="Module assignments" detail="Assign lecturers for the current term." icon="teaching" />
           <Shortcut href="/admin/enrollment" title="Enrollment" detail="Review current term placements." icon="enrollment" />
           <Shortcut href="/admin/verification" title="Verification" detail="Review result sheets that need attention." icon="verification" />
@@ -123,7 +124,7 @@ export function RoleHome({ role }: { role: "ADMIN" | "STUDENT" }) {
               {progress.earned_progress !== null && <PercentageBar label={offering_label} value={progress.earned_progress} />}
             </View>)}
           {student?.modules.count === 0 && <Text>No module records yet.</Text>}
-          <Shortcut href="/student/progress" title="Progress" detail="Review released marks and feedback." icon="progress" />
+          <Shortcut href="/student" title="Progress" detail="Review released marks and feedback." icon="progress" />
         </Panel>}
       </View>
     </View>

@@ -1,5 +1,2 @@
-import { RoleHome } from "@/features/shell/presentation/role-home";
-
-export default function AdminHomeRoute() {
-  return <RoleHome role="ADMIN" />;
-}
+import { WorkspacePage } from "@/features/current-api/workspace";
+export default function Page() { return <WorkspacePage role="administrator" section="overview" />; }

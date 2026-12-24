@@ -260,7 +260,7 @@ export function MarkbookWeb() {
     <div className="am-flow">
       <header className="am-page-head"><div><h1><LocaleText>Markbook</LocaleText></h1>
         <p><LocaleText>Record marks, release feedback, and submit result sheets for verification.</LocaleText></p></div>
-        <Link href="/lecturer/assessments" className="am-button"><LocaleText>Go to Assessments</LocaleText></Link>
+        <Link href="/lecturer/teaching" className="am-button"><LocaleText>Go to Assessments</LocaleText></Link>
       </header>
       <nav className="am-segments" aria-label="Markbook views">
         <button type="button" className={mode === "marks" ? "am-button am-primary" : "am-button"}

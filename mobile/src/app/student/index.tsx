@@ -1,2 +1,2 @@
-import { RoleHome } from "@/features/shell/presentation/role-home";
-export default function Route() { return <RoleHome role="STUDENT" />; }
+import { WorkspacePage } from "@/features/current-api/workspace";
+export default function Page() { return <WorkspacePage role="student" section="profile" />; }

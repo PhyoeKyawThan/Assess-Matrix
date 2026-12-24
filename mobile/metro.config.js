@@ -8,7 +8,7 @@ const enhance = config.server.enhanceMiddleware;
 config.server.enhanceMiddleware = (middleware, server) => {
   const next = enhance ? enhance(middleware, server) : middleware;
   return (request, response, callback) => {
-    if (!request.url?.startsWith("/api/v1/")) {
+    if (!request.url?.startsWith("/api/v2/")) {
       return next(request, response, callback);
     }
     const upstream = http.request(

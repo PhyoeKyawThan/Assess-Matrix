@@ -189,7 +189,7 @@ export function StudentTasksWeb() {
 
   return <div className="am-flow">
     <header className="am-page-head"><div><h1><LocaleText>Tasks</LocaleText></h1><p><LocaleText>Check deadlines, submit coursework, and read released feedback.</LocaleText></p></div>
-      <Link className="am-button" href="/student/progress"><LocaleText>Go to Progress</LocaleText></Link></header>
+      <Link className="am-button" href="/student"><LocaleText>Go to Progress</LocaleText></Link></header>
     {error && <section className="am-panel">
       <p role="alert" className="am-message am-error">{error}</p>
       <div><button className="am-button" type="button" onClick={reload}><LocaleText>Retry tasks</LocaleText></button></div>
@@ -231,7 +231,7 @@ export function StudentTasksWeb() {
             <div className="am-actions"><TaskStatus item={row} />
               {row.released_mark && <span className="am-badge am-good"><LocaleText>Marks released</LocaleText></span>}</div>
             <Link className="am-button" aria-label={`Open task ${row.title}`}
-              href={{ pathname: "/student/tasks", params: { item: row.id } }}><LocaleText>Open task</LocaleText></Link>
+              href={{ pathname: "/student" }}><LocaleText>Open task</LocaleText></Link>
           </article>;
         })}
       </div> : <p>{items.length ? "No tasks match these filters." : "No assessments have been published for your modules."}</p>}

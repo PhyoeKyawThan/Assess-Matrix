@@ -1,6 +1,6 @@
 # Backend rebuild logical data model
 
-**Phase:** 02 — in progress  
+**Phase:** 02 — complete; core assessment relationships clarified during Phase 03 alignment
 **Authority:** [Requirements baseline](backend-rebuild-requirements.md), [conceptual model](backend-rebuild-domain-model.md), and [master plan](backend-rebuild-plan.md)  
 **Boundary:** Logical entities, attributes, keys, relationships, invariants, provenance and lifecycle states. Physical field types, database-specific constraints/indexes, API schemas and Django models remain out of scope until their phases.
 
@@ -10,10 +10,12 @@
 2. A student has one term placement per term. Roll number, program, semester and section describe that placement; a later placement does not edit the prior one.
 3. Module enrollment is recorded for historical roster evidence, even when it is derived from placement and curriculum membership.
 4. A module offering belongs to one term and one exact cohort definition. An empty section means an unsplit cohort and is distinct from every named section.
-5. A shared assessment plan is scoped to a term and curriculum module. Lecturer assignments attach to offerings, not to the reusable module or plan.
-6. Marks are direct values against item allocations. No raw-maximum conversion, weighted contribution or implicit zero is represented.
+5. An assessment plan directly names its term, module and responsible lecturer, and carries its schedule. Its items point directly to the plan; optional category rows describe the assessment catalog allocation.
+6. StudentAssessment directly connects a student to an item as in the mind map; the service validates the student's term enrollment in that item's offering. Marks are direct values against item allocations. No raw-maximum conversion, weighted contribution or implicit zero is represented.
 7. Locked result snapshots and publication manifests are immutable evidence. Later catalog and placement changes do not rewrite them.
-8. A policy marked open under U01–U07 stays open in this model. The interim behavior is modeled only as a guard, not as an institution-confirmed rule.
+8. Owner decisions recorded for U01–U03 and U06 term workbook permissions are implemented in the approved v2.3 import foundation. U04, U05 and U07 remain open only for dependent features.
+9. Module records carry the university's `semester_number`; program eligibility remains an explicit CurriculumModule mapping to a matching ProgramSemester, as approved in v2.4.
+10. Each Term has its own explicit program, program-semester, and curriculum-module associations. These links are not copied from another term and remain separate from reusable global Program, Module, ProgramSemester and CurriculumModule records (v2.8).
 
 ## 2. Logical ER model
 
@@ -26,6 +28,12 @@ erDiagram
     USER_ACCOUNT ||--o{ NOTIFICATION : receives
     USER_ACCOUNT ||--o{ IMPORT_BATCH : initiates
     ACADEMIC_YEAR ||--|{ TERM : contains
+    TERM ||--o{ TERM_PROGRAM : offers
+    PROGRAM ||--o{ TERM_PROGRAM : selected_for
+    TERM_PROGRAM ||--o{ TERM_PROGRAM_SEMESTER : offers
+    PROGRAM_SEMESTER ||--o{ TERM_PROGRAM_SEMESTER : selected_for
+    TERM_PROGRAM_SEMESTER ||--o{ TERM_CURRICULUM_MODULE : offers
+    CURRICULUM_MODULE ||--o{ TERM_CURRICULUM_MODULE : selected_for
     STUDENT_PROFILE ||--o{ TERM_PLACEMENT : receives
     TERM ||--o{ TERM_PLACEMENT : scopes
     TERM_PLACEMENT ||--o{ PLACEMENT_REVISION : audited_by
@@ -39,14 +47,16 @@ erDiagram
     LECTURER_PROFILE ||--o{ TEACHING_ASSIGNMENT : receives
     MODULE_OFFERING ||--o{ TEACHING_ASSIGNMENT : assigns
     TERM ||--o{ ASSESSMENT_PLAN : scopes
-    CURRICULUM_MODULE ||--o{ ASSESSMENT_PLAN : allocates
+    MODULE ||--o{ ASSESSMENT_PLAN : receives
+    LECTURER_PROFILE ||--o{ ASSESSMENT_PLAN : owns
     ASSESSMENT_PLAN ||--|{ PLAN_CATEGORY : divides
     ASSESSMENT_CATEGORY ||--o{ PLAN_CATEGORY : classifies
-    PLAN_CATEGORY ||--o{ ASSESSMENT_ITEM : bounds
+    ASSESSMENT_PLAN ||--|{ ASSESSMENT_ITEM : contains
+    PLAN_CATEGORY o|--o{ ASSESSMENT_ITEM : categorizes
     MODULE_OFFERING ||--o{ ASSESSMENT_ITEM : schedules
-    MODULE_ENROLLMENT ||--o{ STUDENT_MARK : earns
-    ASSESSMENT_ITEM ||--o{ STUDENT_MARK : assesses
-    STUDENT_MARK ||--o{ MARK_REVISION : records
+    STUDENT_PROFILE ||--o{ STUDENT_ASSESSMENT : earns
+    ASSESSMENT_ITEM ||--o{ STUDENT_ASSESSMENT : assesses
+    STUDENT_ASSESSMENT ||--o{ MARK_REVISION : records
     MODULE_ENROLLMENT ||--o{ SUBMISSION : makes
     ASSESSMENT_ITEM ||--o{ SUBMISSION : receives
     SUBMISSION ||--|{ SUBMISSION_VERSION : versions
@@ -64,7 +74,7 @@ erDiagram
     USER_ACCOUNT ||--o{ AUDIT_EVENT : acts_in
 ```
 
-The diagram shows logical ownership and relationship paths. Exact minimum counts, physical identifiers and database enforcement are finalized in Phase 03. A shared plan is unique by the term and curriculum module pair; its categories are independent of lecturer assignment. A reusable module may have more than one CurriculumModule mapping, but under the safe U02 interim rule each CurriculumModule belongs to exactly one ProgramSemester. A cross-program combined offering is not inferred.
+The diagram shows logical ownership and relationship paths. Exact physical identifiers and database enforcement are finalized in Phase 03. The mind map's AssessmentPlan directly names its term, module and responsible lecturer; its schedule dates are plan attributes. A shared plan is unique by term and module under the interim rule. A reusable module may have more than one CurriculumModule mapping, but each offered cohort remains explicitly tied to its program-semester mapping. A cross-program combined offering is not inferred. StudentAssessment is directly keyed by student and item as shown in the mind map; the write operation validates the student's membership in that item's offering.
 
 ## 3. Entity and attribute dictionary
 
@@ -74,41 +84,44 @@ The diagram shows logical ownership and relationship paths. Exact minimum counts
 
 | Entity | Logical attributes | Keys and meaning |
 |---|---|---|
-| UserAccount | account key, normalized login identifier, credential verifier, active state, display name, contact email, created/updated times | `PK account key`; `AK normalized login identifier`. Login identifier source and profile creation/activation remain U01. Never expose the credential verifier. |
+| UserAccount | account key, normalized email/login identifier, credential verifier, active state, forced-password-change state, display name, created/updated times | `PK account key`; unique normalized email/login identifier. Imports match by email and retain account/profile identity across terms. Never expose the credential verifier. |
 | RoleAssignment | role-assignment key, account key, role code, active state, assigned-by, assigned-at, ended-at | `PK role-assignment key`; `FK account key`; `UQ(account key, role code)` for active assignments. Role code is Administrator, Student Affairs, Lecturer or Student. |
-| StudentProfile | student profile key, account key, institution-issued student code, profile state | `PK student profile key`; `UQ account key`; `AK student code`. Roll number is deliberately absent. |
-| LecturerProfile | lecturer profile key, account key, institution-issued lecturer code, profile state | `PK lecturer profile key`; `UQ account key`; `AK lecturer code`. |
-| AcademicYear | year key, display label, start date, end date, lifecycle state | `PK year key`; `AK display label`. End must not precede start. |
-| Term | term key, year key, term number, start date, end date, setup revision, lifecycle state | `PK term key`; `FK year key`; `UQ(year key, term number)`. Term number is 1 or 2; date range must lie within its year and not overlap its sibling term. |
-| Program | program key, stable program code, display name, active state | `PK program key`; `AK program code`. CST, CS and CT are configuration values, not assumptions about duration. |
-| ProgramSemester | program-semester key, program key, configured semester number, active state | `PK program-semester key`; `FK program key`; `UQ(program key, semester number)`. Only explicitly configured numbers are valid. |
-| Module | module key, stable module code, display name, active state | `PK module key`; `AK module code`, subject to U02 if institutional code namespaces differ. |
-| CurriculumModule | curriculum-module key, module key, program-semester key, active state, effective-term bounds if institutionally required | `PK curriculum-module key`; `FK` to Module and ProgramSemester; `UQ(module key, program-semester key)`. One mapping represents one program-semester eligibility. A reusable Module can map to several program-semesters, but those mappings have separate offerings/plans unless policy explicitly approves a shared cohort model. |
+| StudentProfile | student profile key, account key, profile state | `PK student profile key`; `UQ account key`. Email is unique on Account; roll number is deliberately absent. |
+| LecturerProfile | lecturer profile key, account key, profile state | `PK lecturer profile key`; `UQ account key`. Email is unique on Account. |
+| AcademicYear | year key, display label, start date, end date, lifecycle state, revision | `PK year key`; `AK display label`. End must not precede start; revision is the API `If-Match` token. |
+| Term | term key, year key, term number, start date, end date, setup revision, lifecycle state | `PK term key`; `FK year key`; `UQ(year key, term number)`. Term number is 1 or 2; date range must lie within its year and not overlap its sibling term. `setup_revision` is its API `If-Match` token. |
+| TermProgram | term-program key, term key, program key, active state, revision | `PK term-program key`; `FK` to Term and Program; `UQ(term key, program key)`. It records that a global Program is offered in this term. |
+| TermProgramSemester | term-program-semester key, term-program key, program-semester key, active state, revision | `PK term-program-semester key`; `FK` to TermProgram and ProgramSemester; `UQ(term-program key, program-semester key)`. The selected ProgramSemester must belong to the TermProgram's Program. |
+| TermCurriculumModule | term-curriculum-module key, term-program-semester key, curriculum-module key, active state, revision | `PK term-curriculum-module key`; `FK` to TermProgramSemester and CurriculumModule; `UQ(term-program-semester key, curriculum-module key)`. The selected CurriculumModule must belong to that ProgramSemester. |
+| Program | program key, stable program code, display name, active state, revision | `PK program key`; `AK program code`. CST, CS and CT are configuration values, not assumptions about duration. |
+| ProgramSemester | program-semester key, program key, configured semester number, active state, revision | `PK program-semester key`; `FK program key`; `UQ(program key, semester number)`. Only explicitly configured numbers are valid. |
+| Module | module key, stable module code, display name, semester number, active state, revision | `PK module key`; `AK module code`, subject to U02 if institutional code namespaces differ. |
+| CurriculumModule | curriculum-module key, module key, program-semester key, active state, revision, effective-term bounds if institutionally required | `PK curriculum-module key`; `FK` to Module and ProgramSemester; `UQ(module key, program-semester key)`. One mapping represents one program-semester eligibility, and its semester must equal the Module semester. A reusable Module can map to multiple programs at that same semester; offerings/plans remain separate unless policy approves a shared cohort model. |
 
 ### Placement, delivery and teaching
 
 | Entity | Logical attributes | Keys and meaning |
 |---|---|---|
-| TermPlacement | placement key, student profile key, term key, program-semester key, roll number, canonical section, placement state, recorded-by, recorded-at, revision | `PK placement key`; `FK` to StudentProfile, Term and ProgramSemester; `UQ(student profile key, term key)`. Program is derived through ProgramSemester. Roll-number uniqueness scope is unresolved and must not be guessed. |
+| TermPlacement | placement key, student profile key, term key, program key, semester number, roll number, canonical section, placement state, recorded-by, recorded-at, revision | `PK placement key`; `FK` to StudentProfile, Term and Program; `UQ(student profile key, term key)`. Program and semester are explicit term-specific student fields as shown in the mind map. The pair must match active `TermProgram` and `TermProgramSemester` rows for that term. Roll-number uniqueness scope is unresolved and must not be guessed. |
 | PlacementRevision | revision key, placement key, prior and resulting placement values, reason, actor, event time | `PK revision key`; `FK placement key`. Append-only evidence for approved corrections. Does not create a second active placement for the same student and term. |
 | ModuleOffering | offering key, term key, curriculum-module key, canonical section, offering state, created-at | `PK offering key`; `FK` to Term and CurriculumModule; `UQ(term key, curriculum-module key, canonical section)`. Empty section is a real unsplit cohort value. |
 | ModuleEnrollment | module-enrollment key, offering key, term-placement key, membership state, source/reason, created-at, ended-at if applicable | `PK module-enrollment key`; `UQ(offering key, term-placement key)`. The placement and offering must agree on term, curriculum eligibility and exact section. A retained row records roster history. |
-| TeachingAssignment | assignment key, offering key, lecturer profile key, assigned-at, ended-at, responsibility state, actor and reason | `PK assignment key`; `FK` to ModuleOffering and LecturerProfile. Assignment history is retained. Interim behavior allows one active responsible assignment per offering; co-teaching and edit/submit authority remain U03. |
+| TeachingAssignment | assignment key, offering key, lecturer profile key, assigned-at, ended-at, responsibility state, actor and reason | `PK assignment key`; `FK` to ModuleOffering and LecturerProfile. Assignment history is retained. Multiple lecturers may be active on one offering; writes are section-scoped and same-cohort cross-section roster reads are allowed. |
 
 ### Assessment and learner work
 
 | Entity | Logical attributes | Keys and meaning |
 |---|---|---|
 | AssessmentCategory | category key, stable category code, display name, active state | `PK category key`; `AK category code`. Category catalog is reusable. |
-| AssessmentPlan | plan key, term key, curriculum-module key, total allocated marks, lifecycle state, revision, actor/time | `PK plan key`; `UQ(term key, curriculum-module key)`. Shared by the exact curriculum module’s offerings in that term. |
+| AssessmentPlan | plan key, term key, module key, responsible lecturer key, total mark, scheduled start/end, lifecycle state, revision, actor/time | `PK plan key`; `UQ(term key, module key)` under the interim one-plan-per-module-per-term rule. The plan directly records the lecturer and schedule shown in the mind map. |
 | PlanCategory | plan-category key, plan key, category key, allocated marks | `PK plan-category key`; `UQ(plan key, category key)`. Allocations are positive; their sum must equal the plan total when the plan activates. |
-| AssessmentItem | item key, plan-category key, offering key, stable item code, name, allocated marks, mode, availability interval, lifecycle state, revision | `PK item key`; `UQ(offering key, item code)`. Its category plan and offering must match. Allocation is positive and cannot exceed the category budget in aggregate. |
+| AssessmentItem | item key, plan key, optional plan-category key, offering key, stable item code, item name, distributed mark, mode, availability interval, lifecycle state, revision | `PK item key`; `UQ(offering key, item code)`. It directly references the plan as in the mind map. When category budgets apply, its optional category and offering must match the plan; distributed marks stay within the approved allocation. |
 | Submission | submission key, module-enrollment key, item key, current state, created-at | `PK submission key`; `UQ(module-enrollment key, item key)`. Enrollment and item must belong to the same offering. |
 | SubmissionVersion | version key, submission key, sequential version number, submitted-at, text/URL payload, request replay key | `PK version key`; `UQ(submission key, version number)` and unique replay key within its defined scope. Submitted versions are immutable. |
 | Attachment | attachment key, version key, private storage reference, checksum, byte count, media type, scan state, created-at | `PK attachment key`; `FK version key`. Content is private and its lifecycle/retention remains subject to U07. |
 | Extension | extension key, module-enrollment key, item key, revised deadline, actor, reason, created-at | `PK extension key`; `UQ(module-enrollment key, item key)` for the current approved extension. Same-offering and deadline rules apply. |
-| StudentMark | mark key, module-enrollment key, item key, obtained marks, grading state, feedback, release time, revision | `PK mark key`; `UQ(module-enrollment key, item key)`. Numeric value is within 0..item allocation. A zero is graded; unresolved states are not zeros. Precision and state vocabulary remain U04/U05. |
-| MarkRevision | mark-revision key, mark key, prior/new value and state, actor, reason, event time | `PK mark-revision key`; `FK mark key`. Append-only evidence for every accepted change/release. |
+| StudentAssessment | student-assessment key, student key, item key, total mark, grading state, feedback, release time, revision | `PK student-assessment key`; `UQ(student key, item key)`. Direct student/item relationship matches the mind map. Numeric value is within 0..item distributed mark; service validates the student is enrolled in the item's offering. Zero is graded; unresolved states are not zeros. Precision and state vocabulary remain U04/U05. |
+| MarkRevision | mark-revision key, student-assessment key, prior/new value and state, actor, reason, event time | `PK mark-revision key`; `FK student-assessment key`. Append-only evidence for every accepted change/release. |
 
 ### Review, import and operational evidence
 
@@ -131,13 +144,13 @@ The diagram shows logical ownership and relationship paths. Exact minimum counts
 | Invariant | Logical rule | Phase 03/implementation enforcement |
 |---|---|---|
 | One placement per term | One student has at most one current TermPlacement for a Term. Corrections are audited, not parallel active rows. | Unique key plus transactional correction workflow. |
-| Curriculum eligibility | A placement’s ProgramSemester must have the CurriculumModule that backs an offering. No inferred progression, cross-program mapping or elective membership. | Service-level membership validation plus foreign keys. |
+| Curriculum eligibility | A placement's explicit program and semester pair must have active term-specific `TermProgram` and `TermProgramSemester` rows. An offering must have an active `TermCurriculumModule` link to a global `CurriculumModule`; its Module must carry that same semester. No inferred progression, cross-program mapping or elective membership. | Catalog model validation plus service-level term-membership validation and foreign keys. |
 | Exact cohort | Placement section equals offering section after canonicalization. Empty equals empty only. | Canonical section representation plus transaction validation. |
 | Offering roster | A ModuleEnrollment links one placement to an eligible offering in the same term. Duplicate retries reuse the same membership. | Unique key, same-scope service checks and locking on concurrent creation. |
-| Assignment responsibility | Active assignment scope is offering-specific. Provision one active responsible lecturer until U03 resolves co-teaching. | Conditional uniqueness or locked service invariant, selected after MySQL review. |
-| Shared allocation | One active AssessmentPlan per term/curriculum-module. PlanCategory rows sum exactly to the plan total on activation. | Transactional aggregate validation; row checks for positive values. |
+| Assignment responsibility | Active assignment scope is offering-specific. Multiple assigned lecturers can share an offering; duplicate active pairs for the same lecturer/offering are rejected. | Transactional uniqueness on active lecturer/offering pair; ensure MySQL-compatible enforcement. |
+| Shared allocation | One active AssessmentPlan per term/module under the interim rule. PlanCategory rows sum exactly to the plan total on activation. | Transactional aggregate validation; row checks for positive values. |
 | Item budget | An item belongs to the offering and matching plan category; allocations cannot exceed category budget. Before final result submission, required item allocations must satisfy the approved completeness rule. | Transactional aggregate checks and state transition guard; exact policy remains U04. |
-| Direct mark | One StudentMark per enrollment/item pair, same offering, direct value within allocation. Ungraded has no numeric mark; zero remains a graded number. | Row check, unique key and same-offering service validation. Precision/state details remain U04/U05. |
+| Direct mark | One StudentAssessment per student/item pair; student must belong to the item's offering; direct value is within the item's distributed mark. Ungraded has no numeric mark; zero remains a graded number. | Row check, unique key and same-offering service validation. Precision/state details remain U04/U05. |
 | Immutable submitted work | Every submitted version is append-only; correction creates a new version rather than editing prior evidence. | Immutable service operations, audit and storage retention rule. |
 | Result freeze | A locked ResultSnapshot copies the evidence needed to reproduce identity, allocation and mark totals. | Atomic lock transaction and snapshot review; no live reads for locked reports. |
 | Publication uniqueness | Each publication entry references a locked snapshot; a result cannot be officially published twice within overlapping scopes without an authorized supersession rule. | Serialized scope lock and idempotency; scope/overlap policy remains U06. |
@@ -159,12 +172,9 @@ stateDiagram-v2
     Deactivated --> [*]: only if no protected evidence requires retention
 ```
 
-Account creation and permanent deletion policy remain subject to U01/U07. A teaching assignment is active from `assigned_at` until an authorized end event records `ended_at`; a reassignment ends one record and creates another. Co-teaching stays gated by U03.
+Import account creation follows U01: a new account starts with its email as the initial password and must change it at first login; existing profiles and names are preserved across term imports. A teaching assignment is active from `assigned_at` until an authorized end event records `ended_at`; multiple lecturers may be active for one offering under U03.
 
-The logical model permits recorded role assignments but does not grant an
-implicit union of role permissions. Whether one account may hold multiple active
-roles remains unresolved under U01 and must be confirmed before
-account/permission implementation.
+The logical model permits the same account to hold student and lecturer profiles and roles. Role context is selected independently at login and permissions remain role-specific; no implicit permission union is granted.
 
 ### Plan and item
 
@@ -259,15 +269,15 @@ stateDiagram-v2
 | Case | Logical result |
 |---|---|
 | Same student appears in two terms with new roll and section | One StudentProfile; two TermPlacement rows; one per term. Prior ModuleEnrollment and result evidence stay linked to the earlier placement. |
-| Same student repeats a semester | New term placement explicitly selects the same ProgramSemester. No transition or promotion object is required. |
-| Student changes program/semester | New placement references an explicitly configured ProgramSemester. The system does not derive CST/CS/CT movement; U02 remains a gate. |
+| Same student repeats a semester | New term placement explicitly stores the same program and semester. No transition or promotion object is required. |
+| Student changes program/semester | New placement stores an explicitly configured program and semester pair. The system does not derive CST/CS/CT movement; U02 remains a gate. |
 | Sections A, B and unsplit cohort | Three exact ModuleOffering values. A placement links only to the equal section value; empty does not wildcard. |
-| Common module across CS and CT | The reusable Module may map to each ProgramSemester through a separate CurriculumModule. Under the safe interim rule, offerings and plans remain separate by CurriculumModule; one combined cross-program offering or plan is not inferred. U02/U04 may authorize a shared cohort model later, which would require an explicit eligibility join and one authoritative plan owner. |
+| Common module across CS and CT | The reusable Module may map to each program's matching-semester ProgramSemester through separate CurriculumModule rows. Under the safe interim rule, offerings and plans remain separate by CurriculumModule; one combined cross-program offering or plan is not inferred. U02/U04 may authorize a shared cohort model later, which would require an explicit eligibility join and one authoritative plan owner. |
 | Lecturer reassignment | End the old TeachingAssignment and create a new one. Module, plan, roster and old assignment identity are not rewritten. |
-| Mark, lock and publication | StudentMark stores the direct mark and status, revisions append audit history, ResultSnapshot freezes evidence, and PublicationEntry references only locked snapshots. |
+| Mark, lock and publication | StudentAssessment stores the direct student/item mark and status, revisions append audit history, ResultSnapshot freezes evidence, and PublicationEntry references only locked snapshots. |
 | Invalid import or duplicate confirmation | Preview has no academic side effects. One atomic confirmation writes rows and one receipt; identical retry returns the receipt. |
 
-The main relationship chains remain coherent: `StudentProfile → TermPlacement → ModuleEnrollment → ModuleOffering`, and `ModuleOffering → AssessmentItem → StudentMark` with the student context supplied by ModuleEnrollment. Conceptual uncertainties are separated from invariants; no policy is silently promoted to confirmed.
+The main relationship chains remain coherent: `StudentProfile → TermPlacement → ModuleEnrollment → ModuleOffering`, and `StudentProfile → StudentAssessment → AssessmentItem → AssessmentPlan`. The enrollment chain validates the direct mind-map student/item association. Conceptual uncertainties are separated from invariants; no policy is silently promoted to confirmed.
 
 ## 8. Phase 02 acceptance checklist
 

@@ -47,10 +47,10 @@ sketch’s “Student’s Assessment” becomes a student module enrollment plus
 item-level direct mark and review evidence. Item marks are bounded by the plan’s
 category allocation; no weighting conversion is implied.
 
-The mindmap uses roll number in its student branch. The rebuild requirements
-distinguish the permanent student code from a roll number: the former identifies
-the stable student profile, while roll number belongs to that student’s
-placement in a particular term. “Semester id” in the sketch is the configured
+The mindmap uses roll number in its student branch. The owner confirmed email
+as the stable account identity and that the university has no separate student
+or lecturer codes. Roll number belongs to a student’s placement in a particular
+term. “Semester id” in the sketch is the configured
 program-semester concept here; physical IDs and their exact meaning are deferred
 to Phase 02.
 
@@ -59,18 +59,18 @@ to Phase 02.
 | Concept | Lifetime and responsibility | Key relationship |
 |---|---|---|
 | User identity | Stable account and authentication identity; account lifecycle and role are managed independently of term records. | May have a student profile, lecturer profile, or both only if policy permits. |
-| Student profile | Stable student identity with the institution-issued student code. | Has placements in multiple terms; one profile is not recreated for a new roll number. |
-| Lecturer profile | Stable lecturer identity with the institution-issued lecturer code. | Receives time-bounded assignments to term offerings. |
+| Student profile | Stable profile linked one-to-one to an account identified by normalized email; no separate institutional code. | Has placements in multiple terms; one profile is not recreated for a new roll number. |
+| Lecturer profile | Stable profile linked one-to-one to an account identified by normalized email; no separate institutional code. | Receives time-bounded assignments to term offerings. |
 | Academic year | Reusable calendar grouping for the institution’s academic cycle. | Contains its terms. |
 | Term | Time-bounded academic instance within a year. Term 1 and Term 2 have their own dates. | Owns placements, offerings, imports and term-specific evidence. |
 | Program | Configured academic program such as CST, CS or CT. | Defines semesters and participates in curriculum eligibility. |
 | Semester | Configured study level within a program. It does not imply that a student advances automatically. | Used by a term placement and curriculum membership. |
-| Module | Reusable catalog identity for a taught subject. | May be included in one or more explicit curriculum memberships. |
+| Module | Reusable catalog identity for a taught subject, with its university semester number. | May be included in explicit program-semester mappings whose semester matches the module. |
 | Curriculum membership | States that a module is available to a program/semester combination under an explicit curriculum definition. | Can support more than one program when explicitly configured. |
 | Term placement | A student’s explicit program, semester, roll number and optional section for one term. | Belongs to one student and one term; does not overwrite prior placements. |
 | Module offering | A curriculum module delivered in a term to an exact section or an unsplit cohort. | Owns the offering roster, teaching assignments and assessment activities. |
 | Module enrollment | A student’s membership in one offering for the term. | Connects a term placement to the offering it qualifies for. |
-| Teaching assignment | A lecturer’s responsibility for an offering during an active interval. | Separate from module catalog and assessment plan; co-teaching remains subject to U03. |
+| Teaching assignment | A lecturer’s responsibility for an offering during an active interval. | Separate from module catalog and assessment plan; multiple lecturers may serve one offering, with write access scoped to their responsible section and read access to other sections in the same module cohort. |
 | Assessment plan | Shared category allocation for a curriculum module in a term. | Shared across that module’s sections; item activities are attached to offerings. |
 | Assessment category | Reusable classification for an allocated part of a plan. | A plan assigns an authorized allocation to each category. |
 | Assessment item | A specific activity for one offering, with an allocated mark limit and schedule. | Belongs to one category in that offering’s shared plan. |
@@ -182,7 +182,7 @@ semester ranges, shared modules and electives remain subject to U02.
 
 ### Lecturer changes
 
-Lecturer `LEC-010` is assigned to the Term 1 offering, then the assignment ends. `LEC-022` is assigned for a later interval or later offering according to the approved workflow. The module identity and prior assignment evidence remain intact. The model does not place a lecturer on the reusable module or shared assessment plan. Whether both lecturers can be concurrently responsible remains open under U03.
+Lecturers are identified by normalized email and assigned to term offerings. Multiple lecturers may be concurrently assigned to one offering; each submits within their responsibility and may view students in other sections of the same module cohort. The module identity and prior assignment evidence remain intact. The model does not place a lecturer on the reusable module or shared assessment plan.
 
 ### Marks and official results
 
@@ -194,8 +194,8 @@ A student has one mark context per module enrollment and assessment item. A reco
 - The student-to-roster path is `Student → TermPlacement → ModuleEnrollment → ModuleOffering`.
 - The offering-to-mark path is `ModuleOffering → AssessmentItem → StudentMark`, with the student context through `ModuleEnrollment`.
 - Repeated semester, changed program/roll/section and lecturer assignment changes fit without automatic progression or overwriting history.
-- Paper walkthrough covered Term 1/Term 2, same-semester repeat, explicit CST-to-CS placement, CST/CS/CT membership examples, exact A/B/unsplit roster eligibility, lecturer reassignment and frozen publication evidence. U02 and U03 gates were preserved.
-- U01–U07 remain the requirements authority. Exact program mappings, electives, co-teaching, mark precision/status rules, correction policy and retention details are not inferred here.
+- Paper walkthrough covered Term 1/Term 2, same-semester repeat, explicit CST-to-CS placement, CST/CS/CT membership examples, exact A/B/unsplit roster eligibility, lecturer reassignment and frozen publication evidence. U02 and U03 decisions are now resolved by the owner.
+- U01–U07 remain the requirements authority. U01–U03 decisions and U06 workbook setup permission are recorded. Mark precision/status rules, correction policy and retention details remain open where they affect later phases.
 - No logical columns, API operations, OpenAPI schemas or Django models are approved by this conceptual document.
 
 ## 8. Acceptance checklist

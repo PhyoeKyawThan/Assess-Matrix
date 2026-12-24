@@ -1,0 +1,1241 @@
+[
+  {
+    "method": "GET",
+    "path": "/auth/csrf-token",
+    "operationId": "auth_get_csrf_token",
+    "summary": "Initialize a browser CSRF token",
+    "roles": []
+  },
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "operationId": "auth_login",
+    "summary": "Create native bearer or browser session",
+    "roles": []
+  },
+  {
+    "method": "POST",
+    "path": "/me/password",
+    "operationId": "auth_change_password",
+    "summary": "Change the current account password",
+    "roles": [
+      "administrator",
+      "student_affairs",
+      "lecturer",
+      "student"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/auth/refresh",
+    "operationId": "auth_refresh",
+    "summary": "Refresh native bearer or browser session",
+    "roles": []
+  },
+  {
+    "method": "POST",
+    "path": "/auth/logout",
+    "operationId": "auth_logout",
+    "summary": "Revoke the current session",
+    "roles": []
+  },
+  {
+    "method": "POST",
+    "path": "/auth/password-reset-requests",
+    "operationId": "auth_request_password_reset",
+    "summary": "Request password recovery with a non-enumerating receipt",
+    "roles": []
+  },
+  {
+    "method": "POST",
+    "path": "/auth/password-reset-confirmations",
+    "operationId": "auth_confirm_password_reset",
+    "summary": "Confirm a password reset and revoke active sessions",
+    "roles": []
+  },
+  {
+    "method": "GET",
+    "path": "/me",
+    "operationId": "accounts_get_me",
+    "summary": "Read the current account and active role context",
+    "roles": [
+      "administrator",
+      "student_affairs",
+      "lecturer",
+      "student"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/me/preferences",
+    "operationId": "accounts_patch_my_preferences",
+    "summary": "Update personal preferences",
+    "roles": [
+      "administrator",
+      "student_affairs",
+      "lecturer",
+      "student"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/users",
+    "operationId": "accounts_list_users",
+    "summary": "List accounts",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/users",
+    "operationId": "accounts_create_user",
+    "summary": "Create an account and profile",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/users/{user_id}",
+    "operationId": "accounts_get_user",
+    "summary": "Read an account",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/users/{user_id}",
+    "operationId": "accounts_update_user",
+    "summary": "Update an account",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/users/{user_id}/activate",
+    "operationId": "accounts_activate_user",
+    "summary": "Activate an account",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/users/{user_id}/deactivate",
+    "operationId": "accounts_deactivate_user",
+    "summary": "Deactivate an account",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/academic-years",
+    "operationId": "academics_list_academic_years",
+    "summary": "List academic years",
+    "roles": [
+      "administrator",
+      "student_affairs"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/academic-years",
+    "operationId": "academics_create_academic_year",
+    "summary": "Create academic year",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/academic-years/{resource_id}",
+    "operationId": "academics_get_academic_year",
+    "summary": "Read academic year",
+    "roles": [
+      "administrator",
+      "student_affairs"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/academic-years/{resource_id}",
+    "operationId": "academics_update_academic_year",
+    "summary": "Update academic year",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/programs",
+    "operationId": "academics_list_programs",
+    "summary": "List programs",
+    "roles": [
+      "administrator",
+      "student_affairs"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/programs",
+    "operationId": "academics_create_program",
+    "summary": "Create program",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/programs/{resource_id}",
+    "operationId": "academics_get_program",
+    "summary": "Read program",
+    "roles": [
+      "administrator",
+      "student_affairs"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/programs/{resource_id}",
+    "operationId": "academics_update_program",
+    "summary": "Update program",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/program-semesters",
+    "operationId": "academics_list_program_semesters",
+    "summary": "List program semesters",
+    "roles": [
+      "administrator",
+      "student_affairs"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/program-semesters",
+    "operationId": "academics_create_program_semester",
+    "summary": "Create program semester",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/program-semesters/{resource_id}",
+    "operationId": "academics_get_program_semester",
+    "summary": "Read program semester",
+    "roles": [
+      "administrator",
+      "student_affairs"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/program-semesters/{resource_id}",
+    "operationId": "academics_update_program_semester",
+    "summary": "Update program semester",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/modules",
+    "operationId": "academics_list_modules",
+    "summary": "List modules",
+    "roles": [
+      "administrator",
+      "student_affairs"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/modules",
+    "operationId": "academics_create_module",
+    "summary": "Create module",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/modules/{resource_id}",
+    "operationId": "academics_get_module",
+    "summary": "Read module",
+    "roles": [
+      "administrator",
+      "student_affairs"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/modules/{resource_id}",
+    "operationId": "academics_update_module",
+    "summary": "Update module",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/curriculum-modules",
+    "operationId": "academics_list_curriculum_modules",
+    "summary": "List curriculum modules",
+    "roles": [
+      "administrator",
+      "student_affairs"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/curriculum-modules",
+    "operationId": "academics_create_curriculum_module",
+    "summary": "Create curriculum module",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/curriculum-modules/{resource_id}",
+    "operationId": "academics_get_curriculum_module",
+    "summary": "Read curriculum module",
+    "roles": [
+      "administrator",
+      "student_affairs"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/curriculum-modules/{resource_id}",
+    "operationId": "academics_update_curriculum_module",
+    "summary": "Update curriculum module",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/terms",
+    "operationId": "academics_list_terms",
+    "summary": "List terms",
+    "roles": [
+      "administrator",
+      "student_affairs"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/terms",
+    "operationId": "academics_create_term",
+    "summary": "Create a term",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/terms/{term_id}",
+    "operationId": "academics_get_term",
+    "summary": "Read a term",
+    "roles": [
+      "administrator",
+      "student_affairs"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/terms/{term_id}",
+    "operationId": "academics_update_term",
+    "summary": "Update a term",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/program-semesters/bulk",
+    "operationId": "academics_bulk_create_program_semesters",
+    "summary": "Create selected semesters for one program",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/term-programs",
+    "operationId": "academics_list_term_programs",
+    "summary": "List term-scoped term programs",
+    "roles": [
+      "administrator",
+      "student_affairs"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/term-programs",
+    "operationId": "academics_create_term_program",
+    "summary": "Add a term program to term setup",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/term-programs/{resource_id}",
+    "operationId": "academics_update_term_program",
+    "summary": "Archive or restore a term-scoped term program",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/term-program-semesters",
+    "operationId": "academics_list_term_program_semesters",
+    "summary": "List term-scoped term program semesters",
+    "roles": [
+      "administrator",
+      "student_affairs"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/term-program-semesters",
+    "operationId": "academics_create_term_program_semester",
+    "summary": "Add a term program semester to term setup",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/term-program-semesters/{resource_id}",
+    "operationId": "academics_update_term_program_semester",
+    "summary": "Archive or restore a term-scoped term program semester",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/term-curriculum-modules",
+    "operationId": "academics_list_term_curriculum_modules",
+    "summary": "List term-scoped term curriculum modules",
+    "roles": [
+      "administrator",
+      "student_affairs"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/term-curriculum-modules",
+    "operationId": "academics_create_term_curriculum_module",
+    "summary": "Add a term curriculum module to term setup",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/term-curriculum-modules/{resource_id}",
+    "operationId": "academics_update_term_curriculum_module",
+    "summary": "Archive or restore a term-scoped term curriculum module",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/term-curriculum-modules/bulk",
+    "operationId": "academics_bulk_create_term_curriculum_modules",
+    "summary": "Add selected active curriculum modules to term setup",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/students",
+    "operationId": "academics_list_students",
+    "summary": "List student profiles",
+    "roles": [
+      "administrator",
+      "student_affairs"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/lecturers",
+    "operationId": "academics_list_lecturers",
+    "summary": "List lecturer profiles",
+    "roles": [
+      "administrator",
+      "student_affairs"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/term-placements",
+    "operationId": "academics_list_term_placements",
+    "summary": "List term-specific student placements",
+    "roles": [
+      "administrator",
+      "student_affairs"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/term-placements",
+    "operationId": "academics_create_term_placement",
+    "summary": "Record a term-specific placement",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/term-placements/{placement_id}",
+    "operationId": "academics_get_term_placement",
+    "summary": "Read a term placement",
+    "roles": [
+      "administrator",
+      "student_affairs"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/term-placements/{placement_id}/corrections",
+    "operationId": "academics_correct_term_placement",
+    "summary": "Apply an audited placement correction",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/module-offerings",
+    "operationId": "teaching_list_module_offerings",
+    "summary": "List scoped module offerings",
+    "roles": [
+      "administrator",
+      "student_affairs",
+      "lecturer"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/me/offerings",
+    "operationId": "teaching_list_my_offerings",
+    "summary": "List offerings assigned to the current lecturer",
+    "roles": [
+      "lecturer"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/module-offerings/{offering_id}/roster",
+    "operationId": "teaching_get_roster",
+    "summary": "Read an offering roster",
+    "roles": [
+      "administrator",
+      "student_affairs",
+      "lecturer"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/module-offerings/{offering_id}/assignments",
+    "operationId": "teaching_create_assignment",
+    "summary": "Assign a responsible lecturer",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/teaching-assignments/{assignment_id}/end",
+    "operationId": "teaching_end_assignment",
+    "summary": "End a teaching assignment",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/module-offerings/{offering_id}/assignments",
+    "operationId": "teaching_list_assignments",
+    "summary": "Read assignment history",
+    "roles": [
+      "administrator",
+      "student_affairs",
+      "lecturer"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/academic-imports/template",
+    "operationId": "imports_get_academic_template",
+    "summary": "Download the versioned term setup workbook",
+    "roles": [
+      "administrator",
+      "student_affairs"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/academic-imports/previews",
+    "operationId": "imports_preview_academic_workbook",
+    "summary": "Validate and stage a term setup workbook",
+    "roles": [
+      "administrator",
+      "student_affairs"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/academic-imports/{batch_id}",
+    "operationId": "imports_get_academic_batch",
+    "summary": "Read an import preview or receipt",
+    "roles": [
+      "administrator",
+      "student_affairs"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/academic-imports/{batch_id}/confirm",
+    "operationId": "imports_confirm_academic_batch",
+    "summary": "Atomically confirm a current import preview",
+    "roles": [
+      "administrator",
+      "student_affairs"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/terms/{term_id}/import-history",
+    "operationId": "imports_list_term_history",
+    "summary": "Read term import history",
+    "roles": [
+      "administrator",
+      "student_affairs"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/module-import-previews",
+    "operationId": "imports_preview_module_catalog",
+    "summary": "Validate and stage a module catalog workbook",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/module-import-previews",
+    "operationId": "imports_list_module_catalog_previews",
+    "summary": "Read module catalog import history",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/module-import-previews/{batch_id}",
+    "operationId": "imports_get_module_catalog_preview",
+    "summary": "Read a module catalog preview",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/module-import-previews/{batch_id}/confirm",
+    "operationId": "imports_confirm_module_catalog",
+    "summary": "Atomically confirm a current module catalog preview",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/assessment-categories",
+    "operationId": "assessments_list_categories",
+    "summary": "List assessment catalog categories",
+    "roles": [
+      "administrator",
+      "student_affairs",
+      "lecturer"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/assessment-categories",
+    "operationId": "assessments_create_category",
+    "summary": "Create an assessment category",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/assessment-plans",
+    "operationId": "assessments_list_plans",
+    "summary": "List plans visible to the caller",
+    "roles": [
+      "administrator",
+      "student_affairs",
+      "lecturer"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/assessment-plans",
+    "operationId": "assessments_create_plan",
+    "summary": "Create a draft plan for a module and responsible lecturer",
+    "roles": [
+      "administrator",
+      "lecturer"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/assessment-plans/{plan_id}",
+    "operationId": "assessments_get_plan",
+    "summary": "Read an assessment plan",
+    "roles": [
+      "administrator",
+      "student_affairs",
+      "lecturer"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/assessment-plans/{plan_id}",
+    "operationId": "assessments_update_plan",
+    "summary": "Update a draft assessment plan",
+    "roles": [
+      "administrator",
+      "lecturer"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/assessment-plans/{plan_id}/categories",
+    "operationId": "assessments_replace_plan_categories",
+    "summary": "Replace draft plan category allocations",
+    "roles": [
+      "administrator",
+      "lecturer"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/assessment-plans/{plan_id}/categories",
+    "operationId": "assessments_list_plan_categories",
+    "summary": "Read plan category allocations",
+    "roles": [
+      "administrator",
+      "student_affairs",
+      "lecturer"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/assessment-plans/{plan_id}/activate",
+    "operationId": "assessments_activate_plan",
+    "summary": "Activate a complete authorized plan",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/module-offerings/{offering_id}/assessment-items",
+    "operationId": "assessments_list_items",
+    "summary": "List offering assessment items",
+    "roles": [
+      "administrator",
+      "student_affairs",
+      "lecturer",
+      "student"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/module-offerings/{offering_id}/assessment-items",
+    "operationId": "assessments_create_item",
+    "summary": "Create a draft assessment item",
+    "roles": [
+      "administrator",
+      "lecturer"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/assessment-items/{item_id}",
+    "operationId": "assessments_get_item",
+    "summary": "Read an assessment item",
+    "roles": [
+      "administrator",
+      "student_affairs",
+      "lecturer",
+      "student"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/assessment-items/{item_id}",
+    "operationId": "assessments_update_item",
+    "summary": "Update a draft assessment item",
+    "roles": [
+      "administrator",
+      "lecturer"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/assessment-items/{item_id}/publish",
+    "operationId": "assessments_publish_item",
+    "summary": "Publish an assessment item",
+    "roles": [
+      "administrator",
+      "lecturer"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/assessment-items/{item_id}/cancel",
+    "operationId": "assessments_cancel_item",
+    "summary": "Cancel an assessment item when protected work permits",
+    "roles": [
+      "administrator",
+      "lecturer"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/assessment-import-previews",
+    "operationId": "assessments_preview_import",
+    "summary": "Validate an assessment setup workbook",
+    "roles": [
+      "administrator",
+      "lecturer"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/assessment-import-previews/{batch_id}/confirm",
+    "operationId": "assessments_confirm_import",
+    "summary": "Atomically confirm assessment setup",
+    "roles": [
+      "administrator",
+      "lecturer"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/me/tasks",
+    "operationId": "submissions_list_my_tasks",
+    "summary": "List the current student's available tasks",
+    "roles": [
+      "student"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/assessment-items/{item_id}/submissions",
+    "operationId": "submissions_list_item_submissions",
+    "summary": "List submissions for an assigned item",
+    "roles": [
+      "administrator",
+      "student_affairs",
+      "lecturer"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/assessment-items/{item_id}/submissions",
+    "operationId": "submissions_create_submission",
+    "summary": "Create a submission version",
+    "roles": [
+      "student"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/submissions/{submission_id}/versions",
+    "operationId": "submissions_list_versions",
+    "summary": "Read immutable submission versions",
+    "roles": [
+      "administrator",
+      "student_affairs",
+      "lecturer",
+      "student"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/submission-versions/{version_id}/attachments",
+    "operationId": "submissions_create_attachment",
+    "summary": "Upload a private attachment to a submission version",
+    "roles": [
+      "student"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/attachments/{attachment_id}/download",
+    "operationId": "submissions_download_attachment",
+    "summary": "Download a private authorized attachment",
+    "roles": [
+      "administrator",
+      "student_affairs",
+      "lecturer",
+      "student"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/assessment-items/{item_id}/extensions",
+    "operationId": "submissions_create_extension",
+    "summary": "Grant a scoped deadline extension",
+    "roles": [
+      "administrator",
+      "student_affairs",
+      "lecturer"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/assessment-extensions/{extension_id}",
+    "operationId": "submissions_update_extension",
+    "summary": "Update a scoped deadline extension",
+    "roles": [
+      "administrator",
+      "student_affairs",
+      "lecturer"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/assessment-items/{item_id}/markbook",
+    "operationId": "marking_get_markbook",
+    "summary": "Read a scoped markbook",
+    "roles": [
+      "administrator",
+      "student_affairs",
+      "lecturer"
+    ]
+  },
+  {
+    "method": "PUT",
+    "path": "/assessment-items/{item_id}/marks",
+    "operationId": "marking_write_marks",
+    "summary": "Atomically write direct item marks",
+    "roles": [
+      "lecturer"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/assessment-items/{item_id}/marks/release",
+    "operationId": "marking_release_marks",
+    "summary": "Release marks and feedback to students",
+    "roles": [
+      "lecturer"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/module-offerings/{offering_id}/markbook-template",
+    "operationId": "marking_get_template",
+    "summary": "Download a scoped markbook template",
+    "roles": [
+      "lecturer"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/mark-import-previews",
+    "operationId": "marking_preview_import",
+    "summary": "Validate a lecturer-scoped mark workbook",
+    "roles": [
+      "lecturer"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/mark-import-previews/{batch_id}/confirm",
+    "operationId": "marking_confirm_import",
+    "summary": "Atomically confirm a current mark preview",
+    "roles": [
+      "lecturer"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/me/marks",
+    "operationId": "marking_list_my_marks",
+    "summary": "Read only the current student's released marks",
+    "roles": [
+      "student"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/module-offerings/{offering_id}/result-sheets",
+    "operationId": "results_list_sheets",
+    "summary": "List offering result sheets",
+    "roles": [
+      "administrator",
+      "student_affairs",
+      "lecturer"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/module-offerings/{offering_id}/result-sheets",
+    "operationId": "results_create_sheet",
+    "summary": "Create an offering result sheet",
+    "roles": [
+      "lecturer"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/result-sheets/{sheet_id}/submit",
+    "operationId": "results_submit_sheet",
+    "summary": "Submit a result sheet",
+    "roles": [
+      "lecturer"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/result-sheets/{sheet_id}/return",
+    "operationId": "results_return_sheet",
+    "summary": "Return a result sheet",
+    "roles": [
+      "administrator",
+      "student_affairs"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/result-sheets/{sheet_id}/verify",
+    "operationId": "results_verify_sheet",
+    "summary": "Verify a result sheet",
+    "roles": [
+      "administrator",
+      "student_affairs"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/result-sheets/{sheet_id}/lock",
+    "operationId": "results_lock_sheet",
+    "summary": "Lock a result sheet",
+    "roles": [
+      "administrator",
+      "student_affairs"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/publications/previews",
+    "operationId": "results_prepare_publication",
+    "summary": "Prepare an explicit publication manifest from locked snapshots",
+    "roles": [
+      "administrator",
+      "student_affairs"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/publications/{publication_id}",
+    "operationId": "results_get_publication",
+    "summary": "Read a publication manifest",
+    "roles": [
+      "administrator",
+      "student_affairs"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/publications/{publication_id}/publish",
+    "operationId": "results_publish",
+    "summary": "Publish an approved manifest explicitly",
+    "roles": [
+      "administrator",
+      "student_affairs"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/publications/{publication_id}/exports",
+    "operationId": "results_export_publication",
+    "summary": "Export the frozen published report",
+    "roles": [
+      "administrator",
+      "student_affairs"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/me/results",
+    "operationId": "results_list_my_results",
+    "summary": "Read the current student's published results",
+    "roles": [
+      "student"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/me/progress",
+    "operationId": "analytics_get_my_progress",
+    "summary": "Read deterministic progress from released marks",
+    "roles": [
+      "student"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/me/history",
+    "operationId": "analytics_get_my_history",
+    "summary": "Read the current student's academic and assessment history",
+    "roles": [
+      "student"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/module-offerings/{offering_id}/analytics",
+    "operationId": "analytics_get_offering",
+    "summary": "Read authorized offering analytics",
+    "roles": [
+      "administrator",
+      "student_affairs",
+      "lecturer"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/me/targets",
+    "operationId": "analytics_list_my_targets",
+    "summary": "List personal targets",
+    "roles": [
+      "student"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/me/targets",
+    "operationId": "analytics_create_target",
+    "summary": "Create a personal target",
+    "roles": [
+      "student"
+    ]
+  },
+  {
+    "method": "PATCH",
+    "path": "/me/targets/{target_id}",
+    "operationId": "analytics_update_target",
+    "summary": "Update a personal target",
+    "roles": [
+      "student"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/me/notifications",
+    "operationId": "notifications_list_mine",
+    "summary": "List private inbox notifications",
+    "roles": [
+      "administrator",
+      "student_affairs",
+      "lecturer",
+      "student"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/notifications/{notification_id}/read",
+    "operationId": "notifications_mark_read",
+    "summary": "Mark an owned notification read",
+    "roles": [
+      "administrator",
+      "student_affairs",
+      "lecturer",
+      "student"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/me/notifications/read-all",
+    "operationId": "notifications_mark_all_read",
+    "summary": "Mark all current-account notifications read",
+    "roles": [
+      "administrator",
+      "student_affairs",
+      "lecturer",
+      "student"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/me/devices",
+    "operationId": "notifications_register_device",
+    "summary": "Register a device for optional push delivery",
+    "roles": [
+      "administrator",
+      "student_affairs",
+      "lecturer",
+      "student"
+    ]
+  },
+  {
+    "method": "DELETE",
+    "path": "/me/devices/{device_id}",
+    "operationId": "notifications_revoke_device",
+    "summary": "Revoke an owned device registration",
+    "roles": [
+      "administrator",
+      "student_affairs",
+      "lecturer",
+      "student"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/audit-events",
+    "operationId": "operations_list_audit_events",
+    "summary": "Read authorized audit events",
+    "roles": [
+      "administrator",
+      "student_affairs"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/health/live",
+    "operationId": "operations_health_live",
+    "summary": "Process liveness probe",
+    "roles": []
+  },
+  {
+    "method": "GET",
+    "path": "/health/ready",
+    "operationId": "operations_health_ready",
+    "summary": "Dependency readiness probe without sensitive details",
+    "roles": []
+  }
+]

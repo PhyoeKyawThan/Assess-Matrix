@@ -1,23 +1,14 @@
 import { ActivityIndicator, View } from "react-native";
 import { Redirect } from "expo-router";
-
-import { useAuth } from "@/features/auth/application/auth-context";
-import { HOME_BY_ROLE } from "@/features/auth/application/routes";
+import { useCurrentAuth } from "@/features/current-api/auth";
+import { HOME } from "@/features/current-api/shell";
 import { useAppTheme } from "@/shared/theme/theme-provider";
 
 export default function IndexRoute() {
-  const auth = useAuth();
+  const auth = useCurrentAuth();
   const { palette } = useAppTheme();
-  if (auth.loading) {
-    return (
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: palette.background }}>
-        <ActivityIndicator color={palette.action} />
-      </View>
-    );
-  }
-  return (
-    <Redirect
-      href={auth.user ? (HOME_BY_ROLE[auth.user.role] as never) : "/sign-in"}
-    />
-  );
+  if (auth.loading) return <View style={{ flex: 1, backgroundColor: palette.background, alignItems: "center", justifyContent: "center" }}><ActivityIndicator color={palette.action} /></View>;
+  if (!auth.user) return <Redirect href="/sign-in" />;
+  if (auth.user.password_change_required) return <Redirect href={"/change-password" as never} />;
+  return <Redirect href={HOME[auth.user.role] as never} />;
 }
