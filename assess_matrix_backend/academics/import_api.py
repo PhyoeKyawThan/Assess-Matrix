@@ -22,6 +22,7 @@ from rest_framework.response import Response
 from accounts.models import IdempotencyRecord, LecturerProfile, RoleAssignment, StudentProfile, UserAccount
 from academics.models import AcademicImportBatch, CurriculumModule, ModuleEnrollment, ModuleOffering, Program, ProgramSemester, TeachingAssignment, Term, TermCurriculumModule, TermPlacement, TermProgram, TermProgramSemester
 from audit.models import AuditEvent
+from results.evidence import require_open
 from core.errors import Conflict
 
 
@@ -581,6 +582,7 @@ def confirm_academic_import(request, batch_id):
             for term_module in TermCurriculumModule.objects.filter(term_program_semester=term_semester, is_active=True, curriculum_module__is_active=True, curriculum_module__module__is_active=True).select_related("curriculum_module"):
                 mapping = term_module.curriculum_module
                 offering, _ = ModuleOffering.objects.get_or_create(term=batch.term, curriculum_module=mapping, section_code=row["section_code"])
+                require_open(offering.pk)
                 ModuleEnrollment.objects.get_or_create(module_offering=offering, term_placement=placement, defaults={"membership_state": "active"})
                 ModuleEnrollment.objects.filter(module_offering=offering, term_placement=placement).update(membership_state="active", ended_at=None)
         for row in assignments:

@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "academics.apps.AcademicsConfig",
     "assessments.apps.AssessmentsConfig",
     "submissions.apps.SubmissionsConfig",
+    "results",
     "marking",
 ]
 
@@ -119,6 +120,7 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {
+    "URL_FORMAT_OVERRIDE": None,
     "EXCEPTION_HANDLER": "core.errors.api_exception_handler",
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": [

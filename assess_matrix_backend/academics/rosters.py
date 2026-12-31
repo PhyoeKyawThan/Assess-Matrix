@@ -6,6 +6,7 @@ from django.db.models import F, Q
 
 from academics.models import ModuleEnrollment, ModuleOffering, Term, TermCurriculumModule
 from audit.models import AuditEvent
+from results.evidence import require_open
 from core.errors import Conflict
 
 
@@ -63,6 +64,8 @@ def reconcile_rosters(term_id, *, apply=False):
             counts["protected"] += len(missing)
             continue
         counts["enrollments"] += len(missing)
+        if missing and offering:
+            require_open(offering.pk)
         if apply and missing:
             ModuleEnrollment.objects.bulk_create([
                 ModuleEnrollment(module_offering=offering, term_placement_id=pk) for pk in sorted(missing)

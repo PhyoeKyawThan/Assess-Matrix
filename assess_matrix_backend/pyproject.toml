@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Clean-room backend API for Assess Matrix"
 requires-python = ">=3.12,<3.15"
 dependencies = [
+    "celery[redis]==5.7.0",
     "Django==5.2.20",
     "djangorestframework==3.18.3",
     "djangorestframework-simplejwt==5.5.1",
@@ -11,6 +12,7 @@ dependencies = [
     "mysqlclient==2.3.2",
     "python-calamine==0.10.0",
     "python-dotenv==1.2.4",
+    "reportlab==5.2.0",
 ]
 
 [tool.uv]

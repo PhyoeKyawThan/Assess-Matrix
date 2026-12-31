@@ -28,6 +28,7 @@ from assessments.common import (
     stage_plan_category_positions,
 )
 from assessments.models import AssessmentCategory, AssessmentItem, AssessmentPlan, PlanCategory
+from results.evidence import require_open
 from core.errors import Conflict
 
 
@@ -570,6 +571,7 @@ def offering_assessment_items(request, offering_id):
             return reserved
         key, digest = reserved
         offering = ModuleOffering.objects.select_for_update().get(pk=offering.pk)
+        require_open(offering.pk)
         require_offering_manage(request, offering.pk)
         plan = AssessmentPlan.objects.select_for_update().filter(term=offering.term, curriculum_module=offering.curriculum_module).first()
         if not plan:
@@ -624,6 +626,7 @@ def assessment_item_detail(request, item_id):
         term = Term.objects.select_for_update().get(pk=item.assessment_plan.term_id)
         item = AssessmentItem.objects.select_for_update().select_related("assessment_plan", "module_offering").get(pk=item.pk)
         require_offering_manage(request, item.module_offering_id)
+        require_open(item.module_offering_id)
         check_revision(request, item)
         if item.state != "draft":
             raise Conflict("assessment_item_not_draft", "Only draft assessment items can be updated.")
@@ -664,6 +667,7 @@ def _transition_item(request, item_id, target_state, action):
         if isinstance(reserved, Response):
             return reserved
         key, digest = reserved
+        require_open(item.module_offering_id)
         check_revision(request, item)
         if target_state == "published":
             if item.state != "draft":

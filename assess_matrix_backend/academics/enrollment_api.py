@@ -13,6 +13,7 @@ from accounts.models import IdempotencyRecord, LecturerProfile, StudentProfile
 from accounts.permissions import PasswordChangeRequired
 from academics.models import CurriculumModule, ModuleEnrollment, ModuleOffering, Program, ProgramSemester, TeachingAssignment, Term, TermCurriculumModule, TermPlacement, TermProgram, TermProgramSemester
 from audit.models import AuditEvent
+from results.evidence import require_open
 from core.errors import Conflict
 
 
@@ -163,6 +164,7 @@ def term_placements(request):
                 for term_module in TermCurriculumModule.objects.filter(term_program_semester=term_semester, is_active=True, curriculum_module__is_active=True, curriculum_module__module__is_active=True).select_related("curriculum_module__module"):
                     mapping = term_module.curriculum_module
                     offering, _ = ModuleOffering.objects.get_or_create(term=term, curriculum_module=mapping, section_code=section)
+                    require_open(offering.pk)
                     ModuleEnrollment.objects.get_or_create(module_offering=offering, term_placement=placement)
             except IntegrityError:
                 raise Conflict("placement_conflict", "The student already has a placement in this term or a cohort row conflicts.")

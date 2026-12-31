@@ -25,6 +25,7 @@ from academics.import_template import CONTENT_TYPE
 from academics.models import ModuleOffering, Term, TermCurriculumModule
 from assessments.common import audit, replay_idempotency, record_idempotency, require_role, stage_plan_category_positions
 from assessments.models import AssessmentCategory, AssessmentImportBatch, AssessmentItem, AssessmentPlan, PlanCategory
+from results.evidence import require_open
 from core.errors import Conflict
 
 
@@ -596,6 +597,7 @@ def confirm_assessment_import(request, batch_id):
                 changed_configuration = True
             else:
                 continue
+            require_open(item.module_offering_id)
             item.full_clean()
             item.save()
 

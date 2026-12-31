@@ -26,6 +26,7 @@ from assessments.common import (
 from assessments.models import AssessmentItem
 from audit.models import AuditEvent
 from academics.models import ModuleEnrollment
+from results.evidence import require_open
 from core.errors import Conflict
 from submissions.models import AssessmentExtension, Submission, SubmissionVersion
 
@@ -306,6 +307,7 @@ def item_submissions(request, item_id):
         ).first()
         if enrollment is None:
             raise NotFound("Assessment item not found.")
+        require_open(item.module_offering_id)
         if item.state != "published" or item.module_offering.state != "active" or item.mode_code == "in_person" or item.module_offering.term.state == "archived":
             raise Conflict("submission_unavailable", "This assessment item is not accepting submissions.")
         now = timezone.now()
@@ -396,6 +398,7 @@ def create_extension(request, item_id):
             return replay
         key, digest = replay
 
+        require_open(item.module_offering_id)
         if item.state != "published" or item.module_offering.state != "active" or item.mode_code == "in_person" or item.module_offering.term.state == "archived":
             raise Conflict("extension_unavailable", "This assessment item cannot receive deadline extensions.")
         if item.closes_at is None:
@@ -492,12 +495,14 @@ def update_extension(request, extension_id):
             "term_placement__student"
         ).get(pk=extension.module_enrollment_id)
         extension = AssessmentExtension.objects.select_for_update().get(pk=extension.pk)
+        require_open(item.module_offering_id)
         check_revision(request, extension)
         if student_id != enrollment.term_placement.student_id:
             raise ValidationError({"student_id": "The student scope of an extension cannot be changed."})
         if (
             item.state != "published"
             or item.module_offering.state != "active"
+            or item.module_offering.term.state == "archived"
             or enrollment.membership_state != "active"
             or enrollment.term_placement.state != "active"
         ):

@@ -6,4 +6,6 @@ urlpatterns = [path("api/v2/", include("core.urls")), path("api/v2/", include("a
 
 urlpatterns.append(path("api/v2/", include("marking.urls")))
 
+urlpatterns.append(path("api/v2/", include("results.urls")))
+
 handler404 = "core.errors.page_not_found"
