@@ -1,8 +1,9 @@
 # Assess-Matrix mobile and web client
 
-Expo SDK 58 client for Android and responsive web. Role-gated route shells live
-under `src/app`; current v2 API screens and the shared API client live under
-`src/features/current-api`.
+Expo SDK 58 client for Android and responsive web. The active mobile baseline
+uses thin role-gated routes under `src/app` and the implemented v2 API screens,
+session handling, and API client under `src/features/current-api`. Shared theme
+and date-picker components live under `src/shared`.
 
 ```bash
 npm ci
@@ -18,10 +19,19 @@ same-origin `/api/v2/` requests to Django. Add `http://localhost:8081` to
 at `10.0.2.2`; a physical device should set `EXPO_PUBLIC_API_URL` to a reachable
 backend URL.
 
-The app currently includes implemented API surfaces only: account sign-in and
-password change, account administration, academic catalog and its term setup
-Excel template/import workflow, term placements, teaching offerings and
-rosters, import history, audit events, and account profile. Student access is limited to the account APIs until the
-backend publishes student-facing endpoints. Assessment, marks, results, and
-analytics routes are intentionally absent because those backend slices are not
-implemented yet.
+The app includes account sign-in, password change, account administration,
+academic catalogs and term setup, term placements, workbook imports, teaching
+rosters, assessment allocations and activities, text/link submissions, individual
+extensions, direct mark entry and markbook workbook workflows, explicit feedback
+release, result review, lock and manual publication, PDF/XLSX exports, student
+progress, marks, results, history, targets, and private inbox. The current
+approved API does not expose persistent submission lookup or publication and
+extension directories, and official result responses contain evidence IDs but
+not detailed totals. Those limitations are not production acceptance.
+
+Password recovery, private attachment processing, correction of frozen results,
+and external notification delivery remain policy-gated. See the backend handoff.
+
+The earlier domain-screen implementation and standalone design prototype have
+been removed. Add future screens against the approved v2 OpenAPI contract and
+keep each Expo route as a thin wrapper around the active feature code.

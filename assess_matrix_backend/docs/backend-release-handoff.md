@@ -10,13 +10,13 @@ The local Codex conversation recorded these backend implementation commits:
 
 | Commit | Scope |
 | --- | --- |
-| `9c3f00a` | Checkpoint approved v2.12 people imports, assessment setup and submissions |
-| `ca2d4af` | Roster reconciliation, import retries, scoped directories and policy-gated files |
-| `fcd922a` | Direct grading, markbook previews, feedback release and revision protection |
-| `e09c602` | Frozen result evidence, manual publication, PDF/XLSX exports |
-| `fb727a5` | Released-mark progress, class samples and student targets |
-| `c3d91c3` | Transactional private notification outbox and digest-only devices |
-| `48ec867` | Two-term lifecycle, access, concurrency and report integrity |
+| `335b36a` | Checkpoint approved v2.12 people imports, assessment setup and submissions |
+| `5ac1083` | Roster reconciliation, import retries, scoped directories and policy-gated files |
+| `33cc3ee` | Direct grading, markbook previews, feedback release and revision protection |
+| `cb22a27` | Frozen result evidence, manual publication, PDF/XLSX exports |
+| `092f9f6` | Released-mark progress, class samples and student targets |
+| `d847458` | Transactional private notification outbox and digest-only devices |
+| `5ef1fb0` | Two-term lifecycle, access, concurrency and report integrity |
 
 After the original coding task stopped, independent local verification added two MySQL transaction tests for the term workbook: simultaneous identical confirmation returns one original receipt/audit and competing previews produce one successful commit and a stale conflict with no partial accounts/placements. Both passed. No backend contract changes were made.
 
@@ -93,3 +93,25 @@ The current local rebuild database catalog was inspected read-only: 42 modules, 
 - Explicit additive roster reconciliation created 67 offerings and 2,199 enrollments; the repeat preview created zero additional rows. All 334 placements have active module enrollments, with no cross-program, semester or section memberships.
 - Real module catalog workbook: all 42 modules unchanged; preview and confirmation passed. The three 2025–26 timetable files were byte-identical. A historical timetable preview parsed 38 unique lecturers (138 repeated name occurrences deduplicated), and test confirmation created 38 test lecturer profiles. No current teaching assignments were inferred or created. The separate lecturer contact sheet is not a timetable email-mapping authorization; lecturer identities still need institutional review.
 - The private acceptance database and test workbook are local only. No personal records, actual workbook contents, credentials or database dumps are committed, uploaded or included in release evidence. This is a technical test, not authorization to import, assign teaching, grade or publish real student records in production.
+
+## Follow-up responsive frontend acceptance (2027-01-01)
+
+The active v2 client was extended with role-specific assessment, submission, marks,
+results, progress, target and inbox pages (including responsive navigation; obsolete
+v1 implementation removed). In Chrome, using the separate synthetic MySQL
+classroom only, the student submitted a versioned text response and saved an
+85 target. The assigned lecturer saw the submission, saved 8.50 and 9.00 of two
+10-mark assessments, explicitly released both, and generated a result sheet.
+The server correctly blocked submission while an unused draft existed; cancelling
+that draft enabled submission. Student Affairs verified and locked revision 4,
+prepared an offering-specific publication, manually confirmed publication, and
+downloaded PDF and Excel. Student login then showed 17.50/20.00, 87.50%,
+2/2 graded activities, the released feedback and a published snapshot.
+
+TypeScript, ESLint and 9 Vitest tests passed (3 files); the static Expo web build
+was exercised against the synthetic API, not the real student database. Native
+bundle alone does not establish device acceptance. The browser run exposed
+remaining usability gaps: permanent submission lookup, publication and extension
+directories, visible frozen official totals and localized UI. The empty inbox
+reflected an unstarted local worker; outbox delivery needs explicit rehearsal.
+Do not claim unrestricted production completion.

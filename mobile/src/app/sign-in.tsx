@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { Picker } from "@react-native-picker/picker";
+import { Eye, EyeOff } from "lucide-react-native";
 import { Redirect } from "expo-router";
 
 import { useCurrentAuth } from "@/features/current-api/auth";
@@ -14,6 +15,7 @@ export default function SignInRoute() {
   const { width } = useWindowDimensions();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [visible, setVisible] = useState(false);
   const [role, setRole] = useState<Role>("administrator");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -33,11 +35,11 @@ export default function SignInRoute() {
         <Text style={{ color: palette.muted, textAlign: "center" }}>Academic operations and assessment workspace</Text>
       </View>
       <Text style={{ color: palette.text, fontWeight: "700", marginTop: 4 }}>Email address</Text>
-      <TextInput autoCapitalize="none" autoComplete="email" keyboardType="email-address" value={email} onChangeText={setEmail} placeholder="name@university.edu" placeholderTextColor={palette.muted} style={inputStyle} />
+      <TextInput accessibilityLabel="Email address" autoCapitalize="none" autoComplete="email" keyboardType="email-address" value={email} onChangeText={setEmail} placeholder="name@university.edu" placeholderTextColor={palette.muted} style={inputStyle} />
       <Text style={{ color: palette.text, fontWeight: "700" }}>Password</Text>
-      <TextInput autoComplete="current-password" secureTextEntry value={password} onChangeText={setPassword} onSubmitEditing={() => void submit()} placeholder="Enter your password" placeholderTextColor={palette.muted} style={inputStyle} />
+      <View style={{ ...inputStyle, flexDirection: "row", alignItems: "center" }}><TextInput accessibilityLabel="Password" autoComplete="current-password" secureTextEntry={!visible} value={password} onChangeText={setPassword} onSubmitEditing={() => void submit()} placeholder="Enter your password" placeholderTextColor={palette.muted} style={{ flex: 1, minHeight: 46, color: palette.text }} /><Pressable accessibilityRole="button" accessibilityLabel={visible ? "Hide password" : "Show password"} onPress={() => setVisible(v => !v)} style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}>{visible ? <EyeOff size={20} color={palette.muted} /> : <Eye size={20} color={palette.muted} />}</Pressable></View>
       <Text style={{ color: palette.text, fontWeight: "700" }}>Sign in as</Text>
-      <View style={{ borderWidth: 1, borderColor: palette.border, borderRadius: 9, overflow: "hidden" }}><Picker selectedValue={role} onValueChange={(value) => setRole(value as Role)} style={{ color: palette.text, backgroundColor: palette.surface }}>
+      <View style={{ borderWidth: 1, borderColor: palette.border, borderRadius: 9, overflow: "hidden", minHeight: 48, justifyContent: "center", paddingHorizontal: 10 }}><Picker accessibilityLabel="Sign in as" selectedValue={role} onValueChange={(value) => setRole(value as Role)} style={{ minHeight: 46, color: palette.text, backgroundColor: palette.surface }}>
         <Picker.Item label="Administrator" value="administrator" /><Picker.Item label="Student Affairs" value="student_affairs" /><Picker.Item label="Lecturer" value="lecturer" /><Picker.Item label="Student" value="student" />
       </Picker></View>
       {error ? <Text accessibilityRole="alert" style={{ color: palette.error }}>{error}</Text> : null}

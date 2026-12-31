@@ -26,11 +26,7 @@
         "asyncRoutes": {
           "web": true
         }
-      },
-      "eas": {
-        "projectId": "b75d9044-1ed8-4862-842d-9ab1a9589948"
       }
-    },
-    "owner": "domak"
+    }
   }
 }

@@ -1,4 +1,4 @@
-import { LocalizedInput } from "@/shared/i18n/localized-text";
+import type { ChangeEvent } from "react";
 import { useAppTheme } from "@/shared/theme/theme-provider";
 
 import { spacing, touchTarget } from "../theme/tokens";
@@ -7,13 +7,13 @@ import { fromPickerValue, toPickerValue, type DatePickerFieldProps } from "./dat
 export function DatePickerField({ id, label, kind, value, onChange, palette, disabled }: DatePickerFieldProps) {
   const { colorScheme } = useAppTheme();
   return (
-    <LocalizedInput
+    <input
       type={kind === "date" ? "date" : "datetime-local"}
       id={id}
       aria-label={label}
       value={toPickerValue(kind, value)}
       disabled={disabled}
-      onInput={(event) => onChange(fromPickerValue(kind, event.currentTarget.value))}
+      onChange={(event: ChangeEvent<HTMLInputElement>) => onChange(fromPickerValue(kind, event.currentTarget.value))}
       style={{
         colorScheme,
         backgroundColor: palette.surface,

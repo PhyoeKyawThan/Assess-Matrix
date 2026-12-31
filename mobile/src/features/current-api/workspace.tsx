@@ -36,7 +36,7 @@ const catalog: Resource[] = [
   { title: "Program semesters", path: "/program-semesters", keys: ["program_id", "semester_number", "is_active"], writable: true, fields: ["program_id", "semester_number", "is_active"] },
   { title: "Term curriculum setup", path: "/curriculum-modules", keys: ["module_id", "program_semester_id", "is_active"], writable: true, fields: ["module_id", "program_semester_id", "is_active"] },
 ];
-const headings: Record<string, string> = { overview: "Overview", accounts: "Accounts", academic: "Academic setup", modules: "Modules", placements: "Term placements", teaching: "Teaching", imports: "Term imports", audit: "Audit trail", profile: "My account" };
+const headings: Record<string, string> = { overview: "Overview", accounts: "Accounts", students: "Students", lecturers: "Lecturers", academic: "Academic setup", modules: "Modules", placements: "Term placements", teaching: "Teaching", imports: "Term imports", audit: "Audit trail", profile: "My account" };
 
 export function WorkspacePage({ role, section }: { role: Role; section: string }) {
   const { palette } = useAppTheme();
@@ -65,12 +65,21 @@ export function WorkspacePage({ role, section }: { role: Role; section: string }
   const [moduleSemesterFilter, setModuleSemesterFilter] = useState("");
   const [moduleStatusFilter, setModuleStatusFilter] = useState("");
   const [accountReason, setAccountReason] = useState("");
+  const [peopleModalOpen, setPeopleModalOpen] = useState(false);
+  const [peopleSearch, setPeopleSearch] = useState("");
+  const [peopleStatus, setPeopleStatus] = useState("");
+  const [peopleImportBatch, setPeopleImportBatch] = useState<Row | null>(null);
+  const [peopleImportFiles, setPeopleImportFiles] = useState<string[]>([]);
 
+  // Only term-scoped lists should reload when the term picker changes.
+  const loadTermId = section === "placements" || section === "imports" ? termId : "";
   const load = useCallback(async () => {
     setBusy(true); setError(""); setMessage("");
     try {
       let path = "";
       if (section === "accounts") path = "/users?page=1&page_size=50";
+      else if (section === "students") { setRows(await fetchCatalogRows("/users?role=student")); return; }
+      else if (section === "lecturers") { setRows(await fetchCatalogRows("/users?role=lecturer")); return; }
       else if (section === "academic" && selected.path === "/curriculum-modules") {
         setRows([]);
         return;
@@ -81,19 +90,21 @@ export function WorkspacePage({ role, section }: { role: Role; section: string }
       }
       else if (section === "academic") path = `${selected.path}?page=1&page_size=50`;
       else if (section === "modules") path = "/modules?page=1&page_size=100";
-      else if (section === "placements") path = `/term-placements?term_id=${encodeURIComponent(termId)}&page=1&page_size=50`;
-      else if (section === "teaching") path = "/module-offerings?page=1&page_size=50";
+      else if (section === "placements") {
+        if (!loadTermId) { setRows([]); return; }
+        path = `/term-placements?term_id=${encodeURIComponent(loadTermId)}&page=1&page_size=50`;
+      } else if (section === "teaching") path = role === "lecturer" ? "/me/offerings?page=1&page_size=50" : "/module-offerings?page=1&page_size=50";
       else if (section === "audit") path = "/audit-events?page=1&page_size=50";
       else if (section === "profile") path = "/me";
       else if (section === "overview") {
-        const checks = await Promise.allSettled([apiData("/me"), apiData<Page<Row>>("/terms?page=1&page_size=50")]);
-        const me = checks[0].status === "fulfilled" ? checks[0].value as Row : {};
-        const terms = checks[1].status === "fulfilled" ? (checks[1].value as Page<Row>).results : [];
-        setRows([{ workspace: role.replaceAll("_", " "), account: me.display_name ?? auth.user?.display_name, email: me.email ?? auth.user?.email, current_terms: terms.length }]);
+        // The authenticated account is already loaded by CurrentAuthProvider.
+        const countPath = role === "lecturer" ? "/me/offerings?page=1&page_size=1" : "/terms?page=1&page_size=1";
+        const page = await apiData<Page<Row>>(countPath);
+        setRows([{ workspace: role.replaceAll("_", " "), account: auth.user?.display_name, email: auth.user?.email, [role === "lecturer" ? "assigned_offerings" : "current_terms"]: page.page.total }]);
         return;
       } else if (section === "imports") {
-        if (!termId) { setRows([]); return; }
-        path = `/terms/${encodeURIComponent(termId)}/import-history?page=1&page_size=50`;
+        if (!loadTermId) { setRows([]); return; }
+        path = `/terms/${encodeURIComponent(loadTermId)}/import-history?page=1&page_size=50`;
       }
       if (!path) { setRows([]); return; }
       const data = await apiData<unknown>(path);
@@ -103,17 +114,17 @@ export function WorkspacePage({ role, section }: { role: Role; section: string }
       else setRows([data as Row]);
     } catch (caught) { setError(caught instanceof Error ? caught.message : "Could not load this view."); }
     finally { setBusy(false); }
-  }, [section, selected, termId, role, auth.user]);
+  }, [section, selected, loadTermId, role, auth.user]);
 
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
   useEffect(() => {
-    if (section !== "placements" && section !== "imports" && section !== "academic") return;
+    if (section !== "placements" && section !== "imports" && section !== "academic" && section !== "students") return;
     void apiData<Page<Row>>("/terms?page=1&page_size=100").then((page) => {
       setTerms(page.results);
       if (page.results[0]?.id) setTermId((current) => current || String(page.results[0]!.id));
     }).catch((caught) => setError(caught instanceof Error ? caught.message : "Could not load terms."));
   }, [section, selected.path]);
-  const writable = role === "administrator" && (section === "accounts" || section === "academic" || section === "modules" || section === "placements" || section === "teaching");
+  const writable = role === "administrator" && (section === "accounts" || section === "students" || section === "lecturers" || section === "academic" || section === "modules" || section === "placements" || section === "teaching");
   const title = headings[section] ?? "Workspace";
   const moduleRows = useMemo(() => [...rows].sort((left, right) => {
     const semesterOrder = Number(left.semester_number ?? 0) - Number(right.semester_number ?? 0);
@@ -143,9 +154,9 @@ export function WorkspacePage({ role, section }: { role: Role; section: string }
     setBusy(true); setError(""); setMessage("");
     try {
       let path = ""; let body: Record<string, unknown> = {};
-      if (section === "accounts") {
+      if (section === "accounts" || section === "students" || section === "lecturers") {
         path = "/users";
-        body = { email: form.email?.trim(), login_id: form.email?.trim(), display_name: form.display_name, password, role: accountRole };
+        body = { email: form.email?.trim(), login_id: form.email?.trim(), display_name: form.display_name?.trim(), password, role: section === "students" ? "student" : section === "lecturers" ? "lecturer" : accountRole };
       } else if (section === "academic") {
         path = selected.path;
         body = Object.fromEntries(Object.entries(form).filter(([, value]) => value.trim()).map(([key, value]) => [key, key === "term_number" || key === "semester_number" ? Number(value) : key === "is_active" ? value.toLowerCase() === "true" : value]));
@@ -157,8 +168,9 @@ export function WorkspacePage({ role, section }: { role: Role; section: string }
         body = { ...form, term_id: termId, semester_number: Number(form.semester_number) };
       } else return;
       const response = await apiRequest(path, { method: "POST", body: JSON.stringify(body), headers: { "Idempotency-Key": idempotencyKey("mobile-create") } });
-      if (!response.ok) { const result = await response.json().catch(() => ({})); throw new Error(result?.error?.detail ?? `Create failed (${response.status}).`); }
-      setMessage("Saved successfully."); setForm({}); setPassword(""); await load();
+      if (!response.ok) { const result = await response.json().catch(() => ({})); const detail = result?.error?.code === "email_not_unique" && (section === "students" || section === "lecturers") ? "An account already uses this email. The term workbook import can add the other role to that account." : result?.error?.detail; throw new Error(detail ?? `Create failed (${response.status}).`); }
+      const savedMessage = section === "students" ? "Student account created." : section === "lecturers" ? "Lecturer account created." : "Saved successfully.";
+      setForm({}); setPassword(""); setPeopleModalOpen(false); await load(); setMessage(savedMessage);
       if (section === "modules") setAddModuleOpen(false);
     } catch (caught) { setError(caught instanceof Error ? caught.message : "Could not save this record."); }
     finally { setBusy(false); }
@@ -312,6 +324,61 @@ export function WorkspacePage({ role, section }: { role: Role; section: string }
     } catch (caught) { setError(caught instanceof Error ? caught.message : "Could not confirm the module import."); }
   }
 
+  async function previewPeopleImport() {
+    const kind = section === "students" ? "student_roll_call" : "lecturer_timetable";
+    if (kind === "student_roll_call" && !termId) { setError("Select a term before importing student roll calls."); return; }
+    setBusy(true); setError(""); setMessage(""); setPeopleImportBatch(null);
+    try {
+      const picked = await DocumentPicker.getDocumentAsync({
+        type: kind === "student_roll_call"
+          ? ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"]
+          : ["application/vnd.ms-excel", "application/vnd.ms-excel.sheet.macroEnabled.12"],
+        multiple: kind === "student_roll_call",
+        copyToCacheDirectory: true,
+      });
+      if (picked.canceled) return;
+      const assets = picked.assets;
+      if (!assets.length) return;
+      setPeopleImportFiles(assets.map((asset) => asset.name));
+      const data = new FormData();
+      data.append("kind", kind);
+      if (kind === "student_roll_call") data.append("term_id", termId);
+      for (const asset of assets) {
+        const fallbackType = kind === "student_roll_call"
+          ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          : "application/vnd.ms-excel";
+        if (asset.file) data.append("files", asset.file);
+        else data.append("files", { uri: asset.uri, name: asset.name, type: asset.mimeType ?? fallbackType } as unknown as Blob);
+      }
+      const response = await apiRequest("/people-import-previews", {
+        method: "POST", body: data,
+        headers: { "Idempotency-Key": idempotencyKey("people-import-preview") },
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result?.error?.detail ?? `Preview failed (${response.status}).`);
+      setPeopleImportBatch(result.data as Row);
+      setMessage("Workbook preview is ready. Review the rows, warnings, and counts before confirming.");
+    } catch (caught) { setError(caught instanceof Error ? caught.message : "Could not preview the people workbook."); }
+    finally { setBusy(false); }
+  }
+
+  async function confirmPeopleImport(batch: Row) {
+    setError(""); setMessage("");
+    try {
+      const response = await apiRequest(`/people-import-previews/${encodeURIComponent(String(batch.id))}/confirm`, {
+        method: "POST", body: JSON.stringify({ preview_digest: batch.preview_digest }),
+        headers: { "Idempotency-Key": idempotencyKey("people-import-confirm") },
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result?.error?.detail ?? `Confirmation failed (${response.status}).`);
+      setPeopleImportBatch(null);
+      await load();
+      const counts = result.data?.result_counts ?? {};
+      const peopleLabel = section === "students" ? "students" : "lecturers";
+      setMessage(`Imported ${peopleLabel}: ${counts.accounts_created ?? 0} new accounts, ${counts.student_profiles_created ?? 0} student profiles, ${counts.lecturer_profiles_created ?? 0} lecturer profiles, ${counts.placements_created ?? 0} placements created, ${counts.placements_updated ?? 0} updated.`);
+    } catch (caught) { setError(caught instanceof Error ? caught.message : "Could not confirm the people import."); }
+  }
+
   async function toggleAccount(account: Row) {
     const nextActive = !account.is_active;
     if (!accountReason.trim()) { setError("Enter a reason before changing account status."); return; }
@@ -330,6 +397,7 @@ export function WorkspacePage({ role, section }: { role: Role; section: string }
   return <View style={{ gap: 18, width: "100%", maxWidth: section === "modules" ? 1240 : undefined, alignSelf: "center" }}>
     <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
       <View style={{ flex: 1, minWidth: 200 }}><Text style={{ color: palette.text, fontSize: 26, fontWeight: "800" }}>{title}</Text><Text style={styles.muted}>Connected to the current Assess-Matrix API</Text></View>
+      {(section === "students" || section === "lecturers") && writable && <Pressable onPress={() => { setForm({}); setPassword(""); setError(""); setMessage(""); setPeopleModalOpen(true); }} style={{ ...styles.button, minWidth: 140 }}><Text style={{ color: "white", fontWeight: "800" }}>{section === "students" ? "Add student" : "Add lecturer"}</Text></Pressable>}
       {section === "modules" && role === "administrator" && <Pressable onPress={() => { setEditingModule(null); setForm({}); setAddModuleOpen(true); }} style={{ ...styles.button, minWidth: 120, backgroundColor: palette.action }}><Text style={{ color: "white", fontWeight: "800" }}>Add module</Text></Pressable>}
       <Pressable onPress={() => void load()} style={{ ...styles.button, minWidth: 96, backgroundColor: palette.brand }}><Text style={{ color: "white", fontWeight: "700" }}>Refresh</Text></Pressable>
     </View>
@@ -337,6 +405,23 @@ export function WorkspacePage({ role, section }: { role: Role; section: string }
     {(section === "placements" || section === "imports") && <View style={styles.card}><Text style={{ ...styles.text, fontWeight: "700" }}>Term</Text><View style={{ borderWidth: 1, borderColor: palette.border, borderRadius: 8, overflow: "hidden" }}><Picker selectedValue={termId} onValueChange={(value) => setTermId(String(value))} style={{ color: palette.text, backgroundColor: palette.background }}><Picker.Item label="Select a term" value="" />{terms.map((item) => <Picker.Item key={String(item.id)} label={`${String(item.academic_year_label ?? item.academic_year_id ?? "Academic year")} · Term ${String(item.term_number ?? "")}`} value={String(item.id)} />)}</Picker></View>{section === "imports" && role !== "lecturer" && <><Pressable disabled={!termId} onPress={() => void downloadTemplate()} style={{ ...styles.button, backgroundColor: palette.brand, opacity: termId ? 1 : 0.5 }}><Text style={{ color: "white", fontWeight: "700" }}>Download Excel template</Text></Pressable><Pressable disabled={!termId} onPress={() => void previewImport()} style={{ ...styles.button, opacity: termId ? 1 : 0.5 }}><Text style={{ color: "white", fontWeight: "700" }}>Select workbook and preview</Text></Pressable></>}</View>}
     {section === "academic" && selected.path === "/terms" && role !== "lecturer" && <View style={styles.card}><Text style={{ ...styles.text, fontSize: 17, fontWeight: "700" }}>Term setup by Excel</Text><Text style={styles.muted}>Copy the selected term from the UCSH T1/T2 sheets using the mapping notes in the downloaded template. Use student and lecturer email addresses; source IDs are not used.</Text><Text style={{ ...styles.text, fontWeight: "700" }}>Template term</Text><View style={{ borderWidth: 1, borderColor: palette.border, borderRadius: 8, overflow: "hidden" }}><Picker selectedValue={termId} onValueChange={(value) => setTermId(String(value))} style={{ color: palette.text, backgroundColor: palette.background }}><Picker.Item label="Select a term" value="" />{terms.map((item) => <Picker.Item key={String(item.id)} label={`${String(item.academic_year_label ?? item.academic_year_id ?? "Academic year")} · Term ${String(item.term_number ?? "")}`} value={String(item.id)} />)}</Picker></View><View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}><Pressable disabled={!termId} onPress={() => void downloadTemplate()} style={{ ...styles.button, backgroundColor: palette.brand, opacity: termId ? 1 : 0.5 }}><Text style={{ color: "white", fontWeight: "700" }}>Download Excel template</Text></Pressable><Pressable disabled={!termId} onPress={() => void previewImport()} style={{ ...styles.button, opacity: termId ? 1 : 0.5 }}><Text style={{ color: "white", fontWeight: "700" }}>Select workbook and preview</Text></Pressable></View>{importBatch && <View style={{ borderTopWidth: 1, borderColor: palette.border, paddingTop: 12, gap: 8 }}><Text style={{ ...styles.text, fontWeight: "700" }}>Preview {String(importBatch.id)}</Text><Text style={styles.muted}>{Array.isArray(importBatch.errors) ? importBatch.errors.length : 0} errors · {Array.isArray(importBatch.warnings) ? importBatch.warnings.length : 0} warnings</Text><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>{[{ label: "Programs new", value: termSetupCounts.term_programs_created }, { label: "Programs already configured", value: termSetupCounts.term_programs_existing }, { label: "Semesters new", value: termSetupCounts.term_program_semesters_created }, { label: "Semesters already configured", value: termSetupCounts.term_program_semesters_existing }, { label: "Curriculum links new", value: termSetupCounts.term_curriculum_modules_created }, { label: "Curriculum links already configured", value: termSetupCounts.term_curriculum_modules_existing }].map((item) => <View key={item.label} style={{ flexGrow: 1, flexBasis: wide ? 150 : 115, padding: 10, borderRadius: 8, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.background }}><Text style={styles.muted}>{item.label}</Text><Text style={{ ...styles.text, fontSize: 18, fontWeight: "800" }}>{String(item.value ?? 0)}</Text></View>)}</View>{Array.isArray(importBatch.errors) && importBatch.errors.slice(0, 8).map((item, index) => <Text key={index} style={{ color: palette.error, fontSize: 12 }}>Row {String(item.row)} · {String(item.message)}</Text>)}{Array.isArray(importBatch.warnings) && importBatch.warnings.slice(0, 8).map((item, index) => <Text key={`w-${index}`} style={{ ...styles.muted }}>Row {String(item.row)} · {String(item.message)}</Text>)}<Pressable disabled={Array.isArray(importBatch.errors) && importBatch.errors.length > 0} onPress={() => void confirmImport(importBatch)} style={{ ...styles.button, opacity: Array.isArray(importBatch.errors) && importBatch.errors.length > 0 ? 0.5 : 1 }}><Text style={{ color: "white", fontWeight: "700" }}>Confirm import</Text></Pressable></View>}</View>}
     {section === "accounts" && writable && <View style={styles.card}><Text style={{ ...styles.text, fontSize: 16, fontWeight: "700" }}>Create account</Text><TextInput style={styles.input} placeholder="Display name" placeholderTextColor={palette.muted} value={form.display_name ?? ""} onChangeText={(v) => setForm({ ...form, display_name: v })} /><TextInput style={styles.input} placeholder="Email address (login ID)" placeholderTextColor={palette.muted} autoCapitalize="none" keyboardType="email-address" value={form.email ?? ""} onChangeText={(v) => setForm({ ...form, email: v })} /><TextInput style={styles.input} placeholder="Initial password" placeholderTextColor={palette.muted} secureTextEntry value={password} onChangeText={setPassword} /><View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>{["student", "lecturer", "student_affairs", "administrator"].map((value) => <Pressable key={value} onPress={() => setAccountRole(value)} style={{ padding: 8, borderRadius: 8, backgroundColor: accountRole === value ? palette.brand : palette.brandTint }}><Text style={{ color: accountRole === value ? "white" : palette.text, fontSize: 11 }}>{value.replaceAll("_", " ")}</Text></Pressable>)}</View><Pressable onPress={() => void create()} style={styles.button}><Text style={{ color: "white", fontWeight: "700" }}>Create account</Text></Pressable><Text style={{ ...styles.text, fontWeight: "700" }}>Reason for account status changes</Text><TextInput style={styles.input} placeholder="Enter a reason" placeholderTextColor={palette.muted} value={accountReason} onChangeText={setAccountReason} /></View>}
+    {section === "students" && writable && <View style={styles.card}><SearchableSetupSelect label="Academic term" placeholder="Select a term" searchPlaceholder="Search academic year or term" value={termId} options={terms.map((item) => ({ value: String(item.id), label: `${String(item.academic_year_label ?? item.academic_year_id ?? "Academic year")} · Term ${String(item.term_number ?? "")}`, detail: String(item.state ?? ""), searchText: `${String(item.academic_year_id ?? "")} ${String(item.term_number ?? "")}` }))} wide={wide} palette={palette} onChange={setTermId} /></View>}
+    {(section === "students" || section === "lecturers") && writable && <PeopleImportPanel kind={section === "students" ? "student_roll_call" : "lecturer_timetable"} batch={peopleImportBatch} filenames={peopleImportFiles} wide={wide} termSelected={Boolean(termId)} palette={palette} onPick={() => void previewPeopleImport()} onConfirm={() => peopleImportBatch && void confirmPeopleImport(peopleImportBatch)} />}
+    {(section === "students" || section === "lecturers") && <PeopleDirectoryPanel rows={rows} kind={section === "students" ? "student" : "lecturer"} wide={wide} search={peopleSearch} setSearch={setPeopleSearch} status={peopleStatus} setStatus={setPeopleStatus} palette={palette} />}
+    {(section === "students" || section === "lecturers") && writable && <Modal transparent visible={peopleModalOpen} animationType={wide ? "fade" : "slide"} onRequestClose={() => setPeopleModalOpen(false)}>
+      <View style={{ flex: 1, justifyContent: wide ? "center" : "flex-end", alignItems: "center", padding: wide ? 24 : 0, backgroundColor: "#07182799" }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close profile dialog" onPress={() => setPeopleModalOpen(false)} style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }} />
+        <View style={{ width: "100%", maxWidth: 520, padding: wide ? 24 : 20, paddingBottom: wide ? 24 : 30, gap: 14, backgroundColor: palette.surface, borderColor: palette.border, borderWidth: 1, borderTopLeftRadius: 18, borderTopRightRadius: 18, borderBottomLeftRadius: wide ? 18 : 0, borderBottomRightRadius: wide ? 18 : 0 }}>
+          <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}><View style={{ flex: 1, gap: 4 }}><Text style={{ color: palette.text, fontSize: 20, fontWeight: "800" }}>Add {section === "students" ? "student" : "lecturer"}</Text><Text style={{ color: palette.muted, fontSize: 12 }}>Email is the stable account identity and login ID. The university has no separate student or lecturer code.</Text></View><Pressable accessibilityRole="button" accessibilityLabel="Close dialog" onPress={() => setPeopleModalOpen(false)} style={{ minWidth: 40, minHeight: 40, alignItems: "center", justifyContent: "center", borderRadius: 9, backgroundColor: palette.background }}><Text style={{ color: palette.text, fontSize: 20 }}>×</Text></Pressable></View>
+          <TextInput style={styles.input} placeholder="Full name" placeholderTextColor={palette.muted} value={form.display_name ?? ""} onChangeText={(value) => setForm({ ...form, display_name: value })} autoCapitalize="words" />
+          <TextInput style={styles.input} placeholder="Email address (login ID)" placeholderTextColor={palette.muted} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" value={form.email ?? ""} onChangeText={(value) => setForm({ ...form, email: value })} />
+          <TextInput style={styles.input} placeholder="Initial password" placeholderTextColor={palette.muted} secureTextEntry value={password} onChangeText={setPassword} />
+          {section === "students" && <Text style={styles.muted}>Roll number, program, semester, and section are term-specific and are managed under Term placements.</Text>}
+          {error ? <Text accessibilityRole="alert" style={{ color: palette.error, fontSize: 12 }}>{error}</Text> : null}
+          <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 9 }}><Pressable onPress={() => setPeopleModalOpen(false)} style={{ minHeight: 42, justifyContent: "center", paddingHorizontal: 14, borderRadius: 8, backgroundColor: palette.brandTint }}><Text style={{ color: palette.text, fontWeight: "700" }}>Cancel</Text></Pressable><Pressable disabled={busy || !form.display_name?.trim() || !form.email?.trim() || !password} onPress={() => void create()} style={{ minHeight: 42, justifyContent: "center", paddingHorizontal: 14, borderRadius: 8, backgroundColor: palette.action, opacity: busy || !form.display_name?.trim() || !form.email?.trim() || !password ? 0.55 : 1 }}><Text style={{ color: "white", fontWeight: "800" }}>{busy ? "Saving…" : "Create account"}</Text></Pressable></View>
+        </View>
+      </View>
+    </Modal>}
     {section === "modules" && role === "administrator" && <ModuleImportPanel batch={moduleImportBatch} filename={moduleImportFilename} wide={wide} palette={palette} onPick={() => void previewModuleImport()} onConfirm={() => moduleImportBatch && void confirmModuleImport(moduleImportBatch)} />}
     {section === "modules" && role === "administrator" && <Modal transparent visible={addModuleOpen} animationType={wide ? "fade" : "slide"} onRequestClose={() => setAddModuleOpen(false)}>
       <View style={{ flex: 1, justifyContent: wide ? "center" : "flex-end", alignItems: "center", padding: wide ? 24 : 0, backgroundColor: "#07182799" }}>
@@ -361,8 +446,8 @@ export function WorkspacePage({ role, section }: { role: Role; section: string }
     {error ? <Text accessibilityRole="alert" style={{ color: palette.error }}>{error}</Text> : null}
     {message ? <View style={{ ...styles.card, borderColor: palette.success }}><Text style={{ color: palette.text }}>{message}</Text></View> : null}
     {busy && <View style={{ paddingVertical: 10, alignItems: "center" }}><ActivityIndicator color={palette.action} /></View>}
-    {!busy && rows.length === 0 && section !== "profile" && section !== "overview" && !(section === "academic" && ["/academic-years", "/terms", "/programs", "/program-semesters", "/curriculum-modules"].includes(selected.path)) && <View style={styles.card}><Text style={styles.muted}>No records to show. {section === "placements" || section === "imports" ? "Enter a term ID to load its records." : "Create a record if your role has write access."}</Text></View>}
-    {section !== "modules" && !(section === "academic" && ["/academic-years", "/terms", "/programs", "/program-semesters", "/curriculum-modules"].includes(selected.path)) && rows.map((row, index) => section === "teaching" ? <Pressable key={String(row.id ?? index)} onPress={() => void openOffering(row)}><RecordCard row={row} style={styles.card} textStyle={styles.text} mutedStyle={styles.muted} /></Pressable> : <View key={String(row.id ?? row.event_id ?? index)} style={{ gap: 8 }}><RecordCard row={row} style={styles.card} textStyle={styles.text} mutedStyle={styles.muted} />{section === "imports" && role !== "lecturer" && row.state === "preview" && <Pressable onPress={() => void confirmImport(row)} style={styles.button}><Text style={{ color: "white", fontWeight: "700" }}>Confirm this preview</Text></Pressable>}{section === "accounts" && role === "administrator" && <Pressable onPress={() => void toggleAccount(row)} style={{ ...styles.button, backgroundColor: row.is_active ? palette.error : palette.success }}><Text style={{ color: "white", fontWeight: "700" }}>{row.is_active ? "Deactivate account" : "Activate account"}</Text></Pressable>}</View>)}
+    {!busy && rows.length === 0 && section !== "profile" && section !== "overview" && section !== "students" && section !== "lecturers" && !(section === "academic" && ["/academic-years", "/terms", "/programs", "/program-semesters", "/curriculum-modules"].includes(selected.path)) && <View style={styles.card}><Text style={styles.muted}>No records to show. {section === "placements" || section === "imports" ? "Enter a term ID to load its records." : "Create a record if your role has write access."}</Text></View>}
+    {section !== "modules" && section !== "students" && section !== "lecturers" && !(section === "academic" && ["/academic-years", "/terms", "/programs", "/program-semesters", "/curriculum-modules"].includes(selected.path)) && rows.map((row, index) => section === "teaching" ? <Pressable key={String(row.id ?? index)} onPress={() => void openOffering(row)}><RecordCard row={row} style={styles.card} textStyle={styles.text} mutedStyle={styles.muted} /></Pressable> : <View key={String(row.id ?? row.event_id ?? index)} style={{ gap: 8 }}><RecordCard row={row} style={styles.card} textStyle={styles.text} mutedStyle={styles.muted} />{section === "imports" && role !== "lecturer" && row.state === "preview" && <Pressable onPress={() => void confirmImport(row)} style={styles.button}><Text style={{ color: "white", fontWeight: "700" }}>Confirm this preview</Text></Pressable>}{section === "accounts" && role === "administrator" && <Pressable onPress={() => void toggleAccount(row)} style={{ ...styles.button, backgroundColor: row.is_active ? palette.error : palette.success }}><Text style={{ color: "white", fontWeight: "700" }}>{row.is_active ? "Deactivate account" : "Activate account"}</Text></Pressable>}</View>)}
     {section === "teaching" && offering && <View style={styles.card}><Text style={{ ...styles.text, fontSize: 17, fontWeight: "700" }}>Offering: {String(offering.module_code ?? offering.id)} · Section {String(offering.section_code ?? "—")}</Text>{role === "administrator" && <><TextInput style={styles.input} placeholder="Lecturer profile ID" placeholderTextColor={palette.muted} value={lecturerId} onChangeText={setLecturerId} /><Pressable onPress={() => void assignLecturer()} style={styles.button}><Text style={{ color: "white", fontWeight: "700" }}>Assign lecturer</Text></Pressable></>}{offeringDetails.map((row, i) => <RecordCard key={String(row.id ?? i)} row={row} style={styles.card} textStyle={styles.text} mutedStyle={styles.muted} />)}</View>}
   </View>;
 }
@@ -905,6 +990,74 @@ function ModuleCatalogPanel({ rows, total, search, setSearch, semesterFilter, se
         <Pressable accessibilityRole="button" onPress={() => onEdit(row)} style={{ flex: 0.7, alignItems: "flex-start" }}><Text style={{ color: palette.action, fontSize: 12, fontWeight: "800" }}>Edit</Text></Pressable>
       </View>)}
     </View> : <View style={{ gap: 10 }}>{rows.map((row, index) => <View key={String(row.id ?? index)} style={{ ...card, gap: 8 }}><View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}><Text style={{ color: palette.text, fontWeight: "800", flex: 1 }}>{String(row.code ?? "Module")}</Text><Text style={{ color: row.is_active ? palette.success : palette.muted, fontSize: 11, fontWeight: "700" }}>{row.is_active ? "Active" : "Inactive"}</Text></View><Text style={{ color: palette.text, fontSize: 14 }}>{String(row.name ?? "—")}</Text><Text style={{ color: palette.muted, fontSize: 12 }}>Semester {String(row.semester_number ?? "—")}</Text><Pressable accessibilityRole="button" onPress={() => onEdit(row)} style={{ alignSelf: "flex-start", minHeight: 36, justifyContent: "center", paddingHorizontal: 12, borderRadius: 8, backgroundColor: palette.brandTint }}><Text style={{ color: palette.action, fontWeight: "800" }}>Edit module</Text></Pressable></View>)}</View>}
+  </View>;
+}
+
+function PeopleDirectoryPanel({ rows, kind, wide, search, setSearch, status, setStatus, palette }: { rows: Row[]; kind: "student" | "lecturer"; wide: boolean; search: string; setSearch: (value: string) => void; status: string; setStatus: (value: string) => void; palette: ReturnType<typeof useAppTheme>["palette"] }) {
+  const filtered = rows.filter((row) => {
+    const query = search.trim().toLowerCase();
+    const matchesQuery = !query || `${String(row.display_name ?? "")} ${String(row.email ?? "")}`.toLowerCase().includes(query);
+    const matchesStatus = !status || (status === "active" ? row.is_active === true : row.is_active === false);
+    return matchesQuery && matchesStatus;
+  });
+  const activeCount = rows.filter((row) => row.is_active === true).length;
+  const inactiveCount = rows.length - activeCount;
+  const card = { backgroundColor: palette.surface, borderColor: palette.border, borderWidth: 1, borderRadius: 13, padding: 15, gap: 11 } as const;
+  const input = { minHeight: 44, borderColor: palette.border, borderWidth: 1, borderRadius: 9, paddingHorizontal: 12, color: palette.text, backgroundColor: palette.background } as const;
+  const label = kind === "student" ? "Student" : "Lecturer";
+  return <View style={{ gap: 13 }}>
+    <View style={{ flexDirection: wide ? "row" : "column", gap: 10 }}>
+      {[{ name: `${label} accounts`, value: rows.length }, { name: "Active", value: activeCount }, { name: "Inactive", value: inactiveCount }].map((item) => <View key={item.name} style={{ ...card, flex: 1, padding: 13, gap: 4 }}><Text style={{ color: palette.muted, fontSize: 11, fontWeight: "700" }}>{item.name}</Text><Text style={{ color: palette.text, fontSize: 22, fontWeight: "800" }}>{item.value}</Text></View>)}
+    </View>
+    <View style={{ ...card, padding: 12, flexDirection: wide ? "row" : "column", alignItems: wide ? "center" : "stretch", gap: 10 }}>
+      <TextInput value={search} onChangeText={setSearch} placeholder={`Search ${kind} name or email`} placeholderTextColor={palette.muted} style={{ ...input, flex: 1 }} autoCapitalize="none" autoCorrect={false} />
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>{[{ label: "All statuses", value: "" }, { label: "Active", value: "active" }, { label: "Inactive", value: "inactive" }].map((item) => { const selected = status === item.value; return <Pressable key={item.value || "all"} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setStatus(item.value)} style={{ minHeight: 36, paddingHorizontal: 12, justifyContent: "center", borderRadius: 18, borderWidth: 1, borderColor: selected ? palette.action : palette.border, backgroundColor: selected ? palette.action : palette.background }}><Text style={{ color: selected ? "white" : palette.text, fontSize: 12, fontWeight: "700" }}>{item.label}</Text></Pressable>; })}</View>
+    </View>
+    {filtered.length === 0 ? <View style={card}><Text style={{ color: palette.muted, textAlign: "center" }}>{rows.length ? `No ${kind} accounts match these filters.` : `No ${kind} accounts have been added yet.`}</Text></View> : wide ? <View style={{ ...card, padding: 0, overflow: "hidden", gap: 0 }}>
+      <View style={{ flexDirection: "row", padding: 13, backgroundColor: palette.brandTint, borderBottomWidth: 1, borderColor: palette.border }}><Text style={{ flex: 2, color: palette.muted, fontSize: 10, fontWeight: "800" }}>NAME</Text><Text style={{ flex: 3, color: palette.muted, fontSize: 10, fontWeight: "800" }}>EMAIL / LOGIN ID</Text><Text style={{ flex: 1, color: palette.muted, fontSize: 10, fontWeight: "800" }}>STATUS</Text></View>
+      {filtered.map((row, index) => <View key={String(row.id ?? index)} style={{ flexDirection: "row", alignItems: "center", padding: 14, borderBottomWidth: index === filtered.length - 1 ? 0 : 1, borderColor: palette.border }}><Text numberOfLines={1} style={{ flex: 2, color: palette.text, fontWeight: "800" }}>{String(row.display_name ?? "Unnamed account")}</Text><Text numberOfLines={1} style={{ flex: 3, color: palette.muted, fontSize: 12 }}>{String(row.email ?? row.login_id ?? "—")}</Text><Text style={{ flex: 1, color: row.is_active ? palette.success : palette.error, fontSize: 12, fontWeight: "800" }}>{row.is_active ? "Active" : "Inactive"}</Text></View>)}
+    </View> : filtered.map((row, index) => <View key={String(row.id ?? index)} style={card}><View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}><Text style={{ flex: 1, color: palette.text, fontSize: 15, fontWeight: "800" }}>{String(row.display_name ?? "Unnamed account")}</Text><Text style={{ color: row.is_active ? palette.success : palette.error, fontSize: 11, fontWeight: "800" }}>{row.is_active ? "Active" : "Inactive"}</Text></View><Text selectable style={{ color: palette.muted, fontSize: 12 }}>{String(row.email ?? row.login_id ?? "—")}</Text></View>)}
+  </View>;
+}
+
+function PeopleImportPanel({ kind, batch, filenames, wide, termSelected, palette, onPick, onConfirm }: { kind: "student_roll_call" | "lecturer_timetable"; batch: Row | null; filenames: string[]; wide: boolean; termSelected: boolean; palette: ReturnType<typeof useAppTheme>["palette"]; onPick: () => void; onConfirm: () => void }) {
+  const students = kind === "student_roll_call";
+  const errors = Array.isArray(batch?.errors) ? batch.errors as Row[] : [];
+  const warnings = Array.isArray(batch?.warnings) ? batch.warnings as Row[] : [];
+  const rows = Array.isArray(batch?.rows) ? batch.rows as Row[] : [];
+  const counts = (batch?.proposed_counts ?? {}) as Row;
+  const card = { backgroundColor: palette.surface, borderColor: palette.border, borderWidth: 1, borderRadius: 13, padding: wide ? 18 : 14, gap: 12 } as const;
+  const button = { minHeight: 44, paddingHorizontal: 15, justifyContent: "center" as const, alignItems: "center" as const, borderRadius: 9, backgroundColor: palette.action };
+  const summary = [
+    { key: "accounts_created", label: "New accounts" },
+    { key: "student_profiles_created", label: "Student profiles" },
+    { key: "lecturer_profiles_created", label: "Lecturer profiles" },
+    { key: "student_roles_added", label: "Student roles added" },
+    { key: "lecturer_roles_added", label: "Lecturer roles added" },
+    { key: "placements_created", label: "Placements created" },
+    { key: "placements_updated", label: "Placements updated" },
+    { key: "placements_unchanged", label: "Placements unchanged" },
+    { key: "source_rows_deduplicated", label: "Duplicate rows removed" },
+  ];
+  const canConfirm = batch?.state === "previewed" && errors.length === 0 && rows.length > 0;
+  return <View style={card}>
+    <View style={{ flexDirection: wide ? "row" : "column", alignItems: wide ? "center" : "stretch", justifyContent: "space-between", gap: 12 }}>
+      <View style={{ flex: 1, gap: 5 }}>
+        <Text style={{ color: palette.text, fontSize: 18, fontWeight: "800" }}>{students ? "Import student roll calls" : "Import lecturer timetable"}</Text>
+        <Text style={{ color: palette.muted, fontSize: 12, lineHeight: 18 }}>{students ? "Select one or more .xlsx semester roll-call files. The selected term is used for term placements." : "Select the university Time Table.xls workbook. Lecturer names are read from its module summary rows."}</Text>
+        <Text style={{ color: palette.muted, fontSize: 12, lineHeight: 18 }}>{students ? "The first import can create studentN@gmail.com accounts. Later imports need a StudentEmails sheet to reconnect term-specific roll numbers to email." : "The first import can create lecturerN@gmail.com accounts. Later imports need a LecturerEmails sheet that maps each timetable name to email."} New accounts use that email as the initial password and require a change at first login.</Text>
+        {filenames.length > 0 && <Text numberOfLines={2} style={{ color: palette.text, fontSize: 12, fontWeight: "600" }}>Selected: {filenames.join(", ")}</Text>}
+      </View>
+      <Pressable accessibilityRole="button" accessibilityState={{ disabled: students && !termSelected }} disabled={students && !termSelected} onPress={onPick} style={{ ...button, minWidth: wide ? 210 : undefined, opacity: students && !termSelected ? 0.5 : 1 }}><Text style={{ color: "white", fontWeight: "800" }}>{students ? "Choose roll-call files" : "Choose timetable workbook"}</Text></Pressable>
+    </View>
+    {batch && <View style={{ borderTopWidth: 1, borderColor: palette.border, paddingTop: 14, gap: 12 }}>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}><View><Text style={{ color: palette.text, fontSize: 16, fontWeight: "800" }}>Import preview</Text><Text style={{ color: palette.muted, fontSize: 11 }}>Batch {String(batch.id)} · {String(batch.state)} · {rows.length} rows</Text></View><View style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20, backgroundColor: errors.length ? `${palette.error}18` : `${palette.success}18` }}><Text style={{ color: errors.length ? palette.error : palette.success, fontSize: 11, fontWeight: "800" }}>{errors.length ? `${errors.length} errors` : "Ready to review"}</Text></View></View>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>{summary.map((item) => <View key={item.key} style={{ flexGrow: 1, flexBasis: wide ? 135 : 100, padding: 10, borderRadius: 9, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.background }}><Text style={{ color: palette.muted, fontSize: 10 }}>{item.label}</Text><Text style={{ color: palette.text, fontSize: 18, fontWeight: "800" }}>{String(counts[item.key] ?? 0)}</Text></View>)}</View>
+      {errors.map((issue, index) => <View key={`e-${index}`} style={{ padding: 10, borderRadius: 8, backgroundColor: `${palette.error}12` }}><Text style={{ color: palette.error, fontSize: 11, fontWeight: "800" }}>{String(issue.sheet ?? "Workbook")} · row {String(issue.row ?? "—")} · {String(issue.code ?? "invalid")}</Text><Text style={{ color: palette.text, fontSize: 12, marginTop: 2 }}>{String(issue.message ?? "Fix this workbook row.")}</Text></View>)}
+      {warnings.map((issue, index) => <View key={`w-${index}`} style={{ padding: 10, borderRadius: 8, backgroundColor: palette.brandTint }}><Text style={{ color: palette.action, fontSize: 11, fontWeight: "800" }}>Warning · {String(issue.sheet ?? "Workbook")} · row {String(issue.row ?? "—")}</Text><Text style={{ color: palette.text, fontSize: 12, marginTop: 2 }}>{String(issue.message ?? "Review this workbook row.")}</Text></View>)}
+      {rows.length > 0 && <View style={{ gap: 8 }}><Text style={{ color: palette.text, fontWeight: "800" }}>Rows to import</Text><ScrollView nestedScrollEnabled style={{ maxHeight: 420 }} contentContainerStyle={{ gap: 7 }}>{rows.map((row, index) => <View key={`${String(row.source_file)}-${String(row.sheet)}-${String(row.source_row)}-${index}`} style={{ padding: 10, borderWidth: 1, borderColor: palette.border, borderRadius: 9, backgroundColor: palette.background, gap: 3 }}><Text style={{ color: palette.text, fontSize: 12, fontWeight: "800" }}>{String(students ? row.display_name : row.lecturer_name)}</Text><Text selectable style={{ color: palette.muted, fontSize: 11 }}>{String(row.email ?? "Email mapping required")}</Text>{students && <Text style={{ color: palette.muted, fontSize: 11 }}>{String(row.program_code)} · Semester {String(row.semester_number)} · Section {String(row.section_code || "—")} · Roll {String(row.roll_number)}</Text>}<Text style={{ color: palette.action, fontSize: 10, fontWeight: "700" }}>{String(row.profile_action ?? "")} {students ? `· placement ${String(row.placement_action ?? "")}` : ""} · {String(row.sheet)} row {String(row.source_row)}</Text></View>)}</ScrollView></View>}
+      <Pressable accessibilityRole="button" accessibilityState={{ disabled: !canConfirm }} disabled={!canConfirm} onPress={onConfirm} style={{ ...button, alignSelf: wide ? "flex-end" : "stretch", minWidth: wide ? 170 : undefined, opacity: canConfirm ? 1 : 0.5 }}><Text style={{ color: "white", fontWeight: "800" }}>Confirm import</Text></Pressable>
+    </View>}
   </View>;
 }
 

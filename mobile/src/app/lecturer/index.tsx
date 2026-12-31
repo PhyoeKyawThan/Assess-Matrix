@@ -1,2 +1,2 @@
-import { WorkspacePage } from "@/features/current-api/workspace";
-export default function Page() { return <WorkspacePage role="lecturer" section="overview" />; }
+import { RolePage } from "@/features/current-api/workflows/router";
+export default function Page() { return <RolePage role="lecturer" section="overview" />; }

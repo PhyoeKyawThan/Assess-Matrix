@@ -8,7 +8,7 @@ on:
       - assess_matrix_backend/**
       - .github/workflows/rebuild-backend.yml
   push:
-    branches: [feat/backend-rebuild]
+    branches: [feat/backend-rebuild, feat/finishing-project]
     paths:
       - assess_matrix_backend/**
       - .github/workflows/rebuild-backend.yml

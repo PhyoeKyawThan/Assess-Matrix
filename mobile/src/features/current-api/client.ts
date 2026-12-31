@@ -130,10 +130,13 @@ async function refreshSession(): Promise<boolean> {
 
 export async function apiData<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await apiRequest(path, init);
-  const body = await response.json().catch(() => null) as { data?: T; error?: { detail?: string; fields?: Record<string, unknown> } } | null;
+  // Successful no-content operations (e.g. logout) have no JSON envelope.
+  if (response.status === 204) return undefined as T;
+  const body = await response.json().catch(() => null) as { data?: T; error?: { detail?: string; fields?: { field?: string; message?: string }[] } } | null;
   if (!response.ok) {
     const fields = body?.error?.fields;
-    const detail = body?.error?.detail ?? (fields ? Object.values(fields).flat().join(" ") : undefined);
+    const fieldDetail = Array.isArray(fields) ? fields.map(issue => [issue.field, issue.message].filter(Boolean).join(": ")).filter(Boolean).join("; ") : "";
+    const detail = [body?.error?.detail, fieldDetail].filter(Boolean).join(" ");
     throw new Error(detail || `Request failed (${response.status}).`);
   }
   if (!body || !("data" in body)) throw new Error("The API returned an unexpected response.");
