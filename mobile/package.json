@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "generate:api": "openapi-ts -i ../assess_matrix_backend/contracts/openapi.json -o src/features/current-api/generated --plugins @hey-api/typescript",
-    "doctor": "expo-doctor"
+    "doctor": "expo-doctor",
+    "test:browser": "node scripts/browser-acceptance.mjs"
   },
   "dependencies": {
     "@expo/vector-icons": "15.1.1",
@@ -44,6 +45,7 @@
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",
     "expo-doctor": "1.21.9",
+    "playwright": "1.66.1",
     "typescript": "~6.0.3",
     "vitest": "4.1.12"
   },

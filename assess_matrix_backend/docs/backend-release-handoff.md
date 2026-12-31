@@ -166,3 +166,21 @@ and the published 17.50/20.00 result with its two assessment amounts.
 Expo Doctor passed 18/20; its two online metadata checks were unavailable,
 while the offline Expo dependency-version check reported up to date. This
 does not substitute for a native device test.
+
+### Recorded repeatable browser acceptance
+
+A separate Chrome profile and fresh synthetic MySQL schema were used for a
+repeatable automated browser test. All milestones passed: text submission and
+version, lecturer review, two direct grades and explicit release, result
+review and submission, Student Affairs verify/lock/manual publication and
+download of valid PDF and XLSX files, student progress 17.50/20.00 (87.50%),
+frozen breakdown 8.50/10 + 9.00/10, and retained submission history after new
+login. No uncaught page error. The recorded app viewport contains no real
+records, separate tabs, passwords or desktop content. The original 26.84-second
+recording was converted to silent 45.60-second H.264 MP4 for readability, with
+decoded frames verified. Recording, reports and screenshots remain private and
+are excluded from git. See mobile README for reproducible fixture commands.
+Final local checks: 94 MySQL and 89 SQLite tests (5 MySQL-only skips), 106
+subtests; 9 frontend tests; npm audit 0; generated contract 137 operations and
+both web/native JS exports. Hosted CI/push, device UAT, full localization and
+institution policy gates still need review.
