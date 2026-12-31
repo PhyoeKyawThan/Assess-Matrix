@@ -62,28 +62,72 @@ variables shown in `.env.example`.
 
 ## Current implementation status
 
-Phases 04–07 safe scope is implemented in Django/DRF: health checks; authentication,
-account lifecycle, preferences and audit; academic year, term, program, semester,
-module and curriculum mapping setup; term placements; and role-scoped offerings,
-rosters and teaching assignment history. U06 term-placement corrections remain
-disabled behind the documented policy gate. Phase 07 implements the versioned term setup workbook at `/api/v2/academic-imports/template`, row-level preview validation, atomic confirmation and import history under the approved v2.3 contract. Its SQLite and contract checks pass. MySQL migration and transaction verification remain pending because target cleanliness could not be confirmed; this database step needs approval before Phase07 can close. U01–U03 and the term setup role scope are recorded.
+Phases 00–14 are implemented and locally verified for the approved ungated
+scope. The v2.13 contract comprises 137 operations, including versioned
+workbooks and roster reconciliation, shared assessment planning, direct marks,
+versioned submissions, explicit feedback release, reviewed and locked results,
+manual publication, PDF/XLSX, analytics, and private notifications. The Expo
+client exercises the main four-role lifecycle through Chrome. Original
+academic records are not migrated automatically. U05/U06/U07 policy-dependent
+grading, corrections, files/recovery and external delivery remain gated.
 
-The interactive synthetic-data UI preview is in [`mockups/`](mockups/README.md).
-It maps the screens and role scopes to the currently implemented API routes; it is
-a design artifact and does not call the API.
+See [release handoff](docs/backend-release-handoff.md) for exact evidence and
+remaining device, institution and deployment acceptance. Check the [mobile
+README](../mobile/README.md) for the independent synthetic Chrome test and
+recording harness.
 
 Run local checks from this directory:
 
 ```sh
 uv run python manage.py check
-DATABASE_ENGINE=django.db.backends.sqlite3 DATABASE_NAME=:memory: uv run python manage.py test core.tests accounts.tests academics.tests
+uv run pytest -q
+uv run python contracts/validate_contract.py
 ```
 
 ## Dependency lock status
 
 `uv.lock` has been generated. The current project environment ran Django
-5.2.20 and DRF 3.18.3 successfully. A clean `uv sync` still needs package-index
-access because package downloads previously failed with a DNS error. The
+5.2.20 and DRF 3.18.3 successfully. Use `uv sync --locked --all-groups` for a reproducible local environment; the isolated Docker build and regression checks have been verified. The
 project accepts Python 3.12 through 3.14; `.python-version` selects the 3.12
 minor series instead of requiring one exact patch release.
 
+## Isolated Compose stack
+
+From the repository root use `compose.rebuild.yml` (not `compose.production.yml`).
+It uses fresh project-scoped MySQL/Redis volumes, a one-shot migration job,
+private non-root/read-only API/worker/scheduler containers, and an Expo/Nginx TLS
+frontend. Only the web proxy exposes ports. Private media/file requests remain
+blocked. Do not point this stack to the current academic or legacy database.
+
+Supply a separate private environment file **outside the Git checkout**, for
+example these variable names with real values supplied securely:
+
+```dotenv
+REBUILD_DOMAIN=localhost
+REBUILD_ORIGIN=https://localhost:8443
+REBUILD_TLS_DIR=/private/path/to/certificate-directory
+REBUILD_DJANGO_SECRET_KEY=replace-with-fresh-generated-secret
+REBUILD_DB_PASSWORD=replace-with-fresh-application-password
+REBUILD_DB_ROOT_PASSWORD=replace-with-different-root-password
+REBUILD_BIND_ADDRESS=127.0.0.1
+REBUILD_HTTP_PORT=8089
+REBUILD_HTTPS_PORT=8443
+```
+
+The cert directory must contain `fullchain.pem` and `privkey.pem`. Use a
+trusted certificate for production, never bypass certificate warnings.
+The exact HTTPS origin must match the browser URL. With the private backend
+network, the configured reverse proxy overwrites the forwarded scheme;
+Django trusts that header only with the explicit deployment setting. The
+default host binding is loopback-only. Local smoke with fresh credentials:
+
+```sh
+docker compose -p assess-rebuild-smoke --env-file /private/path/to/rebuild.env   -f compose.rebuild.yml config --quiet
+docker compose -p assess-rebuild-smoke --env-file /private/path/to/rebuild.env   -f compose.rebuild.yml up --build -d
+```
+
+Check HTTPS liveness/readiness, sign-in/CSRF, role-based routes and worker
+health before any separately approved institutional deployment. Keep DB
+backups, protected certificates and rollback plan separate from Git. A prior
+development dotenv example contained a password-like literal; replace any
+matching local credential if it was used and do not reuse it for deployment.

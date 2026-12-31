@@ -8,3 +8,10 @@
 *.xls
 *.docx
 /assess_matrix_backend/am_db
+
+# Local dotenv credentials and acceptance recordings
+.env
+.env.*
+!.env.example
+*.mp4
+*.webm

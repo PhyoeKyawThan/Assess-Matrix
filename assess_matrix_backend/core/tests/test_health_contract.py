@@ -63,6 +63,14 @@ class HealthContractTests(SimpleTestCase):
         self.assertTrue(response.headers.get("X-Request-ID"))
         self.assertTrue(matches(response.json(), response_schema("/health/live", 200)))
 
+    @override_settings(SECURE_SSL_REDIRECT=True, SECURE_PROXY_SSL_HEADER=("HTTP_X_FORWARDED_PROTO", "https"))
+    def test_trusted_tls_proxy_avoids_a_redirect_loop(self):
+        protected = self.client.get("/api/v2/health/live", HTTP_X_FORWARDED_PROTO="https")
+        self.assertEqual(protected.status_code, 200)
+        insecure = self.client.get("/api/v2/health/live", HTTP_X_FORWARDED_PROTO="http")
+        self.assertEqual(insecure.status_code, 301)
+        self.assertTrue(insecure.headers["Location"].startswith("https://"))
+
     def test_unknown_route_uses_approved_error_envelope(self):
         response = self.client.get("/api/v2/unknown-route")
         self.assertEqual(response.status_code, 404)

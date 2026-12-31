@@ -1,0 +1,20 @@
+# Allow only source, static assets and reproducible build inputs.
+**
+!Dockerfile.rebuild
+!rebuild-nginx.conf.template
+!package.json
+!package-lock.json
+!app.json
+!tsconfig.json
+!src/
+!src/**
+!assets/
+!assets/**
+**/.env*
+**/*.xlsx
+**/*.sql
+**/*.sqlite*
+**/*.pem
+**/*.key
+**/*.jks
+**/*.keystore

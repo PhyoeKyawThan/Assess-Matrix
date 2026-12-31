@@ -1,6 +1,6 @@
 # Assess Matrix — Backend rebuild master development plan
 
-**Status (2027-01-01):** Phases 00–08 and the approved ungated scope of Phases 09–13 are implemented; Phase 14 synthetic verification passes (94 MySQL tests, 89 SQLite tests with 5 MySQL-only skips, 106 subtests). The v2.13 read-only extension has 137 registered operations and five route-level policy gates. Phase 15 local handoff and the core responsive browser lifecycle are verified; institutional U05/U06/U07 approvals, production deployment and full native/translation/accessibility acceptance remain open. See [the release handoff](backend-release-handoff.md) and [execution backlog](backend-api-rebuild-backlog.md) for current evidence and blockers; original phase design checklists below are not a substitute for the evidence.
+**Status (2027-01-01):** Phases 00–08 and the approved ungated scope of Phases 09–13 are implemented; Phase 14 synthetic verification passes (95 MySQL tests, 90 SQLite tests with 5 MySQL-only skips, 106 subtests). The v2.13 read-only extension has 137 registered operations and five route-level policy gates. Phase 15 local handoff and the core responsive browser lifecycle are verified; institutional U05/U06/U07 approvals, production deployment and full native/translation/accessibility acceptance remain open. See [the release handoff](backend-release-handoff.md) and [execution backlog](backend-api-rebuild-backlog.md) for current evidence and blockers; original phase design checklists below are not a substitute for the evidence.
 **Branch:** `feat/finishing-project` (continued from `feat/backend-rebuild`)
 **Baseline:** `feat/backend-rebuild` includes `feat/core-excel-global-entry` through merge commit `95b23f6` (24 December 2026). The rebuild uses only its clean-room requirements, not the legacy implementation as a design source.
 **Scope:** Backend, database, REST API, local verification and deployment readiness. Frontend changes are deferred until backend acceptance.
@@ -539,7 +539,7 @@ The active `feat/backend-rebuild` branch contains the `feat/core-excel-global-en
 | 11 Official results | Complete for safe scope | Locking, scoped publication, stable PDF/XLSX and own frozen totals verified; U06 supersession gated |
 | 12 Analytics | Complete for safe scope | Released marks and private targets tested, with comparable classroom analytics |
 | 13 Notifications | Complete for safe scope | Transactional inbox and local delivery tested; external providers gated U07 |
-| 14 Integration verification | Locally verified | 94 MySQL, 89 SQLite (5 MySQL-only skips), 106 subtests; 137 operations; browser workflow exercised |
+| 14 Integration verification | Locally verified | 95 MySQL, 90 SQLite (5 MySQL-only skips), 106 subtests; 137 operations; browser workflow exercised |
 | 15 Release handoff | Locally verified candidate | Docker smoke and documented handoff; production acceptance and institutional policy decisions remain open |
 
 **Next action:** Review the local finishing-project branch and resolve institutional policy gates, complete device/accessibility/localization checks, and approve any separately scoped deployment. Do not point this backend at the legacy database. See the release handoff for remaining release requirements.

@@ -184,3 +184,32 @@ Final local checks: 94 MySQL and 89 SQLite tests (5 MySQL-only skips), 106
 subtests; 9 frontend tests; npm audit 0; generated contract 137 operations and
 both web/native JS exports. Hosted CI/push, device UAT, full localization and
 institution policy gates still need review.
+
+### Separate local deployment-stack acceptance
+
+Added `compose.rebuild.yml`, the isolated Expo/Nginx image with an allowlisted
+build context, and pinned verified container image digests. In the dedicated
+`assess-rebuild-smoke` project, fresh MySQL/Redis volumes, migrations, read-only
+non-root Gunicorn API, Celery worker and scheduler, and static TLS proxy all
+started. API has no published host port; the web proxy joins only the app
+network, while DB/Redis use an internal network. On loopback with a temporary
+certificate explicitly trusted by the client, HTTP returned 308 to HTTPS;
+HTTPS liveness/readiness, sign-in and direct student-results route returned 200;
+legacy API and private-media requests returned 404. Actual CSRF token bootstrap,
+Secure/HttpOnly browser session login, /me and logout passed. A synthetic
+outbox event was delivered exactly once by the scheduled worker. Corrected
+an unnecessary Gunicorn control socket warning on the read-only filesystem.
+
+Django deploy check reports two deliberately unset domain-wide HSTS options
+(includeSubDomains and preload); enable them only after university domain
+review, not in a local generic template. HSTS for the selected HTTPS host is on.
+Latest complete backend regression: **95 MySQL and 90 SQLite tests**, 5
+MySQL-only skips on SQLite, 106 subtests; proxy HTTPS regression included.
+The clean Docker npm install also reported zero vulnerabilities. A previous
+tracked development dotenv example contained a password-like value, now
+replaced with placeholders. Rotate any actual credential that matched that
+example and review its repository history before university deployment.
+
+This was an isolated local release rehearsal, not a production deployment.
+Native device acceptance and institutional policy gates (U05/U06/U07) remain
+separate; hosted CI awaits authorized public branch push.

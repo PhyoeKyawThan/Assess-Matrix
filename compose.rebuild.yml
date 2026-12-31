@@ -1,0 +1,115 @@
+# Standalone v2 project. Never apply this file to the legacy/current university DB.
+name: assess-matrix-rebuild
+x-backend: &backend
+  build: ./assess_matrix_backend
+  image: assess-matrix-rebuild:local-candidate
+  environment:
+    PYTHON_DOTENV_DISABLED: "1"
+    DJANGO_DEBUG: "0"
+    DJANGO_SECRET_KEY: ${REBUILD_DJANGO_SECRET_KEY:?Set a private fresh secret}
+    DJANGO_ALLOWED_HOSTS: ${REBUILD_DOMAIN:?Set the approved domain},127.0.0.1,localhost
+    DJANGO_CSRF_TRUSTED_ORIGINS: ${REBUILD_ORIGIN:?Set the exact HTTPS origin}
+    DJANGO_TRUST_PROXY_TLS: "1"
+    DJANGO_SECURE_SSL_REDIRECT: "1"
+    DJANGO_SECURE_HSTS_SECONDS: "31536000"
+    DATABASE_ENGINE: django.db.backends.mysql
+    DATABASE_NAME: assess_matrix_rebuild
+    DATABASE_USER: assess_matrix_rebuild
+    DATABASE_PASSWORD: ${REBUILD_DB_PASSWORD:?Set a fresh app password}
+    DATABASE_HOST: mysql
+    DATABASE_PORT: "3306"
+    CELERY_BROKER_URL: redis://redis:6379/0
+  read_only: true
+  networks: [data]
+  tmpfs: [/tmp]
+  restart: unless-stopped
+  depends_on:
+    mysql:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+services:
+  mysql:
+    image: mysql:8.4.13@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
+    environment:
+      MYSQL_DATABASE: assess_matrix_rebuild
+      MYSQL_USER: assess_matrix_rebuild
+      MYSQL_PASSWORD: ${REBUILD_DB_PASSWORD:?Set a fresh app password}
+      MYSQL_ROOT_PASSWORD: ${REBUILD_DB_ROOT_PASSWORD:?Set a distinct private root password}
+    networks: [data]
+    volumes: [mysql:/var/lib/mysql]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  redis:
+    image: redis:8.2.13-bookworm@sha256:af882a19a8c1a631440473ac3442aa399d0c3440a8f2634e74f3e8926d8038a8
+    command: ["redis-server", "--appendonly", "yes"]
+    networks: [data]
+    volumes: [redis:/data]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  migrate:
+    <<: *backend
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    restart: "no"
+  api:
+    <<: *backend
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks: [app, data]
+    expose: ["8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; req=urllib.request.Request('http://127.0.0.1:8000/api/v2/health/ready', headers={'X-Forwarded-Proto':'https'}); urllib.request.urlopen(req,timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  worker:
+    <<: *backend
+    command: ["celery", "-A", "config.celery", "worker", "--loglevel=INFO", "--concurrency=2"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+  beat:
+    <<: *backend
+    command: ["celery", "-A", "config.celery", "beat", "--loglevel=INFO", "--schedule=/tmp/celerybeat"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+  web:
+    build:
+      context: ./mobile
+      dockerfile: Dockerfile.rebuild
+    image: assess-matrix-rebuild-web:local-candidate
+    networks: [app]
+    ports:
+      - "${REBUILD_BIND_ADDRESS:-127.0.0.1}:${REBUILD_HTTP_PORT:-8089}:80"
+      - "${REBUILD_BIND_ADDRESS:-127.0.0.1}:${REBUILD_HTTPS_PORT:-8443}:443"
+    environment:
+      REBUILD_DOMAIN: ${REBUILD_DOMAIN:?Set the approved domain}
+      REBUILD_ORIGIN: ${REBUILD_ORIGIN:?Set the exact HTTPS origin}
+    volumes:
+      - ${REBUILD_TLS_DIR:?Provide approved certificate directory}:/etc/nginx/tls:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  mysql:
+  redis:
+
+networks:
+  app:
+  data:
+    internal: true
