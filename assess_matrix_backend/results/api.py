@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from academics.models import Term
 from assessments.api import RevisionActionWrite, StrictSerializer
 from assessments.common import STAFF_ROLES, audit, check_revision, datetime_text, request_digest, require_role
+from notifications.events import enqueue
 from core.errors import Conflict
 from core.workflows import mutate, object_id, offering_for, page, validate
 from results.evidence import ensure, evidence_for, manifest
@@ -166,6 +167,8 @@ def publish(request, publication_id):
         pub.state, pub.published_at, pub.published_by = "published", timezone.now(), request.user
         pub.revision += 1
         pub.save()
+        recipients = ResultSnapshot.objects.filter(publication_entry__publication=pub).values_list("student__user_id", flat=True)
+        enqueue("results_published", pub.pk, recipients)
         audit(request, "results_published", "publication", pub.pk, {"count": len(rows)})
         return publication_data(pub)
 

@@ -10,6 +10,7 @@ from assessments.api import AssessmentMarkField, RevisionActionWrite, StrictSeri
 from assessments.common import STAFF_ROLES, audit, check_revision, datetime_text, decimal_text, require_role
 from assessments.models import AssessmentItem
 from results.evidence import require_open
+from notifications.events import enqueue
 from core.errors import Conflict
 from core.workflows import mutate, object_id, offering_for, page, receipt, validate
 from marking.models import MarkRevision, StudentMark
@@ -161,6 +162,9 @@ def release(request, item_id):
         StudentMark.objects.bulk_update(pending, ["released_at", "revision"])
         remember(request, pending)
         advance(request, item, "marks_released", len(pending))
+        users = item.module_offering.enrollments.filter(pk__in=[m.enrollment_id for m in pending]).values_list(
+            "term_placement__student__user_id", flat=True)
+        enqueue("feedback_released", f"{item.pk}:{item.revision}", users)
         return receipt(item.pk, "released")
 
     return mutate(request, work)

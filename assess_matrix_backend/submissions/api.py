@@ -27,6 +27,7 @@ from assessments.models import AssessmentItem
 from audit.models import AuditEvent
 from academics.models import ModuleEnrollment
 from results.evidence import require_open
+from notifications.events import enqueue
 from core.errors import Conflict
 from submissions.models import AssessmentExtension, Submission, SubmissionVersion
 
@@ -341,6 +342,7 @@ def item_submissions(request, item_id):
         )
         _model_validate(version)
         version.save()
+        enqueue('submission_received', version.pk, [request.user.pk])
         submission.updated_at = version.submitted_at
         submission.save(update_fields=["updated_at"])
         response_body = {"data": _submission_data(submission, through_version=version.version_number)}

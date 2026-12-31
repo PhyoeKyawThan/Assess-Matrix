@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "academics.apps.AcademicsConfig",
     "assessments.apps.AssessmentsConfig",
     "submissions.apps.SubmissionsConfig",
+    "notifications",
     "insights",
     "results",
     "marking",
@@ -168,3 +169,14 @@ LOGGING = {
 }
 
 APPEND_SLASH = False
+
+
+# A worker is optional for API writes. Only the database outbox crosses the commit boundary.
+CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL", "memory://")
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TASK_SERIALIZER = "json"
+CELERY_TASK_IGNORE_RESULT = True
+CELERY_BEAT_SCHEDULE = {
+    "private-inbox": {"task": "notifications.tasks.process_inbox", "schedule": 15.0},
+    "assessment-deadlines": {"task": "notifications.tasks.assessment_deadlines", "schedule": 300.0},
+}
