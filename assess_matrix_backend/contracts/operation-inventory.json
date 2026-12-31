@@ -666,6 +666,42 @@
     ]
   },
   {
+    "method": "POST",
+    "path": "/people-import-previews",
+    "operationId": "imports_preview_people_workbook",
+    "summary": "Validate and stage roll-call or timetable people data",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/people-import-previews",
+    "operationId": "imports_list_people_workbooks",
+    "summary": "Read people import preview history",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/people-import-previews/{batch_id}",
+    "operationId": "imports_get_people_workbook",
+    "summary": "Read a people import preview",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
+    "method": "POST",
+    "path": "/people-import-previews/{batch_id}/confirm",
+    "operationId": "imports_confirm_people_workbook",
+    "summary": "Atomically confirm a current people import preview",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
     "method": "GET",
     "path": "/assessment-categories",
     "operationId": "assessments_list_categories",
@@ -686,6 +722,15 @@
     ]
   },
   {
+    "method": "PATCH",
+    "path": "/assessment-categories/{category_id}",
+    "operationId": "assessments_update_category_status",
+    "summary": "Activate or deactivate an assessment category",
+    "roles": [
+      "administrator"
+    ]
+  },
+  {
     "method": "GET",
     "path": "/assessment-plans",
     "operationId": "assessments_list_plans",
@@ -700,7 +745,7 @@
     "method": "POST",
     "path": "/assessment-plans",
     "operationId": "assessments_create_plan",
-    "summary": "Create a draft plan for a module and responsible lecturer",
+    "summary": "Create a shared draft plan for a term and curriculum module",
     "roles": [
       "administrator",
       "lecturer"
@@ -721,7 +766,7 @@
     "method": "PATCH",
     "path": "/assessment-plans/{plan_id}",
     "operationId": "assessments_update_plan",
-    "summary": "Update a draft assessment plan",
+    "summary": "Update a shared draft assessment plan",
     "roles": [
       "administrator",
       "lecturer"
@@ -752,7 +797,7 @@
     "method": "POST",
     "path": "/assessment-plans/{plan_id}/activate",
     "operationId": "assessments_activate_plan",
-    "summary": "Activate a complete authorized plan",
+    "summary": "Activate a complete shared plan",
     "roles": [
       "administrator"
     ]
@@ -773,7 +818,7 @@
     "method": "POST",
     "path": "/module-offerings/{offering_id}/assessment-items",
     "operationId": "assessments_create_item",
-    "summary": "Create a draft assessment item",
+    "summary": "Create a draft assessment item for an offering",
     "roles": [
       "administrator",
       "lecturer"
@@ -822,13 +867,23 @@
     ]
   },
   {
+    "method": "GET",
+    "path": "/terms/{term_id}/assessment-import-template",
+    "operationId": "assessments_download_import_template",
+    "summary": "Download an assessment-only term setup workbook",
+    "roles": [
+      "administrator",
+      "student_affairs"
+    ]
+  },
+  {
     "method": "POST",
     "path": "/assessment-import-previews",
     "operationId": "assessments_preview_import",
     "summary": "Validate an assessment setup workbook",
     "roles": [
       "administrator",
-      "lecturer"
+      "student_affairs"
     ]
   },
   {
@@ -838,7 +893,7 @@
     "summary": "Atomically confirm assessment setup",
     "roles": [
       "administrator",
-      "lecturer"
+      "student_affairs"
     ]
   },
   {

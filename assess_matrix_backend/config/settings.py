@@ -43,6 +43,8 @@ INSTALLED_APPS = [
     "accounts.apps.AccountsConfig",
     "audit.apps.AuditConfig",
     "academics.apps.AcademicsConfig",
+    "assessments.apps.AssessmentsConfig",
+    "submissions.apps.SubmissionsConfig",
 ]
 
 MIDDLEWARE = [

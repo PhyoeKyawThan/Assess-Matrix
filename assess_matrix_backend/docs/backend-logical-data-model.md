@@ -10,10 +10,10 @@
 2. A student has one term placement per term. Roll number, program, semester and section describe that placement; a later placement does not edit the prior one.
 3. Module enrollment is recorded for historical roster evidence, even when it is derived from placement and curriculum membership.
 4. A module offering belongs to one term and one exact cohort definition. An empty section means an unsplit cohort and is distinct from every named section.
-5. An assessment plan directly names its term, module and responsible lecturer, and carries its schedule. Its items point directly to the plan; optional category rows describe the assessment catalog allocation.
+5. An assessment plan is shared by all offerings of one curriculum module in one term and carries its total, category allocations and schedule. Active teaching assignments determine which lecturers can act within that scope. Items belong to a plan category and one offering.
 6. StudentAssessment directly connects a student to an item as in the mind map; the service validates the student's term enrollment in that item's offering. Marks are direct values against item allocations. No raw-maximum conversion, weighted contribution or implicit zero is represented.
 7. Locked result snapshots and publication manifests are immutable evidence. Later catalog and placement changes do not rewrite them.
-8. Owner decisions recorded for U01–U03 and U06 term workbook permissions are implemented in the approved v2.3 import foundation. U04, U05 and U07 remain open only for dependent features.
+8. Owner decisions recorded for U01–U04 and U06 term workbook permissions guide implementation. U05 and U07 remain open only for dependent features.
 9. Module records carry the university's `semester_number`; program eligibility remains an explicit CurriculumModule mapping to a matching ProgramSemester, as approved in v2.4.
 10. Each Term has its own explicit program, program-semester, and curriculum-module associations. These links are not copied from another term and remain separate from reusable global Program, Module, ProgramSemester and CurriculumModule records (v2.8).
 
@@ -112,15 +112,15 @@ The diagram shows logical ownership and relationship paths. Exact physical ident
 
 | Entity | Logical attributes | Keys and meaning |
 |---|---|---|
-| AssessmentCategory | category key, stable category code, display name, active state | `PK category key`; `AK category code`. Category catalog is reusable. |
-| AssessmentPlan | plan key, term key, module key, responsible lecturer key, total mark, scheduled start/end, lifecycle state, revision, actor/time | `PK plan key`; `UQ(term key, module key)` under the interim one-plan-per-module-per-term rule. The plan directly records the lecturer and schedule shown in the mind map. |
-| PlanCategory | plan-category key, plan key, category key, allocated marks | `PK plan-category key`; `UQ(plan key, category key)`. Allocations are positive; their sum must equal the plan total when the plan activates. |
-| AssessmentItem | item key, plan key, optional plan-category key, offering key, stable item code, item name, distributed mark, mode, availability interval, lifecycle state, revision | `PK item key`; `UQ(offering key, item code)`. It directly references the plan as in the mind map. When category budgets apply, its optional category and offering must match the plan; distributed marks stay within the approved allocation. |
+| AssessmentCategory | category key, stable category code, display name, active state, revision | `PK category key`; `AK category code`. Category catalog is reusable and status updates use a revision guard. |
+| AssessmentPlan | plan key, term key, curriculum-module key, total mark, scheduled start/end, lifecycle state, revision, actor/time | `PK plan key`; `UQ(term key, curriculum-module key)`. One plan is shared by all offerings of the curriculum module in that term. Total is at most 100.00. |
+| PlanCategory | plan-category key, plan key, category key, allocated marks | `PK plan-category key`; `UQ(plan key, category key)`. Allocations are positive with at most two decimal places; their sum must equal the plan total when the plan activates. |
+| AssessmentItem | item key, plan key, plan-category key, offering key, stable item code, item name, distributed mark, mode, availability interval, lifecycle state, revision | `PK item key`; `UQ(offering key, item code)`. Category and offering must match the plan. Sections share item code, name, category and allocation while dates and mode may vary. Per-offering/category allocations stay within the shared category budget. |
 | Submission | submission key, module-enrollment key, item key, current state, created-at | `PK submission key`; `UQ(module-enrollment key, item key)`. Enrollment and item must belong to the same offering. |
-| SubmissionVersion | version key, submission key, sequential version number, submitted-at, text/URL payload, request replay key | `PK version key`; `UQ(submission key, version number)` and unique replay key within its defined scope. Submitted versions are immutable. |
+| SubmissionVersion | version key, submission key, sequential version number, submitted-at, text/URL payload | `PK version key`; `UQ(submission key, version number)`. Request idempotency is recorded separately and resolves to the created version. Submitted versions are immutable. |
 | Attachment | attachment key, version key, private storage reference, checksum, byte count, media type, scan state, created-at | `PK attachment key`; `FK version key`. Content is private and its lifecycle/retention remains subject to U07. |
-| Extension | extension key, module-enrollment key, item key, revised deadline, actor, reason, created-at | `PK extension key`; `UQ(module-enrollment key, item key)` for the current approved extension. Same-offering and deadline rules apply. |
-| StudentAssessment | student-assessment key, student key, item key, total mark, grading state, feedback, release time, revision | `PK student-assessment key`; `UQ(student key, item key)`. Direct student/item relationship matches the mind map. Numeric value is within 0..item distributed mark; service validates the student is enrolled in the item's offering. Zero is graded; unresolved states are not zeros. Precision and state vocabulary remain U04/U05. |
+| Extension | extension key, module-enrollment key, item key, revised deadline, granting actor, reason, revision and timestamps | `PK extension key`; `UQ(module-enrollment key, item key)`. The minimal audited record is retained with the term's assessment record. It must share the enrollment's offering and extend the item's original close. |
+| StudentAssessment | student-assessment key, student key, item key, total mark, grading state, feedback, release time, revision | `PK student-assessment key`; `UQ(student key, item key)`. Direct student/item relationship matches the mind map. Numeric value has at most two decimal places and is within 0..item distributed mark; service validates the student is enrolled in the item's offering. Zero is graded; unresolved states are not zeros. Grading-state policy remains U05. |
 | MarkRevision | mark-revision key, student-assessment key, prior/new value and state, actor, reason, event time | `PK mark-revision key`; `FK student-assessment key`. Append-only evidence for every accepted change/release. |
 
 ### Review, import and operational evidence
@@ -132,6 +132,7 @@ The diagram shows logical ownership and relationship paths. Exact physical ident
 | Publication | publication key, term key, selected scope, lifecycle state, revision, published-by, published-at, idempotency key | `PK publication key`; unique idempotency key in actor/scope. Official event time is the human action time. Scope and supersession rules remain U06. |
 | PublicationEntry | publication-entry key, publication key, snapshot key | `PK publication-entry key`; `UQ(publication key, snapshot key)`. Prevent overlapping active publication of the same result unless U06 authorizes a supersession process. |
 | ImportBatch | batch key, kind, requested term scope, actor, source digest, preview digest, base revision, expires-at, lifecycle state, normalized staged changes | `PK batch key`; actor/scope bound. Preview staging is not academic state. Raw workbook bytes are not retained by default. |
+| AssessmentImportBatch | assessment batch key, term key, actor, source digest, preview digest, base assessment revision, expiry, lifecycle state, errors, warnings, proposed counts, normalized staged changes | `PK assessment batch key`; preview writes only staging and batch evidence. Confirmation rechecks the term assessment revision, category state, active mapping and offering scope, then applies draft plans/categories/items atomically. |
 | ImportReceipt | receipt key, batch key, confirming actor/time, result counts, digest | `PK receipt key`; `UQ(batch key)`. One successful confirmation per batch; replay returns the same receipt. |
 | AuditEvent | event key, actor, action, target type/key, event time, safe metadata | `PK event key`; append-only. Excludes credentials, raw workbook contents and private attachment bytes. |
 | Notification | notification key, recipient account, event type/key, created-at, read-at | `PK notification key`; `UQ(recipient account, event key)`. Content contains no marks in external channels. |
@@ -148,9 +149,9 @@ The diagram shows logical ownership and relationship paths. Exact physical ident
 | Exact cohort | Placement section equals offering section after canonicalization. Empty equals empty only. | Canonical section representation plus transaction validation. |
 | Offering roster | A ModuleEnrollment links one placement to an eligible offering in the same term. Duplicate retries reuse the same membership. | Unique key, same-scope service checks and locking on concurrent creation. |
 | Assignment responsibility | Active assignment scope is offering-specific. Multiple assigned lecturers can share an offering; duplicate active pairs for the same lecturer/offering are rejected. | Transactional uniqueness on active lecturer/offering pair; ensure MySQL-compatible enforcement. |
-| Shared allocation | One active AssessmentPlan per term/module under the interim rule. PlanCategory rows sum exactly to the plan total on activation. | Transactional aggregate validation; row checks for positive values. |
-| Item budget | An item belongs to the offering and matching plan category; allocations cannot exceed category budget. Before final result submission, required item allocations must satisfy the approved completeness rule. | Transactional aggregate checks and state transition guard; exact policy remains U04. |
-| Direct mark | One StudentAssessment per student/item pair; student must belong to the item's offering; direct value is within the item's distributed mark. Ungraded has no numeric mark; zero remains a graded number. | Row check, unique key and same-offering service validation. Precision/state details remain U04/U05. |
+| Shared allocation | One active AssessmentPlan per term/curriculum module. PlanCategory rows sum exactly to a positive plan total no greater than 100.00 on activation. | Transactional aggregate validation; row checks for positive values and two-decimal precision. |
+| Item budget | An item belongs to the offering and matching plan category; allocations cannot exceed category budget. Matching item code, name, category and allocation are required across sections. Before final result submission, required item allocations must equal each category budget. | Transactional aggregate checks and state transition guard. |
+| Direct mark | One StudentAssessment per student/item pair; student must belong to the item's offering; direct value is within the item's distributed mark and uses at most two decimal places. Ungraded has no numeric mark; zero remains a graded number. | Row check, unique key and same-offering service validation. State details remain U05. |
 | Immutable submitted work | Every submitted version is append-only; correction creates a new version rather than editing prior evidence. | Immutable service operations, audit and storage retention rule. |
 | Result freeze | A locked ResultSnapshot copies the evidence needed to reproduce identity, allocation and mark totals. | Atomic lock transaction and snapshot review; no live reads for locked reports. |
 | Publication uniqueness | Each publication entry references a locked snapshot; a result cannot be officially published twice within overlapping scopes without an authorized supersession rule. | Serialized scope lock and idempotency; scope/overlap policy remains U06. |
@@ -195,7 +196,7 @@ stateDiagram-v2
     ItemPublished --> ItemClosed: availability window ends
 ```
 
-Calendar-derived availability is not a substitute for a recorded mark/submission lifecycle. Exact item consistency across sections and cancellation behavior remain U04/U05 dependencies.
+Calendar-derived availability is not a substitute for a recorded mark/submission lifecycle. U04 requires item code, name, category and allocation to match across sections, while dates and mode may vary. Cancellation remains subject to protected-work and U05 grading-state rules.
 
 ### Import batch
 
@@ -230,7 +231,7 @@ stateDiagram-v2
     Released --> Released: audited correction under approved policy
 ```
 
-U04/U05 must define valid resolved statuses, precision, rounding and when released marks can be corrected. A numeric zero is a `Graded` value. No missing or absent state is silently converted to zero.
+U04 now sets two fractional digits, rejects excess precision without rounding, and caps plan totals at 100.00. U05 must define valid resolved statuses and when released marks can be corrected. A numeric zero is a `Graded` value. No missing or absent state is silently converted to zero.
 
 ```mermaid
 stateDiagram-v2
@@ -288,7 +289,7 @@ The main relationship chains remain coherent: `StudentProfile → TermPlacement 
 - [x] Import, account/assignment, plan/item, submission, mark and result lifecycle states are documented with unresolved policy gates.
 - [x] Two-term, repeat, program-change, section, common-module, reassignment, frozen-result and import-retry examples were walked through on paper.
 - [x] Shared-module representation has a safe logical default: separate CurriculumModule, offering and plan per ProgramSemester; a cross-program shared cohort needs explicit U02/U04 approval.
-- [x] U04/U05/U06 precision, grading-state and publication-supersession policies remain open and are carried into Phase 03 as scoped contract/schema decisions.
+- [x] U04 assessment categories, shared-plan permissions, section item consistency and two-decimal limits are owner-approved. U05 grading-state and U06 publication-supersession policies remain open and scoped to dependent phases.
 
 ### Review evidence
 

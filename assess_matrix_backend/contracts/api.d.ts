@@ -3,6 +3,7 @@ export interface components {
   schemas: {
     Id: string;
     DecimalString: string;
+    AssessmentMark: string;
     Date: string;
     DateTime: string;
     RoleCode: "administrator" | "student_affairs" | "lecturer" | "student";
@@ -182,20 +183,20 @@ export interface components {
   "code": string;
   "name": string;
   "is_active": boolean;
+  "revision": number;
 };
     PlanCategory: {
   "id": Id;
   "assessment_category_id": Id;
   "category_code": string;
-  "allocated_marks": DecimalString;
+  "allocated_marks": AssessmentMark;
   "position": number;
 };
     AssessmentPlan: {
   "id": Id;
   "term_id": Id;
-  "module_id": Id;
-  "lecturer_id": Id;
-  "total_mark": DecimalString;
+  "curriculum_module_id": Id;
+  "total_mark": AssessmentMark;
   "scheduled_start_at": DateTime | unknown;
   "scheduled_end_at": DateTime | unknown;
   "state": "draft" | "active" | "retired";
@@ -205,10 +206,11 @@ export interface components {
     AssessmentItem: {
   "id": Id;
   "assessment_plan_id": Id;
+  "plan_category_id": Id;
   "module_offering_id": Id;
   "item_code": string;
   "item_name": string;
-  "distributed_mark": DecimalString;
+  "distributed_mark": AssessmentMark;
   "mode_code": "online" | "in_person" | "hybrid";
   "opens_at": DateTime | unknown;
   "closes_at": DateTime | unknown;
@@ -219,7 +221,7 @@ export interface components {
   "id": Id;
   "student_id": Id;
   "assessment_item_id": Id;
-  "total_mark": DecimalString | unknown;
+  "total_mark": AssessmentMark | unknown;
   "grading_state": "ungraded" | "graded" | "missing" | "absent" | "excused" | "late";
   "feedback": string | null;
   "released_at": DateTime | unknown;
@@ -345,6 +347,105 @@ export interface components {
   "id": Id;
   "confirmed_at": DateTime;
   "result_counts": ModuleImportCounts;
+};
+    PeopleImportCounts: {
+  "accounts_created": number;
+  "student_profiles_created": number;
+  "lecturer_profiles_created": number;
+  "student_roles_added": number;
+  "lecturer_roles_added": number;
+  "placements_created": number;
+  "placements_updated": number;
+  "placements_unchanged": number;
+  "source_rows_deduplicated": number;
+};
+    StudentPeopleImportRow: {
+  "source_file": string;
+  "sheet": string;
+  "source_row": number;
+  "display_name": string;
+  "email": string | unknown;
+  "profile_action": "create" | "add_role_profile" | "reuse";
+  "placement_action": "create" | "update" | "unchanged";
+  "program_code": string;
+  "semester_number": number;
+  "section_code": string;
+  "roll_number": string;
+};
+    LecturerPeopleImportRow: {
+  "source_file": string;
+  "sheet": string;
+  "source_row": number;
+  "lecturer_name": string;
+  "email": string | unknown;
+  "profile_action": "create" | "add_role_profile" | "reuse";
+};
+    PeopleImportRow: StudentPeopleImportRow | LecturerPeopleImportRow;
+    PeopleImportBatch: {
+  "id": Id;
+  "kind": "student_roll_call" | "lecturer_timetable";
+  "term_id": Id | unknown;
+  "state": "previewed" | "confirmed" | "expired";
+  "expires_at": DateTime;
+  "preview_digest": string;
+  "errors": Array<ImportRowIssue>;
+  "warnings": Array<ImportRowIssue>;
+  "proposed_counts": PeopleImportCounts;
+  "rows": Array<PeopleImportRow>;
+};
+    PeopleImportReceipt: {
+  "id": Id;
+  "confirmed_at": DateTime;
+  "result_counts": PeopleImportCounts;
+};
+    AssessmentImportCounts: {
+  "plans_created": number;
+  "plans_updated": number;
+  "plans_unchanged": number;
+  "plan_categories_written": number;
+  "items_created": number;
+  "items_updated": number;
+  "items_unchanged": number;
+};
+    AssessmentImportRow: {
+  "source_file": string;
+  "sheet": string;
+  "row": number;
+  "record_type": "plan" | "category" | "item";
+  "program_code": string;
+  "semester_number": number;
+  "module_code": string;
+  "section_code": string | null;
+  "category_code": string | null;
+  "item_code": string | null;
+  "item_name": string | null;
+  "total_mark": AssessmentMark | unknown;
+  "allocated_marks": AssessmentMark | unknown;
+  "distributed_mark": AssessmentMark | unknown;
+  "mode_code": string | null;
+  "scheduled_start_at": DateTime | unknown;
+  "scheduled_end_at": DateTime | unknown;
+  "opens_at": DateTime | unknown;
+  "closes_at": DateTime | unknown;
+  "position": number | null;
+  "action": "create" | "update" | "unchanged";
+};
+    AssessmentImportBatch: {
+  "id": Id;
+  "term_id": Id;
+  "state": "previewed" | "confirmed" | "expired";
+  "expires_at": DateTime;
+  "base_revision": number;
+  "preview_digest": string;
+  "errors": Array<ImportRowIssue>;
+  "warnings": Array<ImportRowIssue>;
+  "proposed_counts": AssessmentImportCounts;
+  "rows": Array<AssessmentImportRow>;
+};
+    AssessmentImportReceipt: {
+  "id": Id;
+  "confirmed_at": DateTime;
+  "result_counts": AssessmentImportCounts;
 };
     PageAcademicYear: {
   "results": Array<AcademicYear>;
@@ -576,6 +677,26 @@ export interface components {
     DataPageModuleImportBatch: {
   "data": PageModuleImportBatch;
 };
+    PagePeopleImportBatch: {
+  "results": Array<PeopleImportBatch>;
+  "page": Page;
+};
+    DataPeopleImportBatch: {
+  "data": PeopleImportBatch;
+};
+    DataPagePeopleImportBatch: {
+  "data": PagePeopleImportBatch;
+};
+    PageAssessmentImportBatch: {
+  "results": Array<AssessmentImportBatch>;
+  "page": Page;
+};
+    DataAssessmentImportBatch: {
+  "data": AssessmentImportBatch;
+};
+    DataPageAssessmentImportBatch: {
+  "data": PageAssessmentImportBatch;
+};
     PageNotification: {
   "results": Array<Notification>;
   "page": Page;
@@ -684,6 +805,12 @@ export interface components {
 };
     DataModuleImportReceipt: {
   "data": ModuleImportReceipt;
+};
+    DataPeopleImportReceipt: {
+  "data": PeopleImportReceipt;
+};
+    DataAssessmentImportReceipt: {
+  "data": AssessmentImportReceipt;
 };
     DataSnapshotList: {
   "data": Array<ResultSnapshot>;
@@ -846,6 +973,11 @@ export interface components {
     ModuleImportConfirmRequest: {
   "preview_digest": string;
 };
+    PeopleImportPreviewRequest: {
+  "kind": "student_roll_call" | "lecturer_timetable";
+  "term_id"?: string;
+  "files": Array<string>;
+};
     MarkImportPreviewRequest: {
   "offering_id": Id;
   "assessment_item_id": Id;
@@ -858,32 +990,40 @@ export interface components {
     AssessmentCategoryWrite: {
   "code": string;
   "name": string;
-  "is_active"?: boolean;
+};
+    AssessmentCategoryStatusWrite: {
+  "is_active": boolean;
 };
     AssessmentPlanWrite: {
   "term_id": Id;
-  "module_id": Id;
-  "lecturer_id": Id;
-  "total_mark": DecimalString;
+  "curriculum_module_id": Id;
+  "total_mark": AssessmentMark;
   "scheduled_start_at"?: DateTime | unknown;
   "scheduled_end_at"?: DateTime | unknown;
 };
     PlanCategoriesRequest: {
   "categories": Array<{
   "assessment_category_id": Id;
-  "allocated_marks": DecimalString;
+  "allocated_marks": AssessmentMark;
   "position": number;
 }>;
 };
     AssessmentItemWrite: {
-  "assessment_plan_id": Id;
-  "plan_category_id"?: Id | unknown;
+  "plan_category_id": Id;
   "item_code": string;
   "item_name": string;
-  "distributed_mark": DecimalString;
+  "distributed_mark": AssessmentMark;
   "mode_code": "online" | "in_person" | "hybrid";
   "opens_at"?: DateTime | unknown;
   "closes_at"?: DateTime | unknown;
+};
+    AssessmentImportPreviewRequest: {
+  "term_id": Id;
+  "file": string;
+};
+    AssessmentImportConfirmRequest: {
+  "preview_digest": string;
+  "base_revision": number;
 };
     RevisionActionRequest: {
   "reason"?: string | null;
@@ -904,7 +1044,7 @@ export interface components {
     BulkMarksRequest: {
   "marks": Array<{
   "student_id": Id;
-  "total_mark"?: DecimalString | unknown;
+  "total_mark"?: AssessmentMark | unknown;
   "grading_state": "ungraded" | "graded" | "missing" | "absent" | "excused" | "late";
   "feedback"?: string | null;
 }>;
@@ -1100,12 +1240,25 @@ export interface paths {
   "/module-import-previews/{batch_id}/confirm": {
     post: { operationId: "imports_confirm_module_catalog"; parameters: { path: { "batch_id": string; }; header: { "Idempotency-Key": string; "X-CSRFToken"?: string; }; }; requestBody: ModuleImportConfirmRequest; responses: { "200": DataModuleImportReceipt; "400": ErrorEnvelope; "401": ErrorEnvelope; "403": ErrorEnvelope; "404": ErrorEnvelope; "409": ErrorEnvelope; "413": ErrorEnvelope; "415": ErrorEnvelope; "429": ErrorEnvelope; "503": ErrorEnvelope; }; };
   };
+  "/people-import-previews": {
+    post: { operationId: "imports_preview_people_workbook"; parameters: { header: { "Idempotency-Key": string; "X-CSRFToken"?: string; }; }; requestBody: PeopleImportPreviewRequest; responses: { "201": DataPeopleImportBatch; "400": ErrorEnvelope; "401": ErrorEnvelope; "403": ErrorEnvelope; "404": ErrorEnvelope; "409": ErrorEnvelope; "413": ErrorEnvelope; "415": ErrorEnvelope; "429": ErrorEnvelope; "503": ErrorEnvelope; }; };
+    get: { operationId: "imports_list_people_workbooks"; parameters: { query: { "page"?: number; "page_size"?: number; "search"?: string; "kind"?: string; }; }; requestBody: never; responses: { "200": DataPagePeopleImportBatch; "400": ErrorEnvelope; "401": ErrorEnvelope; "403": ErrorEnvelope; "404": ErrorEnvelope; "409": ErrorEnvelope; "413": ErrorEnvelope; "415": ErrorEnvelope; "429": ErrorEnvelope; "503": ErrorEnvelope; }; };
+  };
+  "/people-import-previews/{batch_id}": {
+    get: { operationId: "imports_get_people_workbook"; parameters: { path: { "batch_id": string; }; }; requestBody: never; responses: { "200": DataPeopleImportBatch; "400": ErrorEnvelope; "401": ErrorEnvelope; "403": ErrorEnvelope; "404": ErrorEnvelope; "409": ErrorEnvelope; "413": ErrorEnvelope; "415": ErrorEnvelope; "429": ErrorEnvelope; "503": ErrorEnvelope; }; };
+  };
+  "/people-import-previews/{batch_id}/confirm": {
+    post: { operationId: "imports_confirm_people_workbook"; parameters: { path: { "batch_id": string; }; header: { "Idempotency-Key": string; "X-CSRFToken"?: string; }; }; requestBody: ModuleImportConfirmRequest; responses: { "200": DataPeopleImportReceipt; "400": ErrorEnvelope; "401": ErrorEnvelope; "403": ErrorEnvelope; "404": ErrorEnvelope; "409": ErrorEnvelope; "413": ErrorEnvelope; "415": ErrorEnvelope; "429": ErrorEnvelope; "503": ErrorEnvelope; }; };
+  };
   "/assessment-categories": {
     get: { operationId: "assessments_list_categories"; parameters: { query: { "page"?: number; "page_size"?: number; "search"?: string; }; }; requestBody: never; responses: { "200": DataPageAssessmentCategory; "400": ErrorEnvelope; "401": ErrorEnvelope; "403": ErrorEnvelope; "404": ErrorEnvelope; "409": ErrorEnvelope; "413": ErrorEnvelope; "415": ErrorEnvelope; "429": ErrorEnvelope; "503": ErrorEnvelope; }; };
     post: { operationId: "assessments_create_category"; parameters: { header: { "Idempotency-Key": string; "X-CSRFToken"?: string; }; }; requestBody: AssessmentCategoryWrite; responses: { "201": DataAssessmentCategory; "400": ErrorEnvelope; "401": ErrorEnvelope; "403": ErrorEnvelope; "404": ErrorEnvelope; "409": ErrorEnvelope; "413": ErrorEnvelope; "415": ErrorEnvelope; "429": ErrorEnvelope; "503": ErrorEnvelope; }; };
   };
+  "/assessment-categories/{category_id}": {
+    patch: { operationId: "assessments_update_category_status"; parameters: { path: { "category_id": string; }; header: { "If-Match": string; "X-CSRFToken"?: string; }; }; requestBody: AssessmentCategoryStatusWrite; responses: { "200": DataAssessmentCategory; "400": ErrorEnvelope; "401": ErrorEnvelope; "403": ErrorEnvelope; "404": ErrorEnvelope; "409": ErrorEnvelope; "413": ErrorEnvelope; "415": ErrorEnvelope; "429": ErrorEnvelope; "503": ErrorEnvelope; }; };
+  };
   "/assessment-plans": {
-    get: { operationId: "assessments_list_plans"; parameters: { query: { "page"?: number; "page_size"?: number; "search"?: string; "term_id"?: string; "module_id"?: string; }; }; requestBody: never; responses: { "200": DataPageAssessmentPlan; "400": ErrorEnvelope; "401": ErrorEnvelope; "403": ErrorEnvelope; "404": ErrorEnvelope; "409": ErrorEnvelope; "413": ErrorEnvelope; "415": ErrorEnvelope; "429": ErrorEnvelope; "503": ErrorEnvelope; }; };
+    get: { operationId: "assessments_list_plans"; parameters: { query: { "page"?: number; "page_size"?: number; "search"?: string; "term_id"?: string; "curriculum_module_id"?: string; }; }; requestBody: never; responses: { "200": DataPageAssessmentPlan; "400": ErrorEnvelope; "401": ErrorEnvelope; "403": ErrorEnvelope; "404": ErrorEnvelope; "409": ErrorEnvelope; "413": ErrorEnvelope; "415": ErrorEnvelope; "429": ErrorEnvelope; "503": ErrorEnvelope; }; };
     post: { operationId: "assessments_create_plan"; parameters: { header: { "Idempotency-Key": string; "X-CSRFToken"?: string; }; }; requestBody: AssessmentPlanWrite; responses: { "201": DataAssessmentPlan; "400": ErrorEnvelope; "401": ErrorEnvelope; "403": ErrorEnvelope; "404": ErrorEnvelope; "409": ErrorEnvelope; "413": ErrorEnvelope; "415": ErrorEnvelope; "429": ErrorEnvelope; "503": ErrorEnvelope; }; };
   };
   "/assessment-plans/{plan_id}": {
@@ -1133,11 +1286,14 @@ export interface paths {
   "/assessment-items/{item_id}/cancel": {
     post: { operationId: "assessments_cancel_item"; parameters: { path: { "item_id": string; }; header: { "If-Match": string; "Idempotency-Key": string; "X-CSRFToken"?: string; }; }; requestBody: ReasonRequest; responses: { "200": DataAssessmentItem; "400": ErrorEnvelope; "401": ErrorEnvelope; "403": ErrorEnvelope; "404": ErrorEnvelope; "409": ErrorEnvelope; "413": ErrorEnvelope; "415": ErrorEnvelope; "429": ErrorEnvelope; "503": ErrorEnvelope; }; };
   };
+  "/terms/{term_id}/assessment-import-template": {
+    get: { operationId: "assessments_download_import_template"; parameters: { path: { "term_id": string; }; }; requestBody: never; responses: { "200": string; "400": ErrorEnvelope; "401": ErrorEnvelope; "403": ErrorEnvelope; "404": ErrorEnvelope; "409": ErrorEnvelope; "413": ErrorEnvelope; "415": ErrorEnvelope; "429": ErrorEnvelope; "503": ErrorEnvelope; }; };
+  };
   "/assessment-import-previews": {
-    post: { operationId: "assessments_preview_import"; parameters: { header: { "Idempotency-Key": string; "X-CSRFToken"?: string; }; }; requestBody: ImportPreviewRequest; responses: { "201": DataImportBatch; "400": ErrorEnvelope; "401": ErrorEnvelope; "403": ErrorEnvelope; "404": ErrorEnvelope; "409": ErrorEnvelope; "413": ErrorEnvelope; "415": ErrorEnvelope; "429": ErrorEnvelope; "503": ErrorEnvelope; }; };
+    post: { operationId: "assessments_preview_import"; parameters: { header: { "Idempotency-Key": string; "X-CSRFToken"?: string; }; }; requestBody: AssessmentImportPreviewRequest; responses: { "201": DataAssessmentImportBatch; "400": ErrorEnvelope; "401": ErrorEnvelope; "403": ErrorEnvelope; "404": ErrorEnvelope; "409": ErrorEnvelope; "413": ErrorEnvelope; "415": ErrorEnvelope; "429": ErrorEnvelope; "503": ErrorEnvelope; }; };
   };
   "/assessment-import-previews/{batch_id}/confirm": {
-    post: { operationId: "assessments_confirm_import"; parameters: { path: { "batch_id": string; }; header: { "If-Match": string; "Idempotency-Key": string; "X-CSRFToken"?: string; }; }; requestBody: ImportConfirmRequest; responses: { "200": DataReceipt; "400": ErrorEnvelope; "401": ErrorEnvelope; "403": ErrorEnvelope; "404": ErrorEnvelope; "409": ErrorEnvelope; "413": ErrorEnvelope; "415": ErrorEnvelope; "429": ErrorEnvelope; "503": ErrorEnvelope; }; };
+    post: { operationId: "assessments_confirm_import"; parameters: { path: { "batch_id": string; }; header: { "Idempotency-Key": string; "X-CSRFToken"?: string; }; }; requestBody: AssessmentImportConfirmRequest; responses: { "200": DataAssessmentImportReceipt; "400": ErrorEnvelope; "401": ErrorEnvelope; "403": ErrorEnvelope; "404": ErrorEnvelope; "409": ErrorEnvelope; "413": ErrorEnvelope; "415": ErrorEnvelope; "429": ErrorEnvelope; "503": ErrorEnvelope; }; };
   };
   "/me/tasks": {
     get: { operationId: "submissions_list_my_tasks"; parameters: { query: { "page"?: number; "page_size"?: number; "search"?: string; }; }; requestBody: never; responses: { "200": DataPageAssessmentItem; "400": ErrorEnvelope; "401": ErrorEnvelope; "403": ErrorEnvelope; "404": ErrorEnvelope; "409": ErrorEnvelope; "413": ErrorEnvelope; "415": ErrorEnvelope; "429": ErrorEnvelope; "503": ErrorEnvelope; }; };

@@ -28,6 +28,8 @@ def matches(value, schema):
     schema = resolve(schema)
     if "anyOf" in schema:
         return any(matches(value, s) for s in schema["anyOf"])
+    if "oneOf" in schema:
+        return sum(matches(value, s) for s in schema["oneOf"]) == 1
     kinds = schema.get("type", [])
     kinds = kinds if isinstance(kinds, list) else [kinds]
     for kind in kinds:

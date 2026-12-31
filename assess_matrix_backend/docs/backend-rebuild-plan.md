@@ -1,6 +1,6 @@
 # Assess Matrix — Backend rebuild master development plan
 
-**Status:** Phases 00–06 are complete. Phase07 implementation and focused SQLite response-contract verification are complete; applying migration 0007 and verifying transaction/lock behavior on the configured MySQL target remain pending. Owner-approved v2.8 adds term-scoped program, semester and curriculum setup; its existing term workbook derives setup links from explicit rows, and the dashboard includes one-click active module setup. U06 placement correction remains separately gated; U04, U05 and U07 policies remain scoped to dependent features.
+**Status:** Phases 00–08 are implemented. Phase07 imports and setup migrations 0001–0008 are applied to the clean-room MySQL database; MySQL transaction/lock verification remains pending. Phase08 assessment APIs and workbook are implemented, and migrations 0009 and assessments.0001 are applied. Phase09 task/submission/version/extension APIs are implemented, with 13 focused SQLite response-contract tests; the full backend suite passes 70 tests. Submission and extension migrations 0001–0002 are applied to MySQL and migration drift is clear. MySQL transaction/lock tests for import and submission flows remain pending. Owner-approved v2.12 records one minimal audited extension per student/item with the revised deadline surfaced to that student. Private files remain gated by U07. U06 placement correction and U05 missing/absent/excused grading states remain scoped to dependent features.
 **Branch:** `feat/backend-rebuild`
 **Baseline:** `feat/backend-rebuild` includes `feat/core-excel-global-entry` through merge commit `95b23f6` (24 December 2026). The rebuild uses only its clean-room requirements, not the legacy implementation as a design source.
 **Scope:** Backend, database, REST API, local verification and deployment readiness. Frontend changes are deferred until backend acceptance.
@@ -28,10 +28,10 @@
 | U01 | Account lifecycle and multiple active roles | Resolved: normalized unique email is the cross-term match and login ID; no separate university student/lecturer codes; reuse account/profile; new imports start with email as password and must change it after login; one account may hold student and lecturer roles selected separately. |
 | U02 | Actual program/semester mappings, common modules, split groups and elective exceptions | Resolved: require explicit active program/semester/module mappings and exact section matches; no inferred progression, cross-program roster or elective enrollment. |
 | U03 | Co-teaching same classroom and who can edit/submit | Resolved: allow multiple lecturers per offering; each assigned lecturer can submit for their section and view student rosters for other sections of the same term/program/semester/module. Preview must show all lecturers assigned to the same offering. |
-| U04 | Required assessment categories, total allocations, item consistency and marks precision | Use explicit authorized shared plan, configurable categories, direct decimal marks. Items may have section-specific dates; confirm whether names/structure must be identical too. Choose precision and rounding in 02–03; never silently round. |
-| U05 | Missing, absent, excused and late work policies | Record distinct states, block official result submission for unresolved cases. No automatic conversion to zero or penalty (08–11). |
+| U04 | Required assessment categories, total allocations, item consistency and marks precision | **Resolved 2026-12-27:** use a configurable category catalog and one shared plan per term/curriculum module. Category allocations must sum exactly to the plan total on activation. Sections share item code, name, category and allocated marks while dates and mode may vary. Administrators and assigned co-teachers manage draft plans/categories; administrators activate. Lecturers manage items for assigned offerings. Student Affairs is read-only. Use at most two decimal places, reject excess precision without rounding, and cap plan total at 100.00. |
+| U05 | Missing, absent, excused and late work policies | Owner decision recorded 2026-12-29: a lecturer may open late work for a specific student using a revised deadline. The safe interim behavior adds no automatic penalty. Missing, absent and excused handling remains open (08–11). |
 | U06 | Verification, official report scope and corrections after locking/publication | Admin and Student Affairs may preview and confirm term workbook setup. Lecturer submits, Student Affairs verifies/locks, Admin or Student Affairs publishes. Block changes to frozen evidence; document correction/supersession route before enabling it (11). |
-| U07 | Retention, privacy, recovery contact and external notification policy | Minimize data, private attachments, local synthetic tests, disable external delivery by default until policy/configuration confirmed (04/09/13–15). |
+| U07 | Retention, privacy, recovery contact and external notification policy | **Partial decision 2026-12-29:** minimal student/item/deadline/reason/granting actor extension records stay with the term assessment record. File retention/scanning, recovery and external delivery remain open; keep files private and delivery disabled until approved (04/09/13–15). |
 
 Phase 00 records confirmed answers and explicit temporary scope boundaries. Unresolved policies only block features that depend on them; the core design and independent implementation can continue. Do not invent rules or mark a policy confirmed on the user's behalf.
 
@@ -173,7 +173,7 @@ erDiagram
 
 - Use InnoDB, utf8mb4, named DB constraints, UTC timestamps with Asia/Yangon presentation; ISO date values for academic dates and timezone-aware activity dates.
 - Choose consistent BigAutoField or UUID strategy in Phase 03. Use stable public codes for Excel references, never raw database IDs in staff templates.
-- Use DecimalField with an agreed scale/capacity (proposed 2 decimal places, subject to U04); reject excess precision. Store exact marks; round only displayed percentages using documented policy. Define HTTP decimal representation consistently (proposed strings).
+- Use exact `DecimalField` values with two fractional digits for marks and allocations; reject excess precision without rounding. Plan totals are capped at 100.00. Store exact marks and round only displayed percentages under a documented display policy. HTTP decimal values are strings.
 - Index term + semester + section, offering + active assignment, enrollment + item, result state + offering, notification recipient + created_at; check actual query plans and avoid duplicated indexes.
 - Use restrictive FK deletion for academic evidence. Deactivate/archive referenced master records. Allow cleanup only for unreferenced drafts and expired operational staging under retention policy.
 - Enforce row-local checks and uniqueness in DB. Enforce cross-table/class membership, allocation sums, date overlap, optimistic revisions and state transitions in services with atomic transactions and row locking. Test MySQL locking and case/collation behavior; SQLite alone is insufficient.
@@ -369,7 +369,7 @@ flowchart TD
 
 ### Phase 07 — Term workbook and academic setup
 
-**Status:** Implementation complete for the approved v2.3/v2.8 safe scope. Academic setup is term-specific: Academic Year → Term → TermProgram → TermProgramSemester → TermCurriculumModule. Programs, semesters and curriculum mappings remain reusable global catalog records; each term gets its own active/inactive links, so a later term is entered independently and older term setup can be archived and retained. The v1.1 XLSX template, row validation, actor-bound preview, digest/revision confirmation, idempotency, atomic writes and import history are implemented and SQLite-tested. Migration 0007 and MySQL lock/transaction verification remain pending; see `backend-api-rebuild-backlog.md`.
+**Status:** Implementation complete for the approved v2.3/v2.8/v2.9 safe scope. Academic setup is term-specific: Academic Year → Term → TermProgram → TermProgramSemester → TermCurriculumModule. Programs, semesters and curriculum mappings remain reusable global catalog records; each term gets its own active/inactive links, so a later term is entered independently and older term setup can be archived and retained. The v1.1 academic workbook and v2.9 student/lecturer imports use preview, validation, idempotent atomic confirmation and audit. Four focused SQLite people-import response-contract tests pass. Migrations 0001–0008 are applied to the local clean-room MySQL database; MySQL lock/transaction verification remains pending. See `backend-api-rebuild-backlog.md`.
 
 **Depends on:** 05–06. **Deliverables:** versioned template, import preview/confirm/receipt APIs and generated example workbook.
 - [x] Build v1.1 `.xlsx` template with normalized email identity, term-scoped roll number, explicit active program/semester/module mapping rows and an available-before-term template route; confirmation materializes the v2.8 term-scoped hierarchy from those rows.
@@ -384,6 +384,7 @@ flowchart TD
 ### Phase 08 — Shared assessment plan and items
 
 **Depends on:** 06–07. **Deliverables:** assessment catalog/plan/item APIs, optional term workbook assessment sheets, allocation validation.
+- **Current status:** The owner approved [`contracts/v2.10-assessment-proposal.md`](../contracts/v2.10-assessment-proposal.md) on 2026-12-27. Shared plan, category, item and assessment-only workbook APIs are implemented. The full backend suite passes 70 tests, including 13 Phase09 submission/extension tests. Phase08 migrations are applied on configured MySQL; MySQL transaction/lock verification remains pending.
 - [ ] Implement shared plan keyed by term and curriculum module, category totals, activate revision, offering-specific activity item dates and modes.
 - [ ] Implement draft/activate plan, create/update/publish/cancel items; protect active grade evidence and prevent invalid budget changes.
 - [ ] Add optional plan/item sheets to the versioned workbook, scoped assessment-only template/preview/confirm, consistent transactions.
@@ -395,9 +396,12 @@ flowchart TD
 ### Phase 09 — Submission and private files
 
 **Depends on:** 08. **Deliverables:** task/submission/version/attachment/extension APIs.
-- [ ] Implement available task queries, online/in-person/hybrid flow, deadline/extension enforcement, immutable version history and replay handling.
+- **Status:** In progress. Task listing, text/URL submission versions, idempotent retries, staff submission reads, student-owned version reads, and per-student deadline extension grant/update are implemented. Assigned lecturers can grant a future deadline later than the original close to one active student/item; the action is audited, revision-guarded on update, and carries no automatic penalty. A student's `closes_at` reports their effective deadline. Thirteen focused SQLite DRF response-contract tests pass, and the full backend suite passes 70 tests. Submission and extension migrations are applied to configured MySQL; migration drift is clear. Private file operations remain gated by U07.
+- [x] Implement published task listing, text/URL submission versions, idempotent replay, staff submission listing and owner/assigned-lecturer version access with active-enrollment and permission checks.
+- [x] Implement per-student deadline extensions, audit, revision-safe updates and effective deadline enforcement.
+- [ ] Complete online/in-person/hybrid task behavior and remaining deadline boundary cases.
 - [ ] Implement private authenticated files, content/size validation, quarantine/scanning, retention and safe download headers; forbid public attachment paths.
-- [ ] Implement lecturer assigned-offering review and student own submission retrieval.
+- [x] Implement lecturer assigned-offering review and student own submission retrieval.
 - [ ] Tests: open/not-yet-open/closed/extended activity, invalid mode, foreign student/class, duplicate retry, version ordering, disallowed and oversized file, invalid file signature, unscanned file blocked, unauthorized download, time boundary.
 - [ ] Run API, storage, permission regression checks; document and commit.
 
@@ -528,9 +532,9 @@ The active `feat/backend-rebuild` branch contains the `feat/core-excel-global-en
 | 04 Foundation | Complete | MySQL migrations `accounts.0001`–`0003` and `audit.0001` applied on the confirmed fresh database; 16 DRF/OpenAPI tests, SQLite test migrations, system checks and migration drift check pass |
 | 05 Academic catalogs | Complete | `academics.0001_initial` applied on clean-room MySQL; 24 DRF/OpenAPI tests, term constraints, role checks, query budget and migration drift pass |
 | 06 Enrollment and teaching | Complete | Synthetic DRF/API and MySQL concurrency evidence recorded above; U06 correction remains separately gated |
-| 07 Term workbook and academic setup | Implementation complete; MySQL closeout pending | Approved v2.3/v2.8; term-scoped links, workbook derivation, active roster enforcement and responsive setup UI; focused SQLite response-contract tests pass; MySQL migration/lock checks pending |
-| 08 Assessment planning | Pending | — |
-| 09 Submissions | Pending | — |
+| 07 Term workbook and academic setup | Implementation complete; MySQL lock closeout pending | Approved v2.3/v2.8/v2.9; term-scoped links, active roster enforcement, people workbook imports, responsive setup/import screens, SQLite response-contract tests and migrations 0001–0008 on local MySQL |
+| 08 Assessment planning | Implementation complete; MySQL transaction/lock closeout pending | Approved v2.10, assessment setup APIs and workbook, generated artifacts validate, full 70-test suite passes |
+| 09 Submissions | In progress | Approved v2.12 late-access record; six operations implemented, 13 focused SQLite contract tests, migrations applied to MySQL, migration drift clear; private files remain U07-gated |
 | 10 Direct marking | Pending | — |
 | 11 Official results | Pending | — |
 | 12 Analytics | Pending | — |
@@ -538,4 +542,4 @@ The active `feat/backend-rebuild` branch contains the `feat/core-excel-global-en
 | 14 Integration verification | Pending | — |
 | 15 Release handoff | Pending | — |
 
-**Next action:** Verify the configured MySQL target is the intended clean-room database before applying the additive term-setup migration, then check migration and transaction/lock behavior before closing Phase07. Keep U06 placement correction and U07 recovery scoped to their unresolved policies. Do not point this backend at the legacy database.
+**Next action:** Continue Phase09 with the U07 private attachment policy, then implement only the approved storage and scanning behavior. Keep Phase07 and Phase09 MySQL transaction/lock checks and U06 placement correction tracked separately. Do not point this backend at the legacy database.

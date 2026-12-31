@@ -83,11 +83,19 @@ def main() -> None:
               ("Placements", [["student_email", "display_name", "program_code", "semester_number", "roll_number", "section_code"], ["student@example.invalid", "Synthetic Student", "CS", 3, "SYN-001", "A"]]),
               ("ModuleAssignments", [["program_code", "semester_number", "module_code", "module_name", "section_code", "lecturer_email", "lecturer_name"], ["CS", 3, "SYN-CS301", "Synthetic Module", "A", "lecturer@example.invalid", "Synthetic Lecturer"]])], "term-setup-synthetic.xlsx")
     workbook([("Modules", [["code", "name", "semester_number"], ["SYN-CS301", "Synthetic Foundations", 3], ["SYN-CS302", "Synthetic Data", 3]])], "module-catalog-synthetic.xlsx")
-    workbook([("Assessment Plans", [["module_code", "program_code", "semester_number", "plan_total", "category_code", "category_allocated_marks"], ["SYN-CS301", "CS", 3, "40.00", "SYN-QUIZ", "10.00"]]),
-              ("Assessment Items", [["module_code", "program_code", "semester_number", "section", "category_code", "item_code", "item_name", "allocated_marks", "mode", "opens_at", "closes_at"], ["SYN-CS301", "CS", 3, "A", "SYN-QUIZ", "QUIZ-01", "Synthetic quiz", "10.00", "online", "2027-02-01T09:00:00+06:30", "2027-02-05T17:00:00+06:30"]])], "assessment-setup-synthetic.xlsx")
+    roll_call = [[], [], [], [], ["Third Year (CS) Section (A)"], ["", "Roll Prefix", "Seat", "Student Name"], [], ["", "SYN-CS", 301, "Example Student"]]
+    workbook([("3CS (A)", roll_call)], "student-rollcall-synthetic.xlsx")
+    workbook([("AssessmentPlans", [["program_code", "semester_number", "module_code", "total_mark", "scheduled_start_at", "scheduled_end_at"],
+              ["CS", 3, "SYN-CS301", "40.00", "2027-01-10T09:00:00+06:30", "2027-04-20T17:00:00+06:30"]]),
+              ("PlanCategories", [["program_code", "semester_number", "module_code", "category_code", "allocated_marks", "position"],
+              ["CS", 3, "SYN-CS301", "SYN-ASSIGN", "10.00", 1], ["CS", 3, "SYN-CS301", "SYN-PRACTICAL", "15.00", 2],
+              ["CS", 3, "SYN-CS301", "SYN-TUTORIAL", "10.00", 3], ["CS", 3, "SYN-CS301", "SYN-QUIZ", "5.00", 4]]),
+              ("AssessmentItems", [["program_code", "semester_number", "module_code", "section_code", "item_code", "item_name", "category_code", "distributed_mark", "mode_code", "opens_at", "closes_at"],
+              ["CS", 3, "SYN-CS301", "A", "QUIZ-01", "Synthetic quiz", "SYN-QUIZ", "5.00", "online", "2027-02-01T09:00:00+06:30", "2027-02-05T17:00:00+06:30"],
+              ["CS", 3, "SYN-CS301", "B", "QUIZ-01", "Synthetic quiz", "SYN-QUIZ", "5.00", "in_person", "2027-02-02T09:00:00+06:30", "2027-02-06T17:00:00+06:30"]])], "assessment-setup-synthetic.xlsx")
     workbook([("Markbook", [["student_email", "roll_number", "item_code", "total_mark", "grading_state", "feedback"], ["student@example.invalid", "SYN-001", "QUIZ-01", "8.50", "graded", "Synthetic feedback"]])], "markbook-synthetic.xlsx")
     synthetic_pdf()
-    print("Created four synthetic contract fixtures")
+    print("Created five synthetic contract fixtures")
 
 
 if __name__ == "__main__":

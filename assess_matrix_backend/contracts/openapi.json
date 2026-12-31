@@ -2,8 +2,8 @@
   "openapi": "3.1.2",
   "info": {
     "title": "Assess Matrix Clean-Room API",
-    "version": "2.8.0",
-    "description": "Owner-approved v2.8 adds term-scoped program, semester, and curriculum setup with atomic bulk linking and import derivation."
+    "version": "2.12.0",
+    "description": "Owner-approved v2.12 stores minimal audited per-student deadline extensions with term assessment records; private files remain gated."
   },
   "servers": [
     {
@@ -11724,6 +11724,677 @@
         }
       }
     },
+    "/people-import-previews": {
+      "post": {
+        "operationId": "imports_preview_people_workbook",
+        "summary": "Validate and stage roll-call or timetable people data",
+        "tags": [
+          "Imports"
+        ],
+        "description": "Allowed roles: administrator Send kind=student_roll_call with 1\u201320 .xlsx files and term_id, or kind=lecturer_timetable with exactly one .xls file and no term_id. Each file is at most 10 MiB; student uploads are at most 50 MiB total. Student rows are read from row 8 after the class heading in A5 and headers in row 6; roll prefix/suffix/name are columns B/C/D. Lecturer names come from timetable summary columns A/B/F. Optional StudentEmails or LecturerEmails sheets map normalized names/placements to email. A first import may allocate email placeholders only when no identity for that kind already exists; subsequent imports require complete mappings. Preview writes nothing; confirmation only writes accounts, role/profile links and student term placements. It never changes modules, offerings or teaching assignments.",
+        "x-allowed-roles": [
+          "administrator"
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "X-CSRFToken",
+            "in": "header",
+            "required": false,
+            "description": "Required when authenticated with the browser session cookie; not used with bearer tokens.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PeopleImportPreviewRequest"
+              },
+              "examples": {
+                "PeopleImportPreview": {
+                  "$ref": "#/components/examples/PeopleImportPreview"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataPeopleImportBatch"
+                },
+                "examples": {
+                  "PeopleImportBatchResponse": {
+                    "$ref": "#/components/examples/PeopleImportBatchResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "ValidationError": {
+                    "$ref": "#/components/examples/ValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role or object permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Object missing or outside caller scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State, revision or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "RevisionConflict": {
+                    "$ref": "#/components/examples/RevisionConflict"
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request or file exceeds the documented limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported media type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "imports_list_people_workbooks",
+        "summary": "Read people import preview history",
+        "tags": [
+          "Imports"
+        ],
+        "description": "Allowed roles: administrator",
+        "x-allowed-roles": [
+          "administrator"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataPagePeopleImportBatch"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "ValidationError": {
+                    "$ref": "#/components/examples/ValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role or object permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Object missing or outside caller scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State, revision or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "RevisionConflict": {
+                    "$ref": "#/components/examples/RevisionConflict"
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request or file exceeds the documented limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported media type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/people-import-previews/{batch_id}": {
+      "get": {
+        "operationId": "imports_get_people_workbook",
+        "summary": "Read a people import preview",
+        "tags": [
+          "Imports"
+        ],
+        "description": "Allowed roles: administrator",
+        "x-allowed-roles": [
+          "administrator"
+        ],
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataPeopleImportBatch"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "ValidationError": {
+                    "$ref": "#/components/examples/ValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role or object permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Object missing or outside caller scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State, revision or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "RevisionConflict": {
+                    "$ref": "#/components/examples/RevisionConflict"
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request or file exceeds the documented limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported media type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/people-import-previews/{batch_id}/confirm": {
+      "post": {
+        "operationId": "imports_confirm_people_workbook",
+        "summary": "Atomically confirm a current people import preview",
+        "tags": [
+          "Imports"
+        ],
+        "description": "Allowed roles: administrator",
+        "x-allowed-roles": [
+          "administrator"
+        ],
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "X-CSRFToken",
+            "in": "header",
+            "required": false,
+            "description": "Required when authenticated with the browser session cookie; not used with bearer tokens.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleImportConfirmRequest"
+              },
+              "examples": {
+                "PeopleImportConfirm": {
+                  "$ref": "#/components/examples/PeopleImportConfirm"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataPeopleImportReceipt"
+                },
+                "examples": {
+                  "PeopleImportReceiptResponse": {
+                    "$ref": "#/components/examples/PeopleImportReceiptResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "ValidationError": {
+                    "$ref": "#/components/examples/ValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role or object permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Object missing or outside caller scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State, revision or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "RevisionConflict": {
+                    "$ref": "#/components/examples/RevisionConflict"
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request or file exceeds the documented limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported media type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/assessment-categories": {
       "get": {
         "operationId": "assessments_list_categories",
@@ -11896,7 +12567,7 @@
         "tags": [
           "Assessments"
         ],
-        "description": "Allowed roles: administrator",
+        "description": "Allowed roles: administrator Category codes are normalized to uppercase and are unique. New categories are active. Only Administrators can create catalog categories.",
         "x-allowed-roles": [
           "administrator"
         ],
@@ -12053,6 +12724,178 @@
         }
       }
     },
+    "/assessment-categories/{category_id}": {
+      "patch": {
+        "operationId": "assessments_update_category_status",
+        "summary": "Activate or deactivate an assessment category",
+        "tags": [
+          "Assessments"
+        ],
+        "description": "Allowed roles: administrator The category code and name remain stable after creation. Deactivation prevents new plan allocations and does not remove existing allocation evidence.",
+        "x-allowed-roles": [
+          "administrator"
+        ],
+        "parameters": [
+          {
+            "name": "category_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "description": "Current quoted resource revision. Terms use setup_revision; other resources use revision. Stale revisions return 409.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\"[1-9][0-9]*\"$"
+            }
+          },
+          {
+            "name": "X-CSRFToken",
+            "in": "header",
+            "required": false,
+            "description": "Required when authenticated with the browser session cookie; not used with bearer tokens.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssessmentCategoryStatusWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataAssessmentCategory"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "ValidationError": {
+                    "$ref": "#/components/examples/ValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role or object permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Object missing or outside caller scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State, revision or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "RevisionConflict": {
+                    "$ref": "#/components/examples/RevisionConflict"
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request or file exceeds the documented limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported media type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/assessment-plans": {
       "get": {
         "operationId": "assessments_list_plans",
@@ -12060,12 +12903,13 @@
         "tags": [
           "Assessments"
         ],
-        "description": "Allowed roles: administrator, student_affairs, lecturer",
+        "description": "Allowed roles: administrator, student_affairs, lecturer Plans are unique by term and curriculum module. Administrators and Student Affairs can list all plans. Lecturers see plans for modules where they have an active offering assignment.",
         "x-allowed-roles": [
           "administrator",
           "student_affairs",
           "lecturer"
         ],
+        "x-object-scope": "administrators_and_student_affairs_may_read_all_plans; lecturers_may_access_plans_for_their_assigned_offerings_in_the_same_term_and_curriculum_module",
         "parameters": [
           {
             "name": "page",
@@ -12107,7 +12951,7 @@
             }
           },
           {
-            "name": "module_id",
+            "name": "curriculum_module_id",
             "in": "query",
             "required": false,
             "schema": {
@@ -12239,19 +13083,16 @@
       },
       "post": {
         "operationId": "assessments_create_plan",
-        "summary": "Create a draft plan for a module and responsible lecturer",
+        "summary": "Create a shared draft plan for a term and curriculum module",
         "tags": [
           "Assessments"
         ],
-        "description": "Allowed roles: administrator, lecturer",
+        "description": "Allowed roles: administrator, lecturer One shared plan covers every section offering for the selected curriculum module in the term. A plan total must be greater than zero and at most 100.00. Assigned co-teachers may manage draft plans; an Administrator activates a plan.",
         "x-allowed-roles": [
           "administrator",
           "lecturer"
         ],
-        "x-open-decision-gates": [
-          "U03",
-          "U04"
-        ],
+        "x-object-scope": "administrators_and_student_affairs_may_read_all_plans; lecturers_may_access_plans_for_their_assigned_offerings_in_the_same_term_and_curriculum_module",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -12428,6 +13269,7 @@
           "student_affairs",
           "lecturer"
         ],
+        "x-object-scope": "administrators_and_student_affairs_may_read_all_plans; lecturers_may_access_plans_for_their_assigned_offerings_in_the_same_term_and_curriculum_module",
         "parameters": [
           {
             "name": "plan_id",
@@ -12561,19 +13403,16 @@
       },
       "patch": {
         "operationId": "assessments_update_plan",
-        "summary": "Update a draft assessment plan",
+        "summary": "Update a shared draft assessment plan",
         "tags": [
           "Assessments"
         ],
-        "description": "Allowed roles: administrator, lecturer",
+        "description": "Allowed roles: administrator, lecturer The complete mutable plan fields are required. Only draft plans can change. A plan category allocation set must exactly equal the plan total before activation.",
         "x-allowed-roles": [
           "administrator",
           "lecturer"
         ],
-        "x-open-decision-gates": [
-          "U03",
-          "U04"
-        ],
+        "x-object-scope": "administrators_and_student_affairs_may_read_all_plans; lecturers_may_access_plans_for_their_assigned_offerings_in_the_same_term_and_curriculum_module",
         "parameters": [
           {
             "name": "plan_id",
@@ -12742,14 +13581,12 @@
         "tags": [
           "Assessments"
         ],
-        "description": "Allowed roles: administrator, lecturer",
+        "description": "Allowed roles: administrator, lecturer Replaces the complete category allocation set on a draft plan. Each allocation is positive, uses at most two decimal places, and the total must equal the plan total before activation.",
         "x-allowed-roles": [
           "administrator",
           "lecturer"
         ],
-        "x-open-decision-gates": [
-          "U04"
-        ],
+        "x-object-scope": "administrators_and_student_affairs_may_read_all_plans; lecturers_may_access_plans_for_their_assigned_offerings_in_the_same_term_and_curriculum_module",
         "parameters": [
           {
             "name": "plan_id",
@@ -12922,6 +13759,7 @@
           "student_affairs",
           "lecturer"
         ],
+        "x-object-scope": "administrators_and_student_affairs_may_read_all_plans; lecturers_may_access_plans_for_their_assigned_offerings_in_the_same_term_and_curriculum_module",
         "parameters": [
           {
             "name": "plan_id",
@@ -13087,17 +13925,15 @@
     "/assessment-plans/{plan_id}/activate": {
       "post": {
         "operationId": "assessments_activate_plan",
-        "summary": "Activate a complete authorized plan",
+        "summary": "Activate a complete shared plan",
         "tags": [
           "Assessments"
         ],
-        "description": "Allowed roles: administrator",
+        "description": "Allowed roles: administrator Activation requires at least one active category and an exact positive allocation sum equal to total_mark. A plan can be activated once.",
         "x-allowed-roles": [
           "administrator"
         ],
-        "x-open-decision-gates": [
-          "U04"
-        ],
+        "x-object-scope": "administrators_and_student_affairs_may_read_all_plans; lecturers_may_access_plans_for_their_assigned_offerings_in_the_same_term_and_curriculum_module",
         "parameters": [
           {
             "name": "plan_id",
@@ -13276,14 +14112,14 @@
         "tags": [
           "Assessments"
         ],
-        "description": "Allowed roles: administrator, student_affairs, lecturer, student",
+        "description": "Allowed roles: administrator, student_affairs, lecturer, student Students see published items only when actively enrolled in the offering. Assigned lecturers may view items for other section offerings of the same term and curriculum module.",
         "x-allowed-roles": [
           "administrator",
           "student_affairs",
           "lecturer",
           "student"
         ],
-        "x-object-scope": "offering_scope_and_assignment_checked_before_pagination_or_detail_response",
+        "x-object-scope": "administrators_and_student_affairs_may_read_all_offerings; assigned_lecturers_may_read_offerings_for_the_same_term_and_curriculum_module_but_write_only_their_assigned_offering; students_may_read_published_items_for_their_own_enrolled_offering",
         "parameters": [
           {
             "name": "offering_id",
@@ -13447,20 +14283,16 @@
       },
       "post": {
         "operationId": "assessments_create_item",
-        "summary": "Create a draft assessment item",
+        "summary": "Create a draft assessment item for an offering",
         "tags": [
           "Assessments"
         ],
-        "description": "Allowed roles: administrator, lecturer",
+        "description": "Allowed roles: administrator, lecturer The selected offering must belong to a draft or active plan. The plan category must belong to that plan. An assigned lecturer may create items only for their own offering. Matching item codes across sections must keep the same name, category, and allocated marks. Dates and mode may vary.",
         "x-allowed-roles": [
           "administrator",
           "lecturer"
         ],
-        "x-object-scope": "offering_scope_and_assignment_checked_before_pagination_or_detail_response",
-        "x-open-decision-gates": [
-          "U03",
-          "U04"
-        ],
+        "x-object-scope": "administrators_and_student_affairs_may_read_all_offerings; assigned_lecturers_may_read_offerings_for_the_same_term_and_curriculum_module_but_write_only_their_assigned_offering; students_may_read_published_items_for_their_own_enrolled_offering",
         "parameters": [
           {
             "name": "offering_id",
@@ -13520,6 +14352,11 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DataAssessmentItem"
+                },
+                "examples": {
+                  "AssessmentItemResponse": {
+                    "$ref": "#/components/examples/AssessmentItemResponse"
+                  }
                 }
               }
             }
@@ -13779,16 +14616,12 @@
         "tags": [
           "Assessments"
         ],
-        "description": "Allowed roles: administrator, lecturer",
+        "description": "Allowed roles: administrator, lecturer Only draft items may change. An assigned lecturer may update an item only in their own offering. Matching item codes across sections must keep the same name, category, and allocated marks.",
         "x-allowed-roles": [
           "administrator",
           "lecturer"
         ],
         "x-object-scope": "student_ownership_or_assigned_offering_checked_before_data_access",
-        "x-open-decision-gates": [
-          "U03",
-          "U04"
-        ],
         "parameters": [
           {
             "name": "item_id",
@@ -13957,15 +14790,12 @@
         "tags": [
           "Assessments"
         ],
-        "description": "Allowed roles: administrator, lecturer",
+        "description": "Allowed roles: administrator, lecturer Publishing requires the parent plan to be active, a valid item allocation, and a matching structure across sections for any existing matching item code.",
         "x-allowed-roles": [
           "administrator",
           "lecturer"
         ],
         "x-object-scope": "student_ownership_or_assigned_offering_checked_before_data_access",
-        "x-open-decision-gates": [
-          "U04"
-        ],
         "parameters": [
           {
             "name": "item_id",
@@ -14144,7 +14974,7 @@
         "tags": [
           "Assessments"
         ],
-        "description": "Allowed roles: administrator, lecturer",
+        "description": "Allowed roles: administrator, lecturer Cancellation is rejected when protected submissions or grade evidence exist.",
         "x-allowed-roles": [
           "administrator",
           "lecturer"
@@ -14321,6 +15151,151 @@
         }
       }
     },
+    "/terms/{term_id}/assessment-import-template": {
+      "get": {
+        "operationId": "assessments_download_import_template",
+        "summary": "Download an assessment-only term setup workbook",
+        "tags": [
+          "Assessments"
+        ],
+        "description": "Allowed roles: administrator, student_affairs The workbook contains clean AssessmentPlans, PlanCategories and AssessmentItems sheets. Program and semester columns disambiguate curriculum-module codes.",
+        "x-allowed-roles": [
+          "administrator",
+          "student_affairs"
+        ],
+        "parameters": [
+          {
+            "name": "term_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized file response",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "ValidationError": {
+                    "$ref": "#/components/examples/ValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role or object permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Object missing or outside caller scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State, revision or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "RevisionConflict": {
+                    "$ref": "#/components/examples/RevisionConflict"
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request or file exceeds the documented limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported media type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/assessment-import-previews": {
       "post": {
         "operationId": "assessments_preview_import",
@@ -14328,14 +15303,10 @@
         "tags": [
           "Assessments"
         ],
-        "description": "Allowed roles: administrator, lecturer",
+        "description": "Allowed roles: administrator, student_affairs Accepts one .xlsx workbook up to 10 MiB. Preview writes no academic data. The workbook must contain the documented AssessmentPlans, PlanCategories and AssessmentItems sheets and resolve through active term mappings.",
         "x-allowed-roles": [
           "administrator",
-          "lecturer"
-        ],
-        "x-open-decision-gates": [
-          "U02",
-          "U04"
+          "student_affairs"
         ],
         "parameters": [
           {
@@ -14371,7 +15342,7 @@
           "content": {
             "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/ImportPreviewRequest"
+                "$ref": "#/components/schemas/AssessmentImportPreviewRequest"
               },
               "examples": {
                 "AssessmentImportPreview": {
@@ -14387,7 +15358,12 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DataImportBatch"
+                  "$ref": "#/components/schemas/DataAssessmentImportBatch"
+                },
+                "examples": {
+                  "AssessmentImportBatchResponse": {
+                    "$ref": "#/components/examples/AssessmentImportBatchResponse"
+                  }
                 }
               }
             }
@@ -14502,14 +15478,10 @@
         "tags": [
           "Assessments"
         ],
-        "description": "Allowed roles: administrator, lecturer",
+        "description": "Allowed roles: administrator, student_affairs Confirmation is atomic and idempotent. It rechecks the preview digest, term assessment revision, active mapping scope and permissions. Any invalid or stale row applies no writes.",
         "x-allowed-roles": [
           "administrator",
-          "lecturer"
-        ],
-        "x-open-decision-gates": [
-          "U02",
-          "U04"
+          "student_affairs"
         ],
         "parameters": [
           {
@@ -14518,16 +15490,6 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
-          },
-          {
-            "name": "If-Match",
-            "in": "header",
-            "required": true,
-            "description": "Current quoted resource revision. Terms use setup_revision; other resources use revision. Stale revisions return 409.",
-            "schema": {
-              "type": "string",
-              "pattern": "^\"[1-9][0-9]*\"$"
             }
           },
           {
@@ -14563,7 +15525,12 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ImportConfirmRequest"
+                "$ref": "#/components/schemas/AssessmentImportConfirmRequest"
+              },
+              "examples": {
+                "AssessmentImportConfirm": {
+                  "$ref": "#/components/examples/AssessmentImportConfirm"
+                }
               }
             }
           }
@@ -14574,7 +15541,12 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DataReceipt"
+                  "$ref": "#/components/schemas/DataAssessmentImportReceipt"
+                },
+                "examples": {
+                  "AssessmentImportReceiptResponse": {
+                    "$ref": "#/components/examples/AssessmentImportReceiptResponse"
+                  }
                 }
               }
             }
@@ -14689,7 +15661,7 @@
         "tags": [
           "Submissions"
         ],
-        "description": "Allowed roles: student",
+        "description": "Allowed roles: student For a student with an extension, closes_at is that student's revised effective deadline; otherwise it is the item's scheduled close.",
         "x-allowed-roles": [
           "student"
         ],
@@ -15029,7 +16001,7 @@
         "tags": [
           "Submissions"
         ],
-        "description": "Allowed roles: student",
+        "description": "Allowed roles: student Until U07 approves private file handling, attachment_ids must be an empty array; text and URL payloads are supported.",
         "x-allowed-roles": [
           "student"
         ],
@@ -15708,17 +16680,13 @@
         "tags": [
           "Submissions"
         ],
-        "description": "Allowed roles: administrator, student_affairs, lecturer",
+        "description": "Allowed roles: administrator, student_affairs, lecturer An assigned lecturer may grant late access to one currently enrolled student by setting a future revised deadline later than the item's original close. Only one extension exists for each student/item; PATCH revises it. The audited record stores the student, item, revised deadline, reason and granting actor, retained with the term assessment record. No automatic late penalty is applied. Private uploads remain gated by U07.",
         "x-allowed-roles": [
           "administrator",
           "student_affairs",
           "lecturer"
         ],
         "x-object-scope": "student_ownership_or_assigned_offering_checked_before_data_access",
-        "x-open-decision-gates": [
-          "U05",
-          "U07"
-        ],
         "parameters": [
           {
             "name": "item_id",
@@ -15887,15 +16855,11 @@
         "tags": [
           "Submissions"
         ],
-        "description": "Allowed roles: administrator, student_affairs, lecturer",
+        "description": "Allowed roles: administrator, student_affairs, lecturer The student and assessment item scope cannot change. A revised deadline must be in the future and after the item's original close. If-Match protects the extension revision. No automatic late penalty is applied.",
         "x-allowed-roles": [
           "administrator",
           "student_affairs",
           "lecturer"
-        ],
-        "x-open-decision-gates": [
-          "U05",
-          "U07"
         ],
         "parameters": [
           {
@@ -21468,6 +22432,12 @@
         "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$",
         "description": "Exact non-negative decimal text. Precision and scale remain subject to U04; the server never rounds input."
       },
+      "AssessmentMark": {
+        "type": "string",
+        "maxLength": 6,
+        "pattern": "^(?:0|[1-9][0-9]?)(?:\\.[0-9]{1,2})?$|^100(?:\\.0{1,2})?$",
+        "description": "Exact assessment mark or allocation from 0.00 through 100.00, with at most two fractional digits. The server rejects excess precision without rounding."
+      },
       "Date": {
         "type": "string",
         "format": "date"
@@ -22252,6 +23222,10 @@
           },
           "is_active": {
             "type": "boolean"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
           }
         },
         "additionalProperties": false,
@@ -22259,7 +23233,8 @@
           "id",
           "code",
           "name",
-          "is_active"
+          "is_active",
+          "revision"
         ]
       },
       "PlanCategory": {
@@ -22275,7 +23250,7 @@
             "type": "string"
           },
           "allocated_marks": {
-            "$ref": "#/components/schemas/DecimalString"
+            "$ref": "#/components/schemas/AssessmentMark"
           },
           "position": {
             "type": "integer",
@@ -22300,14 +23275,11 @@
           "term_id": {
             "$ref": "#/components/schemas/Id"
           },
-          "module_id": {
-            "$ref": "#/components/schemas/Id"
-          },
-          "lecturer_id": {
+          "curriculum_module_id": {
             "$ref": "#/components/schemas/Id"
           },
           "total_mark": {
-            "$ref": "#/components/schemas/DecimalString"
+            "$ref": "#/components/schemas/AssessmentMark"
           },
           "scheduled_start_at": {
             "anyOf": [
@@ -22352,8 +23324,7 @@
         "required": [
           "id",
           "term_id",
-          "module_id",
-          "lecturer_id",
+          "curriculum_module_id",
           "total_mark",
           "scheduled_start_at",
           "scheduled_end_at",
@@ -22371,6 +23342,9 @@
           "assessment_plan_id": {
             "$ref": "#/components/schemas/Id"
           },
+          "plan_category_id": {
+            "$ref": "#/components/schemas/Id"
+          },
           "module_offering_id": {
             "$ref": "#/components/schemas/Id"
           },
@@ -22381,7 +23355,7 @@
             "type": "string"
           },
           "distributed_mark": {
-            "$ref": "#/components/schemas/DecimalString"
+            "$ref": "#/components/schemas/AssessmentMark"
           },
           "mode_code": {
             "type": "string",
@@ -22429,6 +23403,7 @@
         "required": [
           "id",
           "assessment_plan_id",
+          "plan_category_id",
           "module_offering_id",
           "item_code",
           "item_name",
@@ -22455,7 +23430,7 @@
           "total_mark": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/DecimalString"
+                "$ref": "#/components/schemas/AssessmentMark"
               },
               {
                 "type": "null"
@@ -23099,6 +24074,586 @@
           },
           "result_counts": {
             "$ref": "#/components/schemas/ModuleImportCounts"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "confirmed_at",
+          "result_counts"
+        ]
+      },
+      "PeopleImportCounts": {
+        "type": "object",
+        "properties": {
+          "accounts_created": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "student_profiles_created": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "lecturer_profiles_created": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "student_roles_added": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "lecturer_roles_added": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "placements_created": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "placements_updated": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "placements_unchanged": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "source_rows_deduplicated": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "accounts_created",
+          "student_profiles_created",
+          "lecturer_profiles_created",
+          "student_roles_added",
+          "lecturer_roles_added",
+          "placements_created",
+          "placements_updated",
+          "placements_unchanged",
+          "source_rows_deduplicated"
+        ]
+      },
+      "StudentPeopleImportRow": {
+        "type": "object",
+        "properties": {
+          "source_file": {
+            "type": "string"
+          },
+          "sheet": {
+            "type": "string"
+          },
+          "source_row": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "email"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "profile_action": {
+            "type": "string",
+            "enum": [
+              "create",
+              "add_role_profile",
+              "reuse"
+            ]
+          },
+          "placement_action": {
+            "type": "string",
+            "enum": [
+              "create",
+              "update",
+              "unchanged"
+            ]
+          },
+          "program_code": {
+            "type": "string"
+          },
+          "semester_number": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "section_code": {
+            "type": "string"
+          },
+          "roll_number": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "source_file",
+          "sheet",
+          "source_row",
+          "display_name",
+          "email",
+          "profile_action",
+          "placement_action",
+          "program_code",
+          "semester_number",
+          "section_code",
+          "roll_number"
+        ]
+      },
+      "LecturerPeopleImportRow": {
+        "type": "object",
+        "properties": {
+          "source_file": {
+            "type": "string"
+          },
+          "sheet": {
+            "type": "string"
+          },
+          "source_row": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "lecturer_name": {
+            "type": "string"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "email"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "profile_action": {
+            "type": "string",
+            "enum": [
+              "create",
+              "add_role_profile",
+              "reuse"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "source_file",
+          "sheet",
+          "source_row",
+          "lecturer_name",
+          "email",
+          "profile_action"
+        ]
+      },
+      "PeopleImportRow": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/StudentPeopleImportRow"
+          },
+          {
+            "$ref": "#/components/schemas/LecturerPeopleImportRow"
+          }
+        ]
+      },
+      "PeopleImportBatch": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "student_roll_call",
+              "lecturer_timetable"
+            ]
+          },
+          "term_id": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Id"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "previewed",
+              "confirmed",
+              "expired"
+            ]
+          },
+          "expires_at": {
+            "$ref": "#/components/schemas/DateTime"
+          },
+          "preview_digest": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportRowIssue"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportRowIssue"
+            }
+          },
+          "proposed_counts": {
+            "$ref": "#/components/schemas/PeopleImportCounts"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PeopleImportRow"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "term_id",
+          "state",
+          "expires_at",
+          "preview_digest",
+          "errors",
+          "warnings",
+          "proposed_counts",
+          "rows"
+        ]
+      },
+      "PeopleImportReceipt": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "confirmed_at": {
+            "$ref": "#/components/schemas/DateTime"
+          },
+          "result_counts": {
+            "$ref": "#/components/schemas/PeopleImportCounts"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "confirmed_at",
+          "result_counts"
+        ]
+      },
+      "AssessmentImportCounts": {
+        "type": "object",
+        "properties": {
+          "plans_created": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "plans_updated": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "plans_unchanged": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "plan_categories_written": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "items_created": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "items_updated": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "items_unchanged": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "plans_created",
+          "plans_updated",
+          "plans_unchanged",
+          "plan_categories_written",
+          "items_created",
+          "items_updated",
+          "items_unchanged"
+        ]
+      },
+      "AssessmentImportRow": {
+        "type": "object",
+        "properties": {
+          "source_file": {
+            "type": "string"
+          },
+          "sheet": {
+            "type": "string"
+          },
+          "row": {
+            "type": "integer",
+            "minimum": 2
+          },
+          "record_type": {
+            "type": "string",
+            "enum": [
+              "plan",
+              "category",
+              "item"
+            ]
+          },
+          "program_code": {
+            "type": "string"
+          },
+          "semester_number": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "module_code": {
+            "type": "string"
+          },
+          "section_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "item_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "item_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "total_mark": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssessmentMark"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "allocated_marks": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssessmentMark"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "distributed_mark": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssessmentMark"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mode_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "online",
+              "in_person",
+              "hybrid",
+              null
+            ]
+          },
+          "scheduled_start_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DateTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scheduled_end_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DateTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "opens_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DateTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "closes_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DateTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "position": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "create",
+              "update",
+              "unchanged"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "source_file",
+          "sheet",
+          "row",
+          "record_type",
+          "program_code",
+          "semester_number",
+          "module_code",
+          "section_code",
+          "category_code",
+          "item_code",
+          "item_name",
+          "total_mark",
+          "allocated_marks",
+          "distributed_mark",
+          "mode_code",
+          "scheduled_start_at",
+          "scheduled_end_at",
+          "opens_at",
+          "closes_at",
+          "position",
+          "action"
+        ]
+      },
+      "AssessmentImportBatch": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "term_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "previewed",
+              "confirmed",
+              "expired"
+            ]
+          },
+          "expires_at": {
+            "$ref": "#/components/schemas/DateTime"
+          },
+          "base_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "preview_digest": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportRowIssue"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportRowIssue"
+            }
+          },
+          "proposed_counts": {
+            "$ref": "#/components/schemas/AssessmentImportCounts"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssessmentImportRow"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "term_id",
+          "state",
+          "expires_at",
+          "base_revision",
+          "preview_digest",
+          "errors",
+          "warnings",
+          "proposed_counts",
+          "rows"
+        ]
+      },
+      "AssessmentImportReceipt": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "confirmed_at": {
+            "$ref": "#/components/schemas/DateTime"
+          },
+          "result_counts": {
+            "$ref": "#/components/schemas/AssessmentImportCounts"
           }
         },
         "additionalProperties": false,
@@ -24097,6 +25652,92 @@
           "data"
         ]
       },
+      "PagePeopleImportBatch": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PeopleImportBatch"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/Page"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "results",
+          "page"
+        ]
+      },
+      "DataPeopleImportBatch": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PeopleImportBatch"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ]
+      },
+      "DataPagePeopleImportBatch": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PagePeopleImportBatch"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ]
+      },
+      "PageAssessmentImportBatch": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssessmentImportBatch"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/Page"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "results",
+          "page"
+        ]
+      },
+      "DataAssessmentImportBatch": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AssessmentImportBatch"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ]
+      },
+      "DataPageAssessmentImportBatch": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PageAssessmentImportBatch"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ]
+      },
       "PageNotification": {
         "type": "object",
         "properties": {
@@ -24556,6 +26197,30 @@
         "properties": {
           "data": {
             "$ref": "#/components/schemas/ModuleImportReceipt"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ]
+      },
+      "DataPeopleImportReceipt": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PeopleImportReceipt"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ]
+      },
+      "DataAssessmentImportReceipt": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AssessmentImportReceipt"
           }
         },
         "additionalProperties": false,
@@ -25280,6 +26945,37 @@
           "preview_digest"
         ]
       },
+      "PeopleImportPreviewRequest": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "student_roll_call",
+              "lecturer_timetable"
+            ]
+          },
+          "term_id": {
+            "type": "string",
+            "description": "Required for student_roll_call and forbidden for lecturer_timetable."
+          },
+          "files": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "format": "binary",
+              "description": "1\u201320 .xlsx student roll-call files, or exactly one .xls lecturer timetable file."
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "files"
+        ]
+      },
       "MarkImportPreviewRequest": {
         "type": "object",
         "properties": {
@@ -25323,13 +27019,12 @@
         "type": "object",
         "properties": {
           "code": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 64
           },
           "name": {
-            "type": "string"
-          },
-          "is_active": {
-            "type": "boolean"
+            "type": "string",
+            "maxLength": 120
           }
         },
         "additionalProperties": false,
@@ -25338,20 +27033,29 @@
           "name"
         ]
       },
+      "AssessmentCategoryStatusWrite": {
+        "type": "object",
+        "properties": {
+          "is_active": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "is_active"
+        ]
+      },
       "AssessmentPlanWrite": {
         "type": "object",
         "properties": {
           "term_id": {
             "$ref": "#/components/schemas/Id"
           },
-          "module_id": {
-            "$ref": "#/components/schemas/Id"
-          },
-          "lecturer_id": {
+          "curriculum_module_id": {
             "$ref": "#/components/schemas/Id"
           },
           "total_mark": {
-            "$ref": "#/components/schemas/DecimalString"
+            "$ref": "#/components/schemas/AssessmentMark"
           },
           "scheduled_start_at": {
             "anyOf": [
@@ -25377,8 +27081,7 @@
         "additionalProperties": false,
         "required": [
           "term_id",
-          "module_id",
-          "lecturer_id",
+          "curriculum_module_id",
           "total_mark"
         ]
       },
@@ -25395,7 +27098,7 @@
                   "$ref": "#/components/schemas/Id"
                 },
                 "allocated_marks": {
-                  "$ref": "#/components/schemas/DecimalString"
+                  "$ref": "#/components/schemas/AssessmentMark"
                 },
                 "position": {
                   "type": "integer",
@@ -25419,27 +27122,19 @@
       "AssessmentItemWrite": {
         "type": "object",
         "properties": {
-          "assessment_plan_id": {
+          "plan_category_id": {
             "$ref": "#/components/schemas/Id"
           },
-          "plan_category_id": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Id"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "item_code": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 64
           },
           "item_name": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 200
           },
           "distributed_mark": {
-            "$ref": "#/components/schemas/DecimalString"
+            "$ref": "#/components/schemas/AssessmentMark"
           },
           "mode_code": {
             "type": "string",
@@ -25472,11 +27167,47 @@
         },
         "additionalProperties": false,
         "required": [
-          "assessment_plan_id",
+          "plan_category_id",
           "item_code",
           "item_name",
           "distributed_mark",
           "mode_code"
+        ]
+      },
+      "AssessmentImportPreviewRequest": {
+        "type": "object",
+        "properties": {
+          "term_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "description": "One .xlsx workbook, maximum 10 MiB, with AssessmentPlans, PlanCategories and AssessmentItems sheets."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "term_id",
+          "file"
+        ]
+      },
+      "AssessmentImportConfirmRequest": {
+        "type": "object",
+        "properties": {
+          "preview_digest": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "base_revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "preview_digest",
+          "base_revision"
         ]
       },
       "RevisionActionRequest": {
@@ -25571,7 +27302,7 @@
                 "total_mark": {
                   "anyOf": [
                     {
-                      "$ref": "#/components/schemas/DecimalString"
+                      "$ref": "#/components/schemas/AssessmentMark"
                     },
                     {
                       "type": "null"
@@ -25870,10 +27601,89 @@
           }
         }
       },
+      "PeopleImportPreview": {
+        "value": {
+          "kind": "student_roll_call",
+          "term_id": "2001",
+          "files": [
+            "./fixtures/student-rollcall-synthetic.xlsx"
+          ]
+        }
+      },
+      "PeopleImportConfirm": {
+        "value": {
+          "preview_digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        }
+      },
+      "PeopleImportBatchResponse": {
+        "value": {
+          "data": {
+            "id": "9201",
+            "kind": "student_roll_call",
+            "term_id": "2001",
+            "state": "previewed",
+            "expires_at": "2026-12-25T20:00:00Z",
+            "preview_digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "errors": [],
+            "warnings": [],
+            "proposed_counts": {
+              "accounts_created": 1,
+              "student_profiles_created": 1,
+              "lecturer_profiles_created": 0,
+              "student_roles_added": 1,
+              "lecturer_roles_added": 0,
+              "placements_created": 1,
+              "placements_updated": 0,
+              "placements_unchanged": 0,
+              "source_rows_deduplicated": 0
+            },
+            "rows": [
+              {
+                "source_file": "roster.xlsx",
+                "sheet": "3CS (A)",
+                "source_row": 8,
+                "display_name": "Example Student",
+                "email": "student1@gmail.com",
+                "profile_action": "create",
+                "placement_action": "create",
+                "program_code": "CS",
+                "semester_number": 3,
+                "section_code": "A",
+                "roll_number": "3CS1"
+              }
+            ]
+          }
+        }
+      },
+      "PeopleImportReceiptResponse": {
+        "value": {
+          "data": {
+            "id": "9201",
+            "confirmed_at": "2026-12-25T17:10:00Z",
+            "result_counts": {
+              "accounts_created": 1,
+              "student_profiles_created": 1,
+              "lecturer_profiles_created": 0,
+              "student_roles_added": 1,
+              "lecturer_roles_added": 0,
+              "placements_created": 1,
+              "placements_updated": 0,
+              "placements_unchanged": 0,
+              "source_rows_deduplicated": 0
+            }
+          }
+        }
+      },
       "AssessmentImportPreview": {
         "value": {
           "term_id": "2001",
           "file": "./fixtures/assessment-setup-synthetic.xlsx"
+        }
+      },
+      "AssessmentImportConfirm": {
+        "value": {
+          "preview_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "base_revision": 1
         }
       },
       "MarkImportPreview": {
@@ -25901,8 +27711,7 @@
       "AssessmentPlanCreate": {
         "value": {
           "term_id": "2001",
-          "module_id": "4001",
-          "lecturer_id": "5001",
+          "curriculum_module_id": "4001",
           "total_mark": "40.00",
           "scheduled_start_at": "2027-01-10T09:00:00+06:30",
           "scheduled_end_at": "2027-04-20T17:00:00+06:30"
@@ -25910,7 +27719,6 @@
       },
       "AssessmentItemCreate": {
         "value": {
-          "assessment_plan_id": "6001",
           "plan_category_id": "7001",
           "item_code": "QUIZ-01",
           "item_name": "Synthetic quiz",
@@ -25988,14 +27796,96 @@
           "data": {
             "id": "6001",
             "term_id": "2001",
-            "module_id": "4001",
-            "lecturer_id": "5001",
+            "curriculum_module_id": "4001",
             "total_mark": "40.00",
             "scheduled_start_at": "2027-01-10T09:00:00+06:30",
             "scheduled_end_at": "2027-04-20T17:00:00+06:30",
             "state": "draft",
             "revision": 1,
             "categories": []
+          }
+        }
+      },
+      "AssessmentItemResponse": {
+        "value": {
+          "data": {
+            "id": "7001",
+            "assessment_plan_id": "6001",
+            "plan_category_id": "7101",
+            "module_offering_id": "8001",
+            "item_code": "QUIZ-01",
+            "item_name": "Synthetic quiz",
+            "distributed_mark": "10.00",
+            "mode_code": "online",
+            "opens_at": "2027-02-01T09:00:00+06:30",
+            "closes_at": "2027-02-05T17:00:00+06:30",
+            "state": "draft",
+            "revision": 1
+          }
+        }
+      },
+      "AssessmentImportBatchResponse": {
+        "value": {
+          "data": {
+            "id": "9301",
+            "term_id": "2001",
+            "state": "previewed",
+            "expires_at": "2026-12-27T18:00:00Z",
+            "base_revision": 1,
+            "preview_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "errors": [],
+            "warnings": [],
+            "proposed_counts": {
+              "plans_created": 1,
+              "plans_updated": 0,
+              "plans_unchanged": 0,
+              "plan_categories_written": 4,
+              "items_created": 2,
+              "items_updated": 0,
+              "items_unchanged": 0
+            },
+            "rows": [
+              {
+                "source_file": "assessment-setup.xlsx",
+                "sheet": "AssessmentPlans",
+                "row": 2,
+                "record_type": "plan",
+                "program_code": "CS",
+                "semester_number": 3,
+                "module_code": "SYN-CS301",
+                "section_code": null,
+                "category_code": null,
+                "item_code": null,
+                "item_name": null,
+                "total_mark": "40.00",
+                "allocated_marks": null,
+                "distributed_mark": null,
+                "mode_code": null,
+                "scheduled_start_at": null,
+                "scheduled_end_at": null,
+                "opens_at": null,
+                "closes_at": null,
+                "position": null,
+                "action": "create"
+              }
+            ]
+          }
+        }
+      },
+      "AssessmentImportReceiptResponse": {
+        "value": {
+          "data": {
+            "id": "9301",
+            "confirmed_at": "2026-12-27T17:30:00Z",
+            "result_counts": {
+              "plans_created": 1,
+              "plans_updated": 0,
+              "plans_unchanged": 0,
+              "plan_categories_written": 4,
+              "items_created": 2,
+              "items_updated": 0,
+              "items_unchanged": 0
+            }
           }
         }
       },

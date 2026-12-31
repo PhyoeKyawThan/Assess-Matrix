@@ -16,6 +16,7 @@ from academics.enrollment_api import assignments, end_assignment, module_offerin
 from academics.import_template import academic_template
 from academics.import_api import confirm_academic_import, get_academic_import, list_term_import_history, preview_academic_import
 from academics.module_import_api import confirm_module_import, get_module_import, module_import_collection
+from academics.people_import_api import confirm_people_import, get_people_import, people_import_collection
 from academics.term_setup_api import term_curriculum_modules, term_curriculum_modules_bulk, term_program_semesters, term_programs, term_setup_detail
 urlpatterns += [
     path("term-curriculum-modules/bulk", term_curriculum_modules_bulk, name="term-curriculum-modules-bulk"),
@@ -28,6 +29,9 @@ urlpatterns += [
     path("module-import-previews", module_import_collection, name="module-import-preview-collection"),
     path("module-import-previews/<batch_id>", get_module_import, name="module-import-preview-detail"),
     path("module-import-previews/<batch_id>/confirm", confirm_module_import, name="module-import-preview-confirm"),
+    path("people-import-previews", people_import_collection, name="people-import-preview-collection"),
+    path("people-import-previews/<batch_id>", get_people_import, name="people-import-preview-detail"),
+    path("people-import-previews/<batch_id>/confirm", confirm_people_import, name="people-import-preview-confirm"),
     path("academic-imports/template", academic_template, name="academic-import-template"),
     path("academic-imports/previews", preview_academic_import, name="academic-import-preview"),
     path("academic-imports/<batch_id>", get_academic_import, name="academic-import-detail"),

@@ -96,3 +96,72 @@ a later versioned amendment.
 - Archived terms are read-only. New terms start without copied setup, and
   omitted workbook links are retained.
 - The owner approved the complete proposal before implementation.
+
+## v2.9.0 — approved 2026-12-25
+
+- Added Administrator-only preview, list, detail and atomic confirmation for
+  student roll-call `.xlsx` files and the lecturer timetable `.xls` file.
+- Student previews deduplicate repeated roll-call rows, require active term
+  program and semester links, and accept optional `StudentEmails` mappings.
+  An initial import may allocate placeholder emails only if no student identity
+  already exists; later imports require a complete mapping sheet.
+- Lecturer previews split and deduplicate timetable lecturer names and accept
+  optional `LecturerEmails` mappings. An initial import may allocate
+  placeholders only if no lecturer identity exists; later imports require a
+  complete mapping.
+- Confirmation rechecks account, role, profile, active term-link and placement
+  snapshots, creates or reuses email-identified accounts and profiles, and
+  writes student term placements only. It does not create module offerings,
+  teaching assignments, or assessment records.
+- The owner approved the exact `contracts/v2.9-proposal.md` before
+  implementation.
+
+## v2.10.0 — approved 2026-12-27
+
+- Replaced the gated assessment plan's module/lecturer ownership fields with
+  one shared plan keyed by term and curriculum module.
+- Added an active configurable assessment-category catalog, exact plan
+  category allocation, and offering-specific assessment item operations.
+- Co-teachers may manage the shared draft plan and categories. Only an
+  Administrator may activate it. Lecturers can edit, publish, and cancel items
+  for their assigned offering. Student Affairs has read-only access to
+  assessment catalog and plan/item routes, with setup workbook preview and
+  confirmation permission.
+- Sections share item code, name, category, and allocated marks. Item dates and
+  mode may vary by section. Plan totals are capped at 100.00. Assessment
+  amounts permit at most two decimal places and are rejected without rounding
+  when precision is exceeded.
+- Added an assessment-only term template and preview/confirm import using
+  `AssessmentPlans`, `PlanCategories`, and `AssessmentItems` sheets. Workbook
+  rows include program and semester to resolve shared module codes through the
+  explicit active term mappings.
+- The owner approved the exact proposal in
+  `contracts/v2.10-assessment-proposal.md` before implementation.
+
+## v2.11.0 — owner decision recorded 2026-12-29
+
+- A lecturer assigned to an offering may grant late access to one currently
+  enrolled student by setting a revised deadline for that assessment item.
+  No automatic late penalty is applied.
+- The existing extension request/response schemas, role list, status codes and
+  revision/idempotency headers are unchanged. Administrator and Student Affairs
+  permissions remain as previously approved.
+- U05 no longer gates the extension operations. U07 remains open for retention
+  and privacy review. File upload and download remain gated by U07.
+
+## v2.12.0 — owner decision recorded 2026-12-29
+
+- Approved one minimal audited extension per active student enrollment and
+  assessment item, retained with the term's assessment record. The record
+  stores the student, item, revised deadline, reason and granting actor.
+- Removed U07 from extension grant/update operations. U07 remains open for
+  private file handling, recovery and external notification policy.
+- `GET /me/tasks` uses the student's revised effective deadline in the existing
+  `closes_at` field when an extension exists. Request and response schemas,
+  operation permissions, status codes and revision/idempotency requirements
+  remain unchanged.
+- A revised deadline must be in the future and later than the original close.
+  One extension can be created per student/item; `PATCH` revises it using
+  `If-Match`. No automatic late penalty applies.
+- The owner approved this retention boundary with “okay continue” on
+  2026-12-29.

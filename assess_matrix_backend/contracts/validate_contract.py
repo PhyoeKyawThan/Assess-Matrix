@@ -39,7 +39,7 @@ def walk(value, location="contract"):
 
 
 assert spec.get("openapi") == "3.1.2", "Contract must remain on OpenAPI 3.1.2."
-assert spec.get("info", {}).get("version") == "2.8.0", "Unexpected API contract amendment version."
+assert spec.get("info", {}).get("version") == "2.12.0", "Unexpected API contract amendment version."
 walk(spec)
 
 operation_ids = []
@@ -88,7 +88,14 @@ example_schemas = {
     "ModuleCatalogImportConfirm": "ModuleImportConfirmRequest",
     "ModuleCatalogImportBatchResponse": "DataModuleImportBatch",
     "ModuleCatalogImportReceiptResponse": "DataModuleImportReceipt",
-    "AssessmentImportPreview": "ImportPreviewRequest",
+    "PeopleImportPreview": "PeopleImportPreviewRequest",
+    "PeopleImportConfirm": "ModuleImportConfirmRequest",
+    "PeopleImportBatchResponse": "DataPeopleImportBatch",
+    "PeopleImportReceiptResponse": "DataPeopleImportReceipt",
+    "AssessmentImportPreview": "AssessmentImportPreviewRequest",
+    "AssessmentImportConfirm": "AssessmentImportConfirmRequest",
+    "AssessmentImportBatchResponse": "DataAssessmentImportBatch",
+    "AssessmentImportReceiptResponse": "DataAssessmentImportReceipt",
     "MarkImportPreview": "MarkImportPreviewRequest",
     "AttachmentUpload": "AttachmentUploadRequest",
     "TermPlacementCreate": "TermPlacementWrite",
@@ -100,6 +107,7 @@ example_schemas = {
     "RevisionConflict": "ErrorEnvelope",
     "TermPlacementResponse": "DataTermPlacement",
     "AssessmentPlanResponse": "DataAssessmentPlan",
+    "AssessmentItemResponse": "DataAssessmentItem",
     "StudentAssessmentResponse": "DataStudentAssessment",
     "BulkMarkResultResponse": "DataBulkMarkResult",
     "LoginResponseExample": "LoginResponse",

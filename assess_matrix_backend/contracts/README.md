@@ -1,6 +1,6 @@
 # Clean-room API contract artifacts
 
-The owner-approved v2.8 API baseline is generated from `generate_contract.py`.
+The owner-approved v2.12 API baseline is generated from `generate_contract.py`.
 The v2.1 amendment added the account revision needed by existing `If-Match`
 operations and was approved on 2026-12-24. The v2.2 amendment adds revisions to
 academic year/program/semester/module/curriculum mapping responses; terms use
@@ -31,7 +31,7 @@ headers, query placeholders, and synthetic request examples. Its `.xlsx` and
 
 ## Baseline and phase boundary
 
-The owner approved v2.1, v2.2 and v2.3 on 2026-12-24, v2.4–v2.8 on 2026-12-25. Regenerate
+The owner approved v2.1, v2.2 and v2.3 on 2026-12-24, v2.4–v2.9 on 2026-12-25, v2.10 on 2026-12-27, and v2.11/v2.12 late-work decisions on 2026-12-29. Regenerate
 artifacts with the project's generator after each contract change.
 `x-allowed-roles`, `x-object-scope`, and `x-open-decision-gates` are explicit
 contract metadata. Remaining U04/U05/U07 policy gates still apply to dependent
@@ -75,3 +75,42 @@ rows. Preview counts show new and already-present links at all three levels,
 and placement enrollment uses only active term curriculum links. The
 responsive Academic setup page selects a Term, Program and ProgramSemester,
 then adds every active matching catalog Module with one action.
+
+
+## v2.9 people workbook imports
+
+The owner approved the exact v2.9 proposal on 2026-12-25. Administrators can
+preview, review, and confirm student roll-call workbooks on the Students page
+and the timetable workbook on the Lecturers page. Student imports use explicit
+term program/semester links and term-scoped roll numbers; optional email mapping
+sheets reconnect people to their stable email identity on later imports.
+Lecturer imports only create or reuse lecturer accounts and profiles. The
+responsive previews show validation errors, warnings, proposed counts, and
+staged rows before confirmation.
+
+
+## v2.10 assessment plans and items
+
+The owner approved [`v2.10-assessment-proposal.md`](v2.10-assessment-proposal.md)
+on 2026-12-27. It sets the shared assessment-plan scope, cross-section item
+consistency, role permissions, and mark limits. Generated artifacts follow the
+approved proposal.
+
+
+## v2.11 per-student late work
+
+The owner clarified on 2026-12-29 that an assigned lecturer may grant one
+currently enrolled student a revised deadline for a specific assessment item.
+No automatic late penalty applies. Existing extension request/response shapes
+and role permissions stay as contracted. Extension persistence and private file
+handling remain gated by U07 retention/privacy policy; submission attachments
+must be empty until file handling is approved.
+
+
+## v2.12 late-work record
+
+The owner approved a minimal audited extension record retained with the term's
+assessment record. It stores the student, item, revised deadline, reason, and
+granting actor. A student's task response uses `closes_at` for that student's
+revised effective deadline. U07 remains open for private file handling,
+recovery, and notification policies.

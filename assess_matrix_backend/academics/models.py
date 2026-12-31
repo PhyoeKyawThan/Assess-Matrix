@@ -44,6 +44,7 @@ class Term(CatalogTimestampModel):
     start_date = models.DateField()
     end_date = models.DateField()
     setup_revision = models.PositiveIntegerField(default=1)
+    assessment_revision = models.PositiveIntegerField(default=1)
     state = models.CharField(max_length=24, choices=STATES, default="draft")
 
     class Meta:
@@ -53,6 +54,7 @@ class Term(CatalogTimestampModel):
             models.CheckConstraint(condition=models.Q(term_number__in=[1, 2]), name="am_term_number_1_or_2"),
             models.CheckConstraint(condition=models.Q(end_date__gte=models.F("start_date")), name="am_term_dates_ordered"),
             models.CheckConstraint(condition=models.Q(setup_revision__gte=1), name="am_term_revision_positive"),
+            models.CheckConstraint(condition=models.Q(assessment_revision__gte=1), name="am_term_assessment_revision_positive"),
         ]
         ordering = ["academic_year__start_date", "term_number", "id"]
 
@@ -289,3 +291,25 @@ class ModuleImportBatch(models.Model):
     class Meta:
         db_table = "am_module_import_batch"
         indexes = [models.Index(fields=["state", "created_at"], name="am_mod_import_state_idx")]
+
+
+class PeopleImportBatch(models.Model):
+    KINDS = [("student_roll_call", "Student roll call"), ("lecturer_timetable", "Lecturer timetable")]
+    STATES = [("previewed", "Previewed"), ("confirmed", "Confirmed"), ("expired", "Expired")]
+    kind = models.CharField(max_length=32, choices=KINDS)
+    term = models.ForeignKey(Term, related_name="people_import_batches", null=True, blank=True, on_delete=models.PROTECT)
+    actor = models.ForeignKey("accounts.UserAccount", related_name="people_import_batches", on_delete=models.PROTECT)
+    state = models.CharField(max_length=24, choices=STATES, default="previewed")
+    source_sha256 = models.CharField(max_length=64)
+    preview_digest = models.CharField(max_length=64)
+    expires_at = models.DateTimeField()
+    errors = models.JSONField(default=list)
+    warnings = models.JSONField(default=list)
+    proposed_counts = models.JSONField(default=dict)
+    staged_data = models.JSONField(default=list)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "am_people_import_batch"
+        indexes = [models.Index(fields=["kind", "state", "created_at"], name="am_people_import_idx")]

@@ -2,6 +2,6 @@
 
 from django.urls import include, path
 
-urlpatterns = [path("api/v2/", include("core.urls")), path("api/v2/", include("accounts.urls")), path("api/v2/", include("academics.urls"))]
+urlpatterns = [path("api/v2/", include("core.urls")), path("api/v2/", include("accounts.urls")), path("api/v2/", include("academics.urls")), path("api/v2/", include("assessments.urls")), path("api/v2/", include("submissions.urls"))]
 
 handler404 = "core.errors.page_not_found"

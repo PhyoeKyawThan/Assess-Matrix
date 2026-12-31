@@ -1,7 +1,7 @@
 # Backend physical schema proposal
 
 **Phase:** 03 — physical schema design; B03.2 complete, subject to implementation verification  
-**Status:** Identity, catalog, enrollment and academic import schemas are implemented. Approved v2.3 identity/import, v2.4 module semester and v2.8 term-specific setup are represented in the Django schema. Later-phase assessment and publication tables remain proposed.
+**Status:** Identity, catalog, enrollment, academic import, approved v2.9 people import, approved v2.10 assessment schemas and Phase09 submission/version/extension tables are represented in Django. Assessment migrations 0009 and assessments.0001 and Phase09 `submissions.0001_initial`–`0002_assessmentextension` are applied on configured MySQL; model-to-migration drift is clear. The configured database account cannot create Django's isolated MySQL test database, so transaction/lock verification is outstanding. Attachment, result, publication and notification tables remain later-phase scope.
 **Authority:** [Requirements](backend-rebuild-requirements.md), [logical model](backend-logical-data-model.md), and [master plan](backend-rebuild-plan.md).
 
 ## 0. Mind map alignment
@@ -16,7 +16,7 @@ The supplied mind map is the source for the core academic concepts. The first ve
 | Module: lecturer, semester, name, code, program | `am_module` + `am_curriculum_module` + `am_module_offering` + `am_teaching_assignment` | Catalog identity, program-semester eligibility, term/section delivery and lecturer assignment are separate rows. A lecturer change does not alter reusable module identity. |
 | Module Assignment: lecturer, module, optional section, semester | `am_module_offering` + `am_teaching_assignment` | Offering carries term, curriculum module and section; assignment connects a lecturer to that delivered offering. |
 | Semester | `am_program_semester` | Semester number is scoped to a program. |
-| Assessment Plan: lecturer, module, catalog, total mark, schedule | `am_assessment_plan` + `am_plan_category` | The plan directly stores lecturer, module, total and schedule. Category rows record catalog allocations in that total. |
+| Assessment Plan: module, catalog, total mark, schedule | `am_assessment_plan` + `am_plan_category` | One term-and-curriculum-module plan is shared by all section offerings. Active teaching assignments determine which lecturers may work within its scope. Category rows record catalog allocations in the plan total. |
 | Assessment Item: plan, name, distributed mark | `am_assessment_item` | Each item points directly to the plan and stores its name and distributed mark; category association is retained for category budgets. |
 | Student's Assessment: student, item, total mark | `am_student_assessment` | Direct `student_profile_id`, `assessment_item_id` and `total_mark` columns match the map. The write operation validates that the student is enrolled in the item's offering. |
 
@@ -29,7 +29,7 @@ The map does not specify accounts, submissions, audit, result locking/publicatio
 - Use InnoDB and `utf8mb4`. Choose and pin a case/accent collation before the first production migration; normalize institution codes in application validation and retain their display form separately where needed.
 - Use `VARCHAR` for lifecycle and role codes, with application choices and named check constraints where supported. Do not use MySQL `ENUM` for evolving business states.
 - Store instants as timezone-aware Django `DateTimeField` values (`DATETIME(6)` in MySQL), with `USE_TZ=True` and UTC at rest. Academic calendar dates are `DATE`.
-- Store exact marks and allocations as `DECIMAL(10,2)` provisionally. This scale/capacity is not approved by U04; reject excess precision without rounding. Do not enable mark writes or reports until U04 confirms precision and rounding.
+- Store plan totals, category allocations, item allocations, and direct marks as exact `DECIMAL(5,2)` values. U04 caps a plan total at `100.00`; reject excess precision without rounding. Item and category allocations remain positive, and direct marks remain bounded by their item allocation.
 - Use `JSON` only for bounded, non-authoritative metadata and frozen structured evidence. Do not put searchable identity, permission, or relational facts only in JSON.
 - Use `RESTRICT` for academic foreign keys and append-only evidence. Operational staging and unreferenced drafts may be cleaned only under an approved retention rule. Avoid cascades that erase academic history.
 - New migration history belongs only to this project and a newly provisioned database. No legacy database or data migration is authorized. Initial migration must be reviewed against the disposable MySQL database before application use.
@@ -47,7 +47,7 @@ Notation: `PK` primary key, `FK` foreign key, `UQ` unique constraint, `NN` not n
 | `am_student_profile` | `id BIGINT PK`; `user_account_id BIGINT FK UQ NN`; `profile_state VARCHAR(24) NN`; `created_at DATETIME(6) NN`; `updated_at DATETIME(6) NN` |
 | `am_lecturer_profile` | `id BIGINT PK`; `user_account_id BIGINT FK UQ NN`; `profile_state VARCHAR(24) NN`; `created_at DATETIME(6) NN`; `updated_at DATETIME(6) NN` |
 | `am_academic_year` | `id BIGINT PK`; `label VARCHAR(32) UQ NN`; `start_date DATE NN`; `end_date DATE NN`; `state VARCHAR(24) NN`; `revision INT UNSIGNED NN`; `created_at DATETIME(6) NN`; `updated_at DATETIME(6) NN` |
-| `am_term` | `id BIGINT PK`; `academic_year_id BIGINT FK NN`; `term_number SMALLINT UNSIGNED NN`; `start_date DATE NN`; `end_date DATE NN`; `setup_revision INT UNSIGNED NN`; `state VARCHAR(24) NN`; `created_at DATETIME(6) NN`; `updated_at DATETIME(6) NN` |
+| `am_term` | `id BIGINT PK`; `academic_year_id BIGINT FK NN`; `term_number SMALLINT UNSIGNED NN`; `start_date DATE NN`; `end_date DATE NN`; `setup_revision INT UNSIGNED NN`; `assessment_revision INT UNSIGNED NN`; `state VARCHAR(24) NN`; `created_at DATETIME(6) NN`; `updated_at DATETIME(6) NN` |
 | `am_term_program` | `id BIGINT PK`; `term_id BIGINT FK NN`; `program_id BIGINT FK NN`; `is_active BOOLEAN NN`; `revision INT UNSIGNED NN`; `created_at DATETIME(6) NN`; `updated_at DATETIME(6) NN` |
 | `am_term_program_semester` | `id BIGINT PK`; `term_program_id BIGINT FK NN`; `program_semester_id BIGINT FK NN`; `is_active BOOLEAN NN`; `revision INT UNSIGNED NN`; `created_at DATETIME(6) NN`; `updated_at DATETIME(6) NN` |
 | `am_term_curriculum_module` | `id BIGINT PK`; `term_program_semester_id BIGINT FK NN`; `curriculum_module_id BIGINT FK NN`; `is_active BOOLEAN NN`; `revision INT UNSIGNED NN`; `created_at DATETIME(6) NN`; `updated_at DATETIME(6) NN` |
@@ -70,15 +70,16 @@ Notation: `PK` primary key, `FK` foreign key, `UQ` unique constraint, `NN` not n
 
 | Table | Columns (`name type [key/nullability]`) |
 |---|---|
-| `am_assessment_category` | `id BIGINT PK`; `code VARCHAR(64) UQ NN`; `name VARCHAR(120) NN`; `is_active BOOLEAN NN`; `created_at DATETIME(6) NN`; `updated_at DATETIME(6) NN` |
-| `am_assessment_plan` | `id BIGINT PK`; `term_id BIGINT FK NN`; `module_id BIGINT FK NN`; `lecturer_profile_id BIGINT FK NN`; `total_mark DECIMAL(10,2) NN`; `scheduled_start_at DATETIME(6) NULL`; `scheduled_end_at DATETIME(6) NULL`; `plan_state VARCHAR(24) NN`; `revision INT UNSIGNED NN`; `created_by_id BIGINT FK NN`; `created_at DATETIME(6) NN`; `updated_at DATETIME(6) NN` |
-| `am_plan_category` | `id BIGINT PK`; `assessment_plan_id BIGINT FK NN`; `assessment_category_id BIGINT FK NN`; `allocated_marks DECIMAL(10,2) NN`; `position SMALLINT UNSIGNED NN` |
-| `am_assessment_item` | `id BIGINT PK`; `assessment_plan_id BIGINT FK NN`; `plan_category_id BIGINT FK NULL`; `module_offering_id BIGINT FK NN`; `item_code VARCHAR(64) NN`; `item_name VARCHAR(200) NN`; `distributed_mark DECIMAL(10,2) NN`; `mode_code VARCHAR(24) NN`; `opens_at DATETIME(6) NULL`; `closes_at DATETIME(6) NULL`; `item_state VARCHAR(24) NN`; `revision INT UNSIGNED NN`; `created_at DATETIME(6) NN`; `updated_at DATETIME(6) NN` |
+| `am_assessment_category` | `id BIGINT PK`; `code VARCHAR(64) UQ NN`; `name VARCHAR(120) NN`; `is_active BOOLEAN NN`; `revision INT UNSIGNED NN DEFAULT 1`; `created_at DATETIME(6) NN`; `updated_at DATETIME(6) NN` |
+| `am_assessment_plan` | `id BIGINT PK`; `term_id BIGINT FK NN`; `curriculum_module_id BIGINT FK NN`; `total_mark DECIMAL(5,2) NN`; `scheduled_start_at DATETIME(6) NULL`; `scheduled_end_at DATETIME(6) NULL`; `plan_state VARCHAR(24) NN`; `revision INT UNSIGNED NN`; `created_by_id BIGINT FK NN`; `created_at DATETIME(6) NN`; `updated_at DATETIME(6) NN` |
+| `am_plan_category` | `id BIGINT PK`; `assessment_plan_id BIGINT FK NN`; `assessment_category_id BIGINT FK NN`; `allocated_marks DECIMAL(5,2) NN`; `position SMALLINT UNSIGNED NN` |
+| `am_assessment_item` | `id BIGINT PK`; `assessment_plan_id BIGINT FK NN`; `plan_category_id BIGINT FK NN`; `module_offering_id BIGINT FK NN`; `item_code VARCHAR(64) NN`; `item_name VARCHAR(200) NN`; `distributed_mark DECIMAL(5,2) NN`; `mode_code VARCHAR(24) NN`; `opens_at DATETIME(6) NULL`; `closes_at DATETIME(6) NULL`; `item_state VARCHAR(24) NN`; `revision INT UNSIGNED NN`; `created_at DATETIME(6) NN`; `updated_at DATETIME(6) NN` |
+| `am_assessment_import_batch` | `id BIGINT PK`; `term_id BIGINT FK NN`; `actor_id BIGINT FK NN`; `state VARCHAR(24) NN`; `source_sha256 CHAR(64) NN`; `preview_digest CHAR(64) NN`; `base_revision INT UNSIGNED NN`; `expires_at DATETIME(6) NN`; `errors JSON NN`; `warnings JSON NN`; `proposed_counts JSON NN`; `staged_data JSON NN`; `confirmed_at DATETIME(6) NULL`; `created_at DATETIME(6) NN` |
 | `am_submission` | `id BIGINT PK`; `module_enrollment_id BIGINT FK NN`; `assessment_item_id BIGINT FK NN`; `submission_state VARCHAR(24) NN`; `created_at DATETIME(6) NN`; `updated_at DATETIME(6) NN` |
-| `am_submission_version` | `id BIGINT PK`; `submission_id BIGINT FK NN`; `version_number INT UNSIGNED NN`; `submitted_at DATETIME(6) NN`; `text_payload TEXT NULL`; `url_payload VARCHAR(2048) NULL`; `request_key VARCHAR(128) NN`; `created_at DATETIME(6) NN` |
+| `am_submission_version` | `id BIGINT PK`; `submission_id BIGINT FK NN`; `version_number INT UNSIGNED NN`; `submitted_at DATETIME(6) NN`; `text_payload TEXT NULL`; `url_payload TEXT NULL` |
 | `am_attachment` | `id BIGINT PK`; `submission_version_id BIGINT FK NN`; `storage_key VARCHAR(512) UQ NN`; `sha256_hex CHAR(64) NN`; `byte_count BIGINT NN`; `media_type VARCHAR(127) NN`; `scan_state VARCHAR(24) NN`; `created_at DATETIME(6) NN` |
-| `am_extension` | `id BIGINT PK`; `module_enrollment_id BIGINT FK NN`; `assessment_item_id BIGINT FK NN`; `revised_deadline DATETIME(6) NN`; `actor_id BIGINT FK NN`; `reason VARCHAR(1000) NN`; `created_at DATETIME(6) NN` |
-| `am_student_assessment` | `id BIGINT PK`; `student_profile_id BIGINT FK NN`; `assessment_item_id BIGINT FK NN`; `total_mark DECIMAL(10,2) NULL`; `grading_state VARCHAR(24) NN`; `feedback TEXT NULL`; `released_at DATETIME(6) NULL`; `revision INT UNSIGNED NN`; `updated_by_id BIGINT FK NN`; `created_at DATETIME(6) NN`; `updated_at DATETIME(6) NN` |
+| `am_assessment_extension` | `id BIGINT PK`; `module_enrollment_id BIGINT FK NN`; `assessment_item_id BIGINT FK NN`; `revised_deadline DATETIME(6) NN`; `reason VARCHAR(1000) NN`; `granted_by_id BIGINT FK NN`; `revision INT UNSIGNED NN`; `created_at DATETIME(6) NN`; `updated_at DATETIME(6) NN`; `UQ(module_enrollment_id, assessment_item_id)` |
+| `am_student_assessment` | `id BIGINT PK`; `student_profile_id BIGINT FK NN`; `assessment_item_id BIGINT FK NN`; `total_mark DECIMAL(5,2) NULL`; `grading_state VARCHAR(24) NN`; `feedback TEXT NULL`; `released_at DATETIME(6) NULL`; `revision INT UNSIGNED NN`; `updated_by_id BIGINT FK NN`; `created_at DATETIME(6) NN`; `updated_at DATETIME(6) NN` |
 | `am_mark_revision` | `id BIGINT PK`; `student_assessment_id BIGINT FK NN`; `revision_number INT UNSIGNED NN`; `before_values JSON NULL`; `after_values JSON NN`; `actor_id BIGINT FK NN`; `reason VARCHAR(1000) NN`; `created_at DATETIME(6) NN` |
 
 ### Results and operational evidence
@@ -91,6 +92,7 @@ Notation: `PK` primary key, `FK` foreign key, `UQ` unique constraint, `NN` not n
 | `am_publication_entry` | `id BIGINT PK`; `publication_id BIGINT FK NN`; `result_snapshot_id BIGINT FK NN`; `created_at DATETIME(6) NN` |
 | `am_import_batch` | `id BIGINT PK`; `kind_code VARCHAR(32) NN`; `term_id BIGINT FK NULL`; `actor_id BIGINT FK NN`; `source_sha256 CHAR(64) NN`; `preview_sha256 CHAR(64) NN`; `base_revision INT UNSIGNED NN`; `expires_at DATETIME(6) NN`; `batch_state VARCHAR(24) NN`; `staged_data JSON NN`; `created_at DATETIME(6) NN` |
 | `am_academic_import_batch` | `id BIGINT PK`; `kind VARCHAR(32) NN`; `term_id BIGINT FK NULL`; `actor_id BIGINT FK NN`; `state VARCHAR(24) NN`; `source_sha256 CHAR(64) NN`; `preview_digest CHAR(64) NN`; `base_revision INT UNSIGNED NN`; `expires_at DATETIME(6) NN`; `errors JSON NN`; `warnings JSON NN`; `proposed_counts JSON NN`; `staged_data JSON NN`; `confirmed_at DATETIME(6) NULL`; `created_at DATETIME(6) NN` |
+| `am_people_import_batch` | `id BIGINT PK`; `kind VARCHAR(32) NN`; `term_id BIGINT FK NULL`; `actor_id BIGINT FK NN`; `state VARCHAR(24) NN`; `source_sha256 CHAR(64) NN`; `preview_digest CHAR(64) NN`; `expires_at DATETIME(6) NN`; `errors JSON NN`; `warnings JSON NN`; `proposed_counts JSON NN`; `staged_data JSON NN`; `confirmed_at DATETIME(6) NULL`; `created_at DATETIME(6) NN` |
 | `am_import_receipt` | `id BIGINT PK`; `import_batch_id BIGINT FK UQ NN`; `confirmed_by_id BIGINT FK NN`; `confirmed_at DATETIME(6) NN`; `result_counts JSON NN`; `result_sha256 CHAR(64) NN` |
 | `am_audit_event` | `id BIGINT PK`; `actor_id BIGINT FK NULL`; `action_code VARCHAR(64) NN`; `target_type VARCHAR(64) NN`; `target_id BIGINT NULL`; `event_at DATETIME(6) NN`; `safe_metadata JSON NN` |
 | `am_notification` | `id BIGINT PK`; `recipient_id BIGINT FK NN`; `event_type VARCHAR(64) NN`; `event_key VARCHAR(128) NN`; `created_at DATETIME(6) NN`; `read_at DATETIME(6) NULL` |
@@ -120,11 +122,12 @@ Optional device registration and personal target tables are excluded from the in
 | `am_placement_revision` | `UQ(term_placement_id, revision_number)` |
 | `am_module_offering` | `UQ(term_id, curriculum_module_id, section_code)` |
 | `am_module_enrollment` | `UQ(module_offering_id, term_placement_id)` |
-| `am_assessment_plan` | `UQ(term_id, module_id)` under the interim one-plan-per-module-per-term rule; lecturer ownership is an FK, not module identity. Revisit if policy allows multiple independent plans for one module in a term. |
-| `am_plan_category` | `UQ(assessment_plan_id, assessment_category_id)` |
-| `am_assessment_item` | `UQ(module_offering_id, item_code)` |
+| `am_assessment_plan` | `UQ(term_id, curriculum_module_id)` and `CHECK(total_mark > 0 AND total_mark <= 100.00)`; one shared plan applies to all offerings of that curriculum module in the term. |
+| `am_assessment_category` | `UQ(code)`; positive revision |
+| `am_plan_category` | `UQ(assessment_plan_id, assessment_category_id)` and `UQ(assessment_plan_id, position)`; positive allocation with two fractional digits maximum |
+| `am_assessment_item` | `UQ(module_offering_id, item_code)`; positive allocation; `plan_category_id` is required; open and close times are both null or both present with open before close; positive revision |
 | `am_submission` | `UQ(module_enrollment_id, assessment_item_id)` |
-| `am_submission_version` | `UQ(submission_id, version_number)` and `UQ(request_key)` (scope of idempotency key must be fixed in API contract). |
+| `am_submission_version` | `UQ(submission_id, version_number)`. Request idempotency is stored in `am_idempotency_record` and points to the created submission/version in its response reference. |
 | `am_extension` | `UQ(module_enrollment_id, assessment_item_id)` for one current approved extension; append-only history needs a successor policy before multiple rows are allowed. |
 | `am_student_assessment` | `UQ(student_profile_id, assessment_item_id)` |
 | `am_mark_revision` | `UQ(student_assessment_id, revision_number)` |
@@ -136,7 +139,7 @@ Optional device registration and personal target tables are excluded from the in
 
 ### Row checks and required indexes
 
-- Row checks: `end_date >= start_date`; term number in `(1,2)`; academic/term date bounds; positive configured semester; nonnegative allocations; item/mark range; `grading_state='graded'` requires a non-null mark while unresolved/non-numeric states require null; revision/version/attempt counts are positive. Names should be stable constraint IDs such as `ck_am_term_date_order`.
+- Row checks: `end_date >= start_date`; term number in `(1,2)`; academic/term date bounds; positive configured semester; assessment allocations are positive and at most `100.00`; assessment plan/item schedules are paired and ordered; category/item/term assessment revisions are positive; `grading_state='graded'` requires a non-null mark while unresolved/non-numeric states require null; revision/version/attempt counts are positive. Names should be stable constraint IDs such as `ck_am_term_date_order`.
 - Index every FK unless a composite index beginning with that FK covers the expected access path. Add `(term_id, curriculum_module_id, section_code)` unique on offering; `(module_offering_id, membership_state)` and `(term_placement_id, membership_state)` on enrollment; `(module_offering_id, ended_at)` on teaching assignment; `(assessment_item_id, grading_state)` on student assessment; `(module_offering_id, sheet_state)` on result sheets; `(recipient_id, created_at)` on notifications; `(actor_id, created_at)` and `(target_type, target_id, event_at)` on audit events; `(batch_state, expires_at)` on import batches.
 - Add indexes only for known scoped list/detail queries and verify query plans against MySQL. Avoid duplicate standalone indexes already covered by unique/composite indexes.
 - Code uniqueness and comparisons depend on the selected collation. U01/U02 must confirm code namespaces and case rules before those unique constraints are finalized.

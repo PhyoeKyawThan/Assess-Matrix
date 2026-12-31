@@ -1,8 +1,8 @@
 {
   "info": {
-    "name": "Assess Matrix API v2.8 (approved clean-room baseline)",
+    "name": "Assess Matrix API v2.12 (approved clean-room baseline)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Generated from contracts/openapi.json. v2.8 adds term-scoped program, semester, and curriculum setup."
+    "description": "Generated from contracts/openapi.json. v2.12 implements minimal audited per-student deadline extensions; private files remain gated by U07."
   },
   "variable": [
     {
@@ -2409,6 +2409,151 @@
       }
     },
     {
+      "name": "imports_preview_people_workbook",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/people-import-previews",
+        "description": "Validate and stage roll-call or timetable people data\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "kind",
+              "type": "text",
+              "value": "student_roll_call"
+            },
+            {
+              "key": "term_id",
+              "type": "text",
+              "value": "2001"
+            },
+            {
+              "key": "files",
+              "type": "file",
+              "src": "./fixtures/student-rollcall-synthetic.xlsx"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "imports_list_people_workbooks",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/people-import-previews?page={{page}}&page_size={{page_size}}&search={{search}}&kind={{kind}}",
+        "description": "Read people import preview history\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "imports_get_people_workbook",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/people-import-previews/:batch_id",
+        "description": "Read a people import preview\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "imports_confirm_people_workbook",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/people-import-previews/:batch_id/confirm",
+        "description": "Atomically confirm a current people import preview\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"preview_digest\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
       "name": "assessments_list_categories",
       "request": {
         "method": "GET",
@@ -2476,6 +2621,49 @@
       }
     },
     {
+      "name": "assessments_update_category_status",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{revision}}",
+            "disabled": false
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrfToken}}",
+            "disabled": true
+          }
+        ],
+        "url": "{{baseUrl}}/assessment-categories/:category_id",
+        "description": "Activate or deactivate an assessment category\nAllowed roles: administrator",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
       "name": "assessments_list_plans",
       "request": {
         "method": "GET",
@@ -2485,7 +2673,7 @@
             "value": "application/json"
           }
         ],
-        "url": "{{baseUrl}}/assessment-plans?page={{page}}&page_size={{page_size}}&search={{search}}&term_id={{term_id}}&module_id={{module_id}}",
+        "url": "{{baseUrl}}/assessment-plans?page={{page}}&page_size={{page_size}}&search={{search}}&term_id={{term_id}}&curriculum_module_id={{curriculum_module_id}}",
         "description": "List plans visible to the caller\nAllowed roles: administrator, student_affairs, lecturer",
         "auth": {
           "type": "bearer",
@@ -2520,7 +2708,7 @@
           }
         ],
         "url": "{{baseUrl}}/assessment-plans",
-        "description": "Create a draft plan for a module and responsible lecturer\nAllowed roles: administrator, lecturer",
+        "description": "Create a shared draft plan for a term and curriculum module\nAllowed roles: administrator, lecturer",
         "auth": {
           "type": "bearer",
           "bearer": [
@@ -2533,7 +2721,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"term_id\": \"2001\",\n  \"module_id\": \"4001\",\n  \"lecturer_id\": \"5001\",\n  \"total_mark\": \"40.00\",\n  \"scheduled_start_at\": \"2027-01-10T09:00:00+06:30\",\n  \"scheduled_end_at\": \"2027-04-20T17:00:00+06:30\"\n}",
+          "raw": "{\n  \"term_id\": \"2001\",\n  \"curriculum_module_id\": \"4001\",\n  \"total_mark\": \"40.00\",\n  \"scheduled_start_at\": \"2027-01-10T09:00:00+06:30\",\n  \"scheduled_end_at\": \"2027-04-20T17:00:00+06:30\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -2587,7 +2775,7 @@
           }
         ],
         "url": "{{baseUrl}}/assessment-plans/:plan_id",
-        "description": "Update a draft assessment plan\nAllowed roles: administrator, lecturer",
+        "description": "Update a shared draft assessment plan\nAllowed roles: administrator, lecturer",
         "auth": {
           "type": "bearer",
           "bearer": [
@@ -2702,7 +2890,7 @@
           }
         ],
         "url": "{{baseUrl}}/assessment-plans/:plan_id/activate",
-        "description": "Activate a complete authorized plan\nAllowed roles: administrator",
+        "description": "Activate a complete shared plan\nAllowed roles: administrator",
         "auth": {
           "type": "bearer",
           "bearer": [
@@ -2769,7 +2957,7 @@
           }
         ],
         "url": "{{baseUrl}}/module-offerings/:offering_id/assessment-items",
-        "description": "Create a draft assessment item\nAllowed roles: administrator, lecturer",
+        "description": "Create a draft assessment item for an offering\nAllowed roles: administrator, lecturer",
         "auth": {
           "type": "bearer",
           "bearer": [
@@ -2782,7 +2970,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"assessment_plan_id\": \"6001\",\n  \"plan_category_id\": \"7001\",\n  \"item_code\": \"QUIZ-01\",\n  \"item_name\": \"Synthetic quiz\",\n  \"distributed_mark\": \"10.00\",\n  \"mode_code\": \"online\",\n  \"opens_at\": \"2027-02-01T09:00:00+06:30\",\n  \"closes_at\": \"2027-02-05T17:00:00+06:30\"\n}",
+          "raw": "{\n  \"plan_category_id\": \"7001\",\n  \"item_code\": \"QUIZ-01\",\n  \"item_name\": \"Synthetic quiz\",\n  \"distributed_mark\": \"10.00\",\n  \"mode_code\": \"online\",\n  \"opens_at\": \"2027-02-01T09:00:00+06:30\",\n  \"closes_at\": \"2027-02-05T17:00:00+06:30\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -2955,6 +3143,30 @@
       }
     },
     {
+      "name": "assessments_download_import_template",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/terms/:term_id/assessment-import-template",
+        "description": "Download an assessment-only term setup workbook\nAllowed roles: administrator, student_affairs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
       "name": "assessments_preview_import",
       "request": {
         "method": "POST",
@@ -2975,7 +3187,7 @@
           }
         ],
         "url": "{{baseUrl}}/assessment-import-previews",
-        "description": "Validate an assessment setup workbook\nAllowed roles: administrator, lecturer",
+        "description": "Validate an assessment setup workbook\nAllowed roles: administrator, student_affairs",
         "auth": {
           "type": "bearer",
           "bearer": [
@@ -3013,11 +3225,6 @@
             "value": "application/json"
           },
           {
-            "key": "If-Match",
-            "value": "{{revision}}",
-            "disabled": false
-          },
-          {
             "key": "Idempotency-Key",
             "value": "{{idempotencyKey}}",
             "disabled": false
@@ -3029,7 +3236,7 @@
           }
         ],
         "url": "{{baseUrl}}/assessment-import-previews/:batch_id/confirm",
-        "description": "Atomically confirm assessment setup\nAllowed roles: administrator, lecturer",
+        "description": "Atomically confirm assessment setup\nAllowed roles: administrator, student_affairs",
         "auth": {
           "type": "bearer",
           "bearer": [
@@ -3042,7 +3249,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{}",
+          "raw": "{\n  \"preview_digest\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"base_revision\": 1\n}",
           "options": {
             "raw": {
               "language": "json"

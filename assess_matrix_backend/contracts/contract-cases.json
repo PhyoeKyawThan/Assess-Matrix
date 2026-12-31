@@ -1243,6 +1243,75 @@
     ]
   },
   {
+    "operation_id": "imports_preview_people_workbook",
+    "method": "POST",
+    "path": "/people-import-previews",
+    "success_status": 201,
+    "allowed_roles": [
+      "administrator"
+    ],
+    "open_policy_gates": [],
+    "required_scenarios": [
+      "success_contract",
+      "response_schema",
+      "unauthenticated_401",
+      "forbidden_role_403",
+      "idempotent_retry_behavior",
+      "invalid_request_400"
+    ]
+  },
+  {
+    "operation_id": "imports_list_people_workbooks",
+    "method": "GET",
+    "path": "/people-import-previews",
+    "success_status": 200,
+    "allowed_roles": [
+      "administrator"
+    ],
+    "open_policy_gates": [],
+    "required_scenarios": [
+      "success_contract",
+      "response_schema",
+      "unauthenticated_401",
+      "forbidden_role_403"
+    ]
+  },
+  {
+    "operation_id": "imports_get_people_workbook",
+    "method": "GET",
+    "path": "/people-import-previews/{batch_id}",
+    "success_status": 200,
+    "allowed_roles": [
+      "administrator"
+    ],
+    "open_policy_gates": [],
+    "required_scenarios": [
+      "success_contract",
+      "response_schema",
+      "unauthenticated_401",
+      "forbidden_role_403"
+    ]
+  },
+  {
+    "operation_id": "imports_confirm_people_workbook",
+    "method": "POST",
+    "path": "/people-import-previews/{batch_id}/confirm",
+    "success_status": 200,
+    "allowed_roles": [
+      "administrator"
+    ],
+    "open_policy_gates": [],
+    "required_scenarios": [
+      "success_contract",
+      "response_schema",
+      "unauthenticated_401",
+      "forbidden_role_403",
+      "invalid_lifecycle_state_409",
+      "idempotent_retry_behavior",
+      "invalid_request_400"
+    ]
+  },
+  {
     "operation_id": "assessments_list_categories",
     "method": "GET",
     "path": "/assessment-categories",
@@ -1279,6 +1348,24 @@
     ]
   },
   {
+    "operation_id": "assessments_update_category_status",
+    "method": "PATCH",
+    "path": "/assessment-categories/{category_id}",
+    "success_status": 200,
+    "allowed_roles": [
+      "administrator"
+    ],
+    "open_policy_gates": [],
+    "required_scenarios": [
+      "success_contract",
+      "response_schema",
+      "unauthenticated_401",
+      "forbidden_role_403",
+      "stale_revision_409",
+      "invalid_request_400"
+    ]
+  },
+  {
     "operation_id": "assessments_list_plans",
     "method": "GET",
     "path": "/assessment-plans",
@@ -1293,7 +1380,8 @@
       "success_contract",
       "response_schema",
       "unauthenticated_401",
-      "forbidden_role_403"
+      "forbidden_role_403",
+      "out_of_scope_object_404"
     ]
   },
   {
@@ -1305,15 +1393,13 @@
       "administrator",
       "lecturer"
     ],
-    "open_policy_gates": [
-      "U03",
-      "U04"
-    ],
+    "open_policy_gates": [],
     "required_scenarios": [
       "success_contract",
       "response_schema",
       "unauthenticated_401",
       "forbidden_role_403",
+      "out_of_scope_object_404",
       "idempotent_retry_behavior",
       "invalid_request_400"
     ]
@@ -1333,7 +1419,8 @@
       "success_contract",
       "response_schema",
       "unauthenticated_401",
-      "forbidden_role_403"
+      "forbidden_role_403",
+      "out_of_scope_object_404"
     ]
   },
   {
@@ -1345,15 +1432,13 @@
       "administrator",
       "lecturer"
     ],
-    "open_policy_gates": [
-      "U03",
-      "U04"
-    ],
+    "open_policy_gates": [],
     "required_scenarios": [
       "success_contract",
       "response_schema",
       "unauthenticated_401",
       "forbidden_role_403",
+      "out_of_scope_object_404",
       "stale_revision_409",
       "invalid_request_400"
     ]
@@ -1367,14 +1452,13 @@
       "administrator",
       "lecturer"
     ],
-    "open_policy_gates": [
-      "U04"
-    ],
+    "open_policy_gates": [],
     "required_scenarios": [
       "success_contract",
       "response_schema",
       "unauthenticated_401",
       "forbidden_role_403",
+      "out_of_scope_object_404",
       "stale_revision_409",
       "invalid_request_400"
     ]
@@ -1394,7 +1478,8 @@
       "success_contract",
       "response_schema",
       "unauthenticated_401",
-      "forbidden_role_403"
+      "forbidden_role_403",
+      "out_of_scope_object_404"
     ]
   },
   {
@@ -1405,14 +1490,13 @@
     "allowed_roles": [
       "administrator"
     ],
-    "open_policy_gates": [
-      "U04"
-    ],
+    "open_policy_gates": [],
     "required_scenarios": [
       "success_contract",
       "response_schema",
       "unauthenticated_401",
       "forbidden_role_403",
+      "out_of_scope_object_404",
       "stale_revision_409",
       "idempotent_retry_behavior",
       "invalid_request_400"
@@ -1447,10 +1531,7 @@
       "administrator",
       "lecturer"
     ],
-    "open_policy_gates": [
-      "U03",
-      "U04"
-    ],
+    "open_policy_gates": [],
     "required_scenarios": [
       "success_contract",
       "response_schema",
@@ -1490,10 +1571,7 @@
       "administrator",
       "lecturer"
     ],
-    "open_policy_gates": [
-      "U03",
-      "U04"
-    ],
+    "open_policy_gates": [],
     "required_scenarios": [
       "success_contract",
       "response_schema",
@@ -1513,9 +1591,7 @@
       "administrator",
       "lecturer"
     ],
-    "open_policy_gates": [
-      "U04"
-    ],
+    "open_policy_gates": [],
     "required_scenarios": [
       "success_contract",
       "response_schema",
@@ -1549,18 +1625,32 @@
     ]
   },
   {
+    "operation_id": "assessments_download_import_template",
+    "method": "GET",
+    "path": "/terms/{term_id}/assessment-import-template",
+    "success_status": 200,
+    "allowed_roles": [
+      "administrator",
+      "student_affairs"
+    ],
+    "open_policy_gates": [],
+    "required_scenarios": [
+      "success_contract",
+      "response_schema",
+      "unauthenticated_401",
+      "forbidden_role_403"
+    ]
+  },
+  {
     "operation_id": "assessments_preview_import",
     "method": "POST",
     "path": "/assessment-import-previews",
     "success_status": 201,
     "allowed_roles": [
       "administrator",
-      "lecturer"
+      "student_affairs"
     ],
-    "open_policy_gates": [
-      "U02",
-      "U04"
-    ],
+    "open_policy_gates": [],
     "required_scenarios": [
       "success_contract",
       "response_schema",
@@ -1577,18 +1667,15 @@
     "success_status": 200,
     "allowed_roles": [
       "administrator",
-      "lecturer"
+      "student_affairs"
     ],
-    "open_policy_gates": [
-      "U02",
-      "U04"
-    ],
+    "open_policy_gates": [],
     "required_scenarios": [
       "success_contract",
       "response_schema",
       "unauthenticated_401",
       "forbidden_role_403",
-      "stale_revision_409",
+      "invalid_lifecycle_state_409",
       "idempotent_retry_behavior",
       "invalid_request_400"
     ]
@@ -1719,10 +1806,7 @@
       "student_affairs",
       "lecturer"
     ],
-    "open_policy_gates": [
-      "U05",
-      "U07"
-    ],
+    "open_policy_gates": [],
     "required_scenarios": [
       "success_contract",
       "response_schema",
@@ -1743,10 +1827,7 @@
       "student_affairs",
       "lecturer"
     ],
-    "open_policy_gates": [
-      "U05",
-      "U07"
-    ],
+    "open_policy_gates": [],
     "required_scenarios": [
       "success_contract",
       "response_schema",

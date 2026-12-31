@@ -1,0 +1,17 @@
+from django.urls import path
+
+from submissions.api import (
+    create_extension,
+    item_submissions,
+    my_tasks,
+    submission_versions,
+    update_extension,
+)
+
+urlpatterns = [
+    path("me/tasks", my_tasks, name="my-tasks"),
+    path("assessment-items/<item_id>/submissions", item_submissions, name="item-submissions"),
+    path("submissions/<submission_id>/versions", submission_versions, name="submission-versions"),
+    path("assessment-items/<item_id>/extensions", create_extension, name="assessment-item-extension-create"),
+    path("assessment-extensions/<extension_id>", update_extension, name="assessment-extension-update"),
+]
