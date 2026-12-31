@@ -309,6 +309,15 @@ export type ResultSheet = {
     locked_at: DateTime | null;
 };
 
+export type FrozenResultItem = {
+    code: string;
+    name: string;
+    category: string;
+    allocated: AssessmentMark;
+    obtained: AssessmentMark;
+    state: string;
+};
+
 export type ResultSnapshot = {
     id: Id;
     result_sheet_id: Id;
@@ -316,6 +325,19 @@ export type ResultSnapshot = {
     module_enrollment_id: Id;
     evidence_digest: string;
     created_at: DateTime;
+    publication_id: Id;
+    published_at: DateTime;
+    module_code: string;
+    module_name: string;
+    academic_year: string;
+    term_number: 1 | 2;
+    semester_number: number;
+    program_code: string;
+    section_code: string;
+    roll_number: string;
+    obtained: AssessmentMark;
+    allocated: AssessmentMark;
+    items: Array<FrozenResultItem>;
 };
 
 export type Publication = {
@@ -7382,6 +7404,67 @@ export type SubmissionsListMyTasksResponses = {
 
 export type SubmissionsListMyTasksResponse = SubmissionsListMyTasksResponses[keyof SubmissionsListMyTasksResponses];
 
+export type SubmissionsListMySubmissionsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+        page_size?: number;
+        search?: string;
+    };
+    url: '/me/submissions';
+};
+
+export type SubmissionsListMySubmissionsErrors = {
+    /**
+     * Validation failed
+     */
+    400: ErrorEnvelope;
+    /**
+     * Authentication required or invalid
+     */
+    401: ErrorEnvelope;
+    /**
+     * Role or object permission denied
+     */
+    403: ErrorEnvelope;
+    /**
+     * Object missing or outside caller scope
+     */
+    404: ErrorEnvelope;
+    /**
+     * State, revision or idempotency conflict
+     */
+    409: ErrorEnvelope;
+    /**
+     * Request or file exceeds the documented limit
+     */
+    413: ErrorEnvelope;
+    /**
+     * Unsupported media type
+     */
+    415: ErrorEnvelope;
+    /**
+     * Rate limit exceeded
+     */
+    429: ErrorEnvelope;
+    /**
+     * Required dependency unavailable
+     */
+    503: ErrorEnvelope;
+};
+
+export type SubmissionsListMySubmissionsError = SubmissionsListMySubmissionsErrors[keyof SubmissionsListMySubmissionsErrors];
+
+export type SubmissionsListMySubmissionsResponses = {
+    /**
+     * Successful response
+     */
+    200: DataPageSubmission;
+};
+
+export type SubmissionsListMySubmissionsResponse = SubmissionsListMySubmissionsResponses[keyof SubmissionsListMySubmissionsResponses];
+
 export type SubmissionsListItemSubmissionsData = {
     body?: never;
     path: {
@@ -7698,6 +7781,69 @@ export type SubmissionsDownloadAttachmentResponses = {
 };
 
 export type SubmissionsDownloadAttachmentResponse = SubmissionsDownloadAttachmentResponses[keyof SubmissionsDownloadAttachmentResponses];
+
+export type SubmissionsListExtensionsData = {
+    body?: never;
+    path: {
+        item_id: string;
+    };
+    query?: {
+        page?: number;
+        page_size?: number;
+        search?: string;
+    };
+    url: '/assessment-items/{item_id}/extensions';
+};
+
+export type SubmissionsListExtensionsErrors = {
+    /**
+     * Validation failed
+     */
+    400: ErrorEnvelope;
+    /**
+     * Authentication required or invalid
+     */
+    401: ErrorEnvelope;
+    /**
+     * Role or object permission denied
+     */
+    403: ErrorEnvelope;
+    /**
+     * Object missing or outside caller scope
+     */
+    404: ErrorEnvelope;
+    /**
+     * State, revision or idempotency conflict
+     */
+    409: ErrorEnvelope;
+    /**
+     * Request or file exceeds the documented limit
+     */
+    413: ErrorEnvelope;
+    /**
+     * Unsupported media type
+     */
+    415: ErrorEnvelope;
+    /**
+     * Rate limit exceeded
+     */
+    429: ErrorEnvelope;
+    /**
+     * Required dependency unavailable
+     */
+    503: ErrorEnvelope;
+};
+
+export type SubmissionsListExtensionsError = SubmissionsListExtensionsErrors[keyof SubmissionsListExtensionsErrors];
+
+export type SubmissionsListExtensionsResponses = {
+    /**
+     * Successful response
+     */
+    200: DataPageAssessmentExtension;
+};
+
+export type SubmissionsListExtensionsResponse = SubmissionsListExtensionsResponses[keyof SubmissionsListExtensionsResponses];
 
 export type SubmissionsCreateExtensionData = {
     body: ExtensionWrite;
@@ -8699,6 +8845,67 @@ export type ResultsLockSheetResponses = {
 };
 
 export type ResultsLockSheetResponse = ResultsLockSheetResponses[keyof ResultsLockSheetResponses];
+
+export type ResultsListPublicationsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+        page_size?: number;
+        search?: string;
+    };
+    url: '/publications';
+};
+
+export type ResultsListPublicationsErrors = {
+    /**
+     * Validation failed
+     */
+    400: ErrorEnvelope;
+    /**
+     * Authentication required or invalid
+     */
+    401: ErrorEnvelope;
+    /**
+     * Role or object permission denied
+     */
+    403: ErrorEnvelope;
+    /**
+     * Object missing or outside caller scope
+     */
+    404: ErrorEnvelope;
+    /**
+     * State, revision or idempotency conflict
+     */
+    409: ErrorEnvelope;
+    /**
+     * Request or file exceeds the documented limit
+     */
+    413: ErrorEnvelope;
+    /**
+     * Unsupported media type
+     */
+    415: ErrorEnvelope;
+    /**
+     * Rate limit exceeded
+     */
+    429: ErrorEnvelope;
+    /**
+     * Required dependency unavailable
+     */
+    503: ErrorEnvelope;
+};
+
+export type ResultsListPublicationsError = ResultsListPublicationsErrors[keyof ResultsListPublicationsErrors];
+
+export type ResultsListPublicationsResponses = {
+    /**
+     * Successful response
+     */
+    200: DataPagePublication;
+};
+
+export type ResultsListPublicationsResponse = ResultsListPublicationsResponses[keyof ResultsListPublicationsResponses];
 
 export type ResultsPreparePublicationData = {
     body: PublicationPrepareRequest;

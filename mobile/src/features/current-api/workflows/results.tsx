@@ -21,9 +21,9 @@ export function ResultsWorkspace({ role }: { role: Role }) {
   const [semesterId, setSemesterId] = useState("");
   const [prepared, setPrepared] = useState<Prepared | null>(null);
   const [publication, setPublication] = useState<Publication | null>(null);
-  const [existingId, setExistingId] = useState("");
+  const publications = useWorkflowResource(!lecturer ? "publications" : null, () => listAll<Publication>("/publications"));
   const [confirmPublish, setConfirmPublish] = useState(false);
-  const action = useAction(sheets.refresh);
+  const action = useAction(() => { sheets.refresh(); publications.refresh(); });
   const selected = offerings.offering;
   const termId = scope === "module_offering" ? selected?.term_id ?? "" : term;
   function reset() { setPrepared(null); setPublication(null); setConfirmPublish(false); }
@@ -58,7 +58,7 @@ export function ResultsWorkspace({ role }: { role: Role }) {
     const data = await action.run(() => writeWorkflow<Publication>(`/publications/${publication.id}/publish`, "POST", {}, publication.revision), "Official results published.");
     if (data) { setPublication(data); setConfirmPublish(false); }
   }
-  return <Section title={lecturer ? "Submit results" : "Result review and publication"} description="Review complete direct-mark evidence, freeze verified sheets, and explicitly publish official results. Unresolved marks block submission." action={<Refresh onPress={sheets.refresh} />}>
+  return <Section title={lecturer ? "Submit results" : "Result review and publication"} description="Review complete direct-mark evidence, freeze verified sheets, and explicitly publish official results. Unresolved marks block submission." action={<Refresh onPress={() => { sheets.refresh(); publications.refresh(); }} />}>
     <Status loading={offerings.loading || sheets.loading} error={offerings.error || sheets.error} /><Status loading={action.busy} error={action.error} message={action.message} />
     <Card title="Offering"><Select label="Class offering" value={offerings.id} onChange={v => { offerings.setId(v); reset(); }} options={offerings.choices} /></Card>
     {selected && lecturer && !sheets.loading && !sheets.error && !sheets.data?.length && <Card title="Create draft result sheet"><Button label="Create review sheet" disabled={action.busy} onPress={() => void action.run(() => writeWorkflow<ResultSheet>(`/module-offerings/${selected.id}/result-sheets`, "POST"), "Draft sheet created.")} /></Card>}
@@ -79,7 +79,11 @@ export function ResultsWorkspace({ role }: { role: Role }) {
       <Button secondary label="Load eligible locked sheets" disabled={action.busy || !termId || (scope==="program_semester" && !semesterId)} onPress={() => void loadEligible()} />
       {prepared && <><Body>{prepared.sheets.length} / {prepared.expected} expected class sheets locked.</Body>{prepared.sheets.map(sheet => <Body key={sheet.id}>✓ {offerings.data?.find(o => o.id === sheet.module_offering_id) ? offeringLabel(offerings.data.find(o => o.id === sheet.module_offering_id)!) : `Offering ${sheet.module_offering_id}`}</Body>)}<Button label="Prepare publication" disabled={action.busy || !prepared.sheets.length || prepared.sheets.length !== prepared.expected} onPress={() => void prepare()} /></>}
     </Card>
-    <Card title="Find an existing publication" subtitle="The approved API provides a detail route, but not a publication directory. Enter the previously issued publication identifier."><Field label="Publication ID" value={existingId} onChange={setExistingId} /><Button secondary label="Open publication" disabled={action.busy || !/^\d+$/.test(existingId)} onPress={() => void action.run(() => apiData<Publication>(`/publications/${existingId}`), "Publication loaded.").then(data => { if (data) { setPublication(data); setConfirmPublish(false); } })} /></Card>
+    <Card title="Publication directory" subtitle="Open a prepared or published manifest, or download its authorized official reports.">
+      <Status loading={publications.loading} error={publications.error} />
+      {!publications.loading && !publications.error && !publications.data?.length && <Empty>No publication manifests.</Empty>}
+      {(publications.data ?? []).map(row => <Card key={row.id} title={`Publication ${row.id} · ${row.scope_code}`} subtitle={`Term record ${row.term_id}`}><Badge value={row.state} /><Body muted>{row.published_at ? textDate(row.published_at) : "Not published"}</Body><Button secondary label="Open publication" disabled={action.busy} onPress={() => void action.run(() => apiData<Publication>(`/publications/${row.id}`), "Publication loaded.").then(data => { if (data) { setPublication(data); setConfirmPublish(false); } })} /></Card>)}
+    </Card>
     {publication && <Card title={`Publication ${publication.id}`} subtitle={publication.scope_code}><Badge value={publication.state} />
       {publication.state === "prepared" && <><Body muted>Review the scope and confirm that the selected results should become official. The backend will revalidate the locked evidence.</Body>
         {!confirmPublish ? <Button secondary label="Review publication" disabled={action.busy} onPress={() => setConfirmPublish(true)} /> : <Actions><Button label="Confirm manual publication" disabled={action.busy} onPress={() => void publish()} /><Button secondary label="Cancel" onPress={() => setConfirmPublish(false)} /></Actions>}</>}

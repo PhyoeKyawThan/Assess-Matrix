@@ -2,8 +2,8 @@
   "openapi": "3.1.2",
   "info": {
     "title": "Assess Matrix Clean-Room API",
-    "version": "2.12.0",
-    "description": "Owner-approved v2.12 stores minimal audited per-student deadline extensions with term assessment records; private files remain gated."
+    "version": "2.13.0",
+    "description": "v2.13 adds read-only directories and published frozen student totals; the v2.12 institutional policy gates remain unchanged."
   },
   "servers": [
     {
@@ -15820,6 +15820,172 @@
         }
       }
     },
+    "/me/submissions": {
+      "get": {
+        "operationId": "submissions_list_my_submissions",
+        "summary": "Read the current student\u2019s own versioned submissions, including historical records",
+        "tags": [
+          "Submissions"
+        ],
+        "description": "Allowed roles: student",
+        "x-allowed-roles": [
+          "student"
+        ],
+        "x-object-scope": "current_authenticated_account_only",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataPageSubmission"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "ValidationError": {
+                    "$ref": "#/components/examples/ValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role or object permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Object missing or outside caller scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State, revision or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "RevisionConflict": {
+                    "$ref": "#/components/examples/RevisionConflict"
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request or file exceeds the documented limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported media type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/assessment-items/{item_id}/submissions": {
       "get": {
         "operationId": "submissions_list_item_submissions",
@@ -16674,6 +16840,180 @@
       }
     },
     "/assessment-items/{item_id}/extensions": {
+      "get": {
+        "operationId": "submissions_list_extensions",
+        "summary": "List audited deadline extensions for an assigned item",
+        "tags": [
+          "Submissions"
+        ],
+        "description": "Allowed roles: administrator, student_affairs, lecturer",
+        "x-allowed-roles": [
+          "administrator",
+          "student_affairs",
+          "lecturer"
+        ],
+        "x-object-scope": "student_ownership_or_assigned_offering_checked_before_data_access",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataPageAssessmentExtension"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "ValidationError": {
+                    "$ref": "#/components/examples/ValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role or object permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Object missing or outside caller scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State, revision or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "RevisionConflict": {
+                    "$ref": "#/components/examples/RevisionConflict"
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request or file exceeds the documented limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported media type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "operationId": "submissions_create_extension",
         "summary": "Grant a scoped deadline extension",
@@ -19233,6 +19573,172 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DataResultSheet"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "ValidationError": {
+                    "$ref": "#/components/examples/ValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role or object permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Object missing or outside caller scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State, revision or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                },
+                "examples": {
+                  "RevisionConflict": {
+                    "$ref": "#/components/examples/RevisionConflict"
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request or file exceeds the documented limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported media type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/publications": {
+      "get": {
+        "operationId": "results_list_publications",
+        "summary": "List prepared and published manifests for authorized staff",
+        "tags": [
+          "Results"
+        ],
+        "description": "Allowed roles: administrator, student_affairs",
+        "x-allowed-roles": [
+          "administrator",
+          "student_affairs"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataPagePublication"
                 }
               }
             }
@@ -23603,6 +24109,38 @@
           "locked_at"
         ]
       },
+      "FrozenResultItem": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "allocated": {
+            "$ref": "#/components/schemas/AssessmentMark"
+          },
+          "obtained": {
+            "$ref": "#/components/schemas/AssessmentMark"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "name",
+          "category",
+          "allocated",
+          "obtained",
+          "state"
+        ]
+      },
       "ResultSnapshot": {
         "type": "object",
         "properties": {
@@ -23624,6 +24162,52 @@
           },
           "created_at": {
             "$ref": "#/components/schemas/DateTime"
+          },
+          "publication_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "published_at": {
+            "$ref": "#/components/schemas/DateTime"
+          },
+          "module_code": {
+            "type": "string"
+          },
+          "module_name": {
+            "type": "string"
+          },
+          "academic_year": {
+            "type": "string"
+          },
+          "term_number": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ]
+          },
+          "semester_number": {
+            "type": "integer"
+          },
+          "program_code": {
+            "type": "string"
+          },
+          "section_code": {
+            "type": "string"
+          },
+          "roll_number": {
+            "type": "string"
+          },
+          "obtained": {
+            "$ref": "#/components/schemas/AssessmentMark"
+          },
+          "allocated": {
+            "$ref": "#/components/schemas/AssessmentMark"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FrozenResultItem"
+            }
           }
         },
         "additionalProperties": false,
@@ -23633,7 +24217,20 @@
           "student_id",
           "module_enrollment_id",
           "evidence_digest",
-          "created_at"
+          "created_at",
+          "publication_id",
+          "published_at",
+          "module_code",
+          "module_name",
+          "academic_year",
+          "term_number",
+          "semester_number",
+          "program_code",
+          "section_code",
+          "roll_number",
+          "obtained",
+          "allocated",
+          "items"
         ]
       },
       "Publication": {

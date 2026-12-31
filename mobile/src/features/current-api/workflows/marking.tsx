@@ -79,40 +79,37 @@ export function Markbook() {
 export function SubmissionsWorkspace({ role }: { role: Role }) {
   const { offerings, items, students, choices } = useScope(role);
   const submissions = useWorkflowResource(items.item ? `submissions-${items.item.id}` : null, () => listAll<Submission>(`/assessment-items/${items.id}/submissions`));
+  const extensions = useWorkflowResource(items.item ? `extensions-${items.item.id}` : null, () => listAll<AssessmentExtension>(`/assessment-items/${items.id}/extensions`));
   const [student, setStudent] = useState("");
   const [deadline, setDeadline] = useState("");
   const [reason, setReason] = useState("");
   const [extension, setExtension] = useState<AssessmentExtension | null>(null);
-  const [extensionId, setExtensionId] = useState("");
-  const [extensionRevision, setExtensionRevision] = useState("");
+
   const [versions, setVersions] = useState<Record<string, SubmissionVersion[]>>({});
-  const action = useAction(submissions.refresh);
+  const action = useAction(() => { submissions.refresh(); extensions.refresh(); });
   async function grant() {
     if (!items.item || !student || !deadline.trim() || !reason.trim()) return;
     const body = {student_id: student, revised_deadline: new Date(deadline.trim()).toISOString(), reason: reason.trim()};
     const result = await action.run(() => writeWorkflow<{id:string}>(`/assessment-items/${items.id}/extensions`, "POST", body), "Individual extension granted.");
-    if (result) setExtensionId(result.id);
+    if (result) { setStudent(""); setDeadline(""); setReason(""); }
   }
   async function update() {
-    if (!extensionId.trim() || !student || !/^\d+$/.test(extensionRevision) || !deadline.trim() || !reason.trim()) return;
-    const result = await action.run(() => writeWorkflow<AssessmentExtension>(`/assessment-extensions/${extensionId.trim()}`, "PATCH", {
-      student_id: student, revised_deadline: new Date(deadline.trim()).toISOString(), reason: reason.trim(),
-    }, Number(extensionRevision)), "Extension updated.");
-    if (result) { setExtension(result); setExtensionRevision(String(result.revision)); }
+    if (!extension || !deadline.trim() || !reason.trim()) return;
+    const result = await action.run(() => writeWorkflow<AssessmentExtension>(`/assessment-extensions/${extension.id}`, "PATCH", {
+      student_id: extension.student_id, revised_deadline: new Date(deadline.trim()).toISOString(), reason: reason.trim(),
+    }, extension.revision), "Extension updated.");
+    if (result) { setExtension(null); setStudent(""); setDeadline(""); setReason(""); }
   }
-  return <Section title="Submissions and extensions" description="Review authorized, immutable submission versions and grant individual deadline extensions. Files remain policy-gated." action={<Refresh onPress={submissions.refresh} />}>
+  return <Section title="Submissions and extensions" description="Review authorized, immutable submission versions and grant individual deadline extensions. Files remain policy-gated." action={<Refresh onPress={() => { submissions.refresh(); extensions.refresh(); }} />}>
     <Status loading={offerings.loading || items.loading || students.loading || submissions.loading} error={offerings.error || items.error || students.error || submissions.error} /><Status loading={action.busy} error={action.error} message={action.message} />
-    <Card title="Select an activity"><Select label="Offering" value={offerings.id} onChange={id => { offerings.setId(id); items.setId(""); setStudent(""); setExtension(null); }} options={offerings.choices} /><Select label="Activity" value={items.id} onChange={id => { items.setId(id); setExtension(null); }} options={items.choices} /></Card>
+    <Card title="Select an activity"><Select label="Offering" value={offerings.id} onChange={id => { offerings.setId(id); items.setId(""); setStudent(""); setExtension(null); setDeadline(""); setReason(""); }} options={offerings.choices} /><Select label="Activity" value={items.id} onChange={id => { items.setId(id); setExtension(null); setStudent(""); setDeadline(""); setReason(""); }} options={items.choices} /></Card>
     {items.item && <><Card title="Individual extension" subtitle="Enter a future ISO deadline with timezone, later than the original closing time. No automatic penalty is applied.">
-      <Select label="Student" value={student} onChange={setStudent} options={choices} />
+      {extension ? <Body>Editing extension for {choices.find(c => c.value === extension.student_id)?.label ?? "student " + extension.student_id}</Body> : <Select label="Student" value={student} onChange={setStudent} options={choices} />}
       <Field label="Revised deadline" value={deadline} onChange={setDeadline} placeholder="2027-01-15T17:00:00+06:30" />
       <Field label="Reason" value={reason} onChange={setReason} multiline />
-      <Button label="Grant extension" disabled={action.busy || !student || !deadline.trim() || !reason.trim()} onPress={() => void grant().catch(error => action.run(() => Promise.reject(error)))} />
-      <Body muted>For an existing extension, enter the known identifier and revision supplied by the approved API; a list of individual extensions is not currently available.</Body>
-      <Field label="Extension record ID" value={extensionId} onChange={setExtensionId} />
-      <Field label="Current revision" value={extensionRevision} onChange={setExtensionRevision} numeric />
-      <Button secondary label="Update existing extension" disabled={action.busy || !student || !extensionId || !extensionRevision || !deadline.trim() || !reason.trim()} onPress={() => void update().catch(error => action.run(() => Promise.reject(error)))} />
-      {extension && <Body>Updated extension {extension.id}, revision {extension.revision}.</Body>}
+      {extension ? <Actions><Button label="Update existing extension" disabled={action.busy || !deadline.trim() || !reason.trim()} onPress={() => void update().catch(error => action.run(() => Promise.reject(error)))} /><Button secondary label="Cancel edit" onPress={() => { setExtension(null); setStudent(""); setDeadline(""); setReason(""); }} /></Actions> : <Button label="Grant extension" disabled={action.busy || !student || !deadline.trim() || !reason.trim()} onPress={() => void grant().catch(error => action.run(() => Promise.reject(error)))} />}
+      <Status loading={extensions.loading} error={extensions.error} />
+      {(extensions.data ?? []).map(row => <Card key={row.id} title={choices.find(c => c.value === row.student_id)?.label ?? `Student ${row.student_id}`} subtitle={textDate(row.revised_deadline)}><Body>{row.reason}</Body><Button secondary label="Edit extension" onPress={() => { setExtension(row); setStudent(row.student_id); setDeadline(row.revised_deadline); setReason(row.reason); }} /></Card>)}
     </Card>
     {!submissions.loading && !submissions.error && !submissions.data?.length && <Empty>No submissions for this activity.</Empty>}
     {submissions.data?.map(row => <Card key={row.id} title={`Submission ${row.id}`} subtitle={`Roster enrollment ${row.module_enrollment_id}`}><Badge value={row.state} /><Body>{row.versions.length} version(s)</Body>

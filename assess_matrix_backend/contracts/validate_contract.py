@@ -39,7 +39,7 @@ def walk(value, location="contract"):
 
 
 assert spec.get("openapi") == "3.1.2", "Contract must remain on OpenAPI 3.1.2."
-assert spec.get("info", {}).get("version") == "2.12.0", "Unexpected API contract amendment version."
+assert spec.get("info", {}).get("version") == "2.13.0", "Unexpected API contract amendment version."
 walk(spec)
 
 operation_ids = []

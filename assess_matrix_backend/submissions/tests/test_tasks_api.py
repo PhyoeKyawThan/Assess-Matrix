@@ -219,6 +219,16 @@ class StudentTasksApiTests(SyntheticClassroom, TestCase):
         assert_contract(self, history, "/submissions/{submission_id}/versions", "get")
         self.assertEqual(history.status_code, 200, history.content)
         self.assertEqual([row["version_number"] for row in history.json()["data"]["results"]], [1, 2])
+        own = self.client.get("/api/v2/me/submissions")
+        assert_contract(self, own, "/me/submissions", "get")
+        self.assertEqual(own.status_code, 200)
+        self.assertEqual([r["id"] for r in own.json()["data"]["results"]], [submission_id])
+        self.assertEqual(len(own.json()["data"]["results"][0]["versions"]), 2)
+        self.login(self.other_student, "student")
+        self.assertEqual(self.client.get("/api/v2/me/submissions").json()["data"]["results"], [])
+        self.login(self.lecturer, "lecturer")
+        self.assertEqual(self.client.get("/api/v2/me/submissions").status_code, 403)
+
 
     def test_item_submission_directory_is_staff_scoped(self):
         self.login(self.student, "student")
@@ -325,6 +335,17 @@ class StudentTasksApiTests(SyntheticClassroom, TestCase):
         assert_contract(self, granted, "/assessment-items/{item_id}/extensions", "post")
         self.assertEqual(granted.status_code, 200, granted.content)
         extension_id = granted.json()["data"]["id"]
+        url = f"/api/v2/assessment-items/{self.first_task.pk}/extensions"
+        rows = self.client.get(url)
+        assert_contract(self, rows, "/assessment-items/{item_id}/extensions", "get")
+        self.assertEqual(rows.status_code, 200)
+        self.assertEqual(rows.json()["data"]["results"][0]["id"], extension_id)
+        self.login(self.other_lecturer, "lecturer")
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.login(self.student, "student")
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.login(self.lecturer, "lecturer")
+
 
         replay = self.client.post(
             f"/api/v2/assessment-items/{self.first_task.pk}/extensions",

@@ -1,8 +1,8 @@
 {
   "info": {
-    "name": "Assess Matrix API v2.12 (approved clean-room baseline)",
+    "name": "Assess Matrix API v2.13 (read-only workflow completion)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Generated from contracts/openapi.json. v2.12 implements minimal audited per-student deadline extensions; private files remain gated by U07."
+    "description": "Generated from contracts/openapi.json. v2.13 adds own submission history, scoped extension and staff publication directories, and frozen result totals; policy gates remain unchanged."
   },
   "variable": [
     {
@@ -3283,6 +3283,30 @@
       }
     },
     {
+      "name": "submissions_list_my_submissions",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/me/submissions?page={{page}}&page_size={{page_size}}&search={{search}}",
+        "description": "Read the current student\u2019s own versioned submissions, including historical records\nAllowed roles: student",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
       "name": "submissions_list_item_submissions",
       "request": {
         "method": "GET",
@@ -3429,6 +3453,30 @@
         ],
         "url": "{{baseUrl}}/attachments/:attachment_id/download",
         "description": "Download a private authorized attachment\nAllowed roles: administrator, student_affairs, lecturer, student",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "submissions_list_extensions",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/assessment-items/:item_id/extensions?page={{page}}&page_size={{page_size}}&search={{search}}",
+        "description": "List audited deadline extensions for an assigned item\nAllowed roles: administrator, student_affairs, lecturer",
         "auth": {
           "type": "bearer",
           "bearer": [
@@ -4044,6 +4092,30 @@
               "language": "json"
             }
           }
+        }
+      }
+    },
+    {
+      "name": "results_list_publications",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/publications?page={{page}}&page_size={{page_size}}&search={{search}}",
+        "description": "List prepared and published manifests for authorized staff\nAllowed roles: administrator, student_affairs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
         }
       }
     },

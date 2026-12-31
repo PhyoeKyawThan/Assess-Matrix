@@ -66,6 +66,7 @@ class ResultTests(Review, TestCase):
         one, two = [self.call("post", self.preview, self.scope, 201) for _ in range(2)]
         self.ids["publication_id"] = one["id"]
         self.call("get", "/publications/{publication_id}")
+        self.assertEqual(self.call("get", "/publications")["page"]["total"], 2)
         self.login(self.student, "student")
         self.assertFalse(self.call("get", "/me/results")["results"])
         self.call("post", self.publish, {}, 403)
@@ -87,7 +88,14 @@ class ResultTests(Review, TestCase):
         self.login(self.lecturer, "lecturer")
         self.grade(status=409, revision=3)
         self.login(self.student, "student")
-        self.assertEqual(self.call("get", "/me/results")["page"]["total"], 1)
+        own = self.call("get", "/me/results")
+        self.assertEqual(own["page"]["total"], 1)
+        result = own["results"][0]
+        self.assertEqual((result["obtained"], result["allocated"]), ("17.00", "20.00"))
+        self.assertEqual(result["module_name"], "Synthetic Assessment Module")
+        self.assertEqual(result["publication_id"], one["id"])
+        self.assertEqual(len(result["items"]), 2)
+        self.call("get", "/publications", status=403)
         self.assertEqual(self.client.get(url + "pdf").status_code, 403)
         self.login(self.other_student, "student")
         self.assertFalse(self.call("get", "/me/results")["results"])

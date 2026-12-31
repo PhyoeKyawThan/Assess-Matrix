@@ -165,3 +165,16 @@ a later versioned amendment.
   `If-Match`. No automatic late penalty applies.
 - The owner approved this retention boundary with “okay continue” on
   2026-12-29.
+
+## v2.13 — workflow read completion
+
+Existing documented submission history, extension retention and private published
+results workflows receive additive role-scoped read operations. `GET /me/submissions`
+returns only the authenticated student's submissions, including retained versions;
+`GET /assessment-items/{item_id}/extensions` returns only authorized staff or
+assigned lecturer records; `GET /publications` lists manifests for staff only.
+All use the bounded page envelope. `GET /me/results` includes the published
+timestamp and immutable academic/module, direct total and item evidence, taken
+only from the authenticated student's published frozen snapshot. No live grade
+recomputation or other student's data is returned. No institutional gate,
+write authority, retention or publication rule is changed.

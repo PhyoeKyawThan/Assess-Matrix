@@ -24,10 +24,10 @@ academic catalogs and term setup, term placements, workbook imports, teaching
 rosters, assessment allocations and activities, text/link submissions, individual
 extensions, direct mark entry and markbook workbook workflows, explicit feedback
 release, result review, lock and manual publication, PDF/XLSX exports, student
-progress, marks, results, history, targets, and private inbox. The current
-approved API does not expose persistent submission lookup or publication and
-extension directories, and official result responses contain evidence IDs but
-not detailed totals. Those limitations are not production acceptance.
+progress, marks, results, history, targets, and private inbox. The v2.13
+read-only integration adds persistent own submission history, staff publication
+and assigned extension directories, and the student’s own published, immutable
+result totals and assessment breakdown. Production acceptance remains separate.
 
 Password recovery, private attachment processing, correction of frozen results,
 and external notification delivery remain policy-gated. See the backend handoff.

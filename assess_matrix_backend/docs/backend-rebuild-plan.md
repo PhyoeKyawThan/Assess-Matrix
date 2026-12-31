@@ -1,6 +1,6 @@
 # Assess Matrix — Backend rebuild master development plan
 
-**Status (2027-01-01):** Phases 00–08 and the approved ungated scope of Phases 09–13 are implemented; Phase 14 synthetic verification passes (94 MySQL tests, 89 SQLite tests with 5 MySQL-only skips, 104 subtests). The approved v2.12 contract has 134 registered operations, five route-level policy gates. Phase 15 release handoff is prepared; production deployment, policy decisions U05/U06/U07 and full responsive frontend integration are not complete. See [the release handoff](backend-release-handoff.md) and [execution backlog](backend-api-rebuild-backlog.md) for current evidence and blockers; original phase design checklists below are not a substitute for the evidence.
+**Status (2027-01-01):** Phases 00–08 and the approved ungated scope of Phases 09–13 are implemented; Phase 14 synthetic verification passes (94 MySQL tests, 89 SQLite tests with 5 MySQL-only skips, 106 subtests). The v2.13 read-only extension has 137 registered operations and five route-level policy gates. Phase 15 local handoff and the core responsive browser lifecycle are verified; institutional U05/U06/U07 approvals, production deployment and full native/translation/accessibility acceptance remain open. See [the release handoff](backend-release-handoff.md) and [execution backlog](backend-api-rebuild-backlog.md) for current evidence and blockers; original phase design checklists below are not a substitute for the evidence.
 **Branch:** `feat/finishing-project` (continued from `feat/backend-rebuild`)
 **Baseline:** `feat/backend-rebuild` includes `feat/core-excel-global-entry` through merge commit `95b23f6` (24 December 2026). The rebuild uses only its clean-room requirements, not the legacy implementation as a design source.
 **Scope:** Backend, database, REST API, local verification and deployment readiness. Frontend changes are deferred until backend acceptance.
@@ -532,14 +532,14 @@ The active `feat/backend-rebuild` branch contains the `feat/core-excel-global-en
 | 04 Foundation | Complete | MySQL migrations `accounts.0001`–`0003` and `audit.0001` applied on the confirmed fresh database; 16 DRF/OpenAPI tests, SQLite test migrations, system checks and migration drift check pass |
 | 05 Academic catalogs | Complete | `academics.0001_initial` applied on clean-room MySQL; 24 DRF/OpenAPI tests, term constraints, role checks, query budget and migration drift pass |
 | 06 Enrollment and teaching | Complete | Synthetic DRF/API and MySQL concurrency evidence recorded above; U06 correction remains separately gated |
-| 07 Term workbook and academic setup | Implementation complete; MySQL lock closeout pending | Approved v2.3/v2.8/v2.9; term-scoped links, active roster enforcement, people workbook imports, responsive setup/import screens, SQLite response-contract tests and migrations 0001–0008 on local MySQL |
-| 08 Assessment planning | Implementation complete; MySQL transaction/lock closeout pending | Approved v2.10, assessment setup APIs and workbook, generated artifacts validate, full 70-test suite passes |
-| 09 Submissions | In progress | Approved v2.12 late-access record; six operations implemented, 13 focused SQLite contract tests, migrations applied to MySQL, migration drift clear; private files remain U07-gated |
-| 10 Direct marking | Pending | — |
-| 11 Official results | Pending | — |
-| 12 Analytics | Pending | — |
-| 13 Notifications | Pending | — |
-| 14 Integration verification | Pending | — |
-| 15 Release handoff | Pending | — |
+| 07 Term workbook and academic setup | Complete for safe scope | MySQL import concurrency, replay and roster reconciliation verified; isolated real workbook intake recorded in handoff |
+| 08 Assessment planning | Complete for safe scope | v2.10 planning, activity and assessment workbook tested across both database suites and browser |
+| 09 Submissions | Complete for safe scope | v2.12 extensions, v2.13 own version history; private attachments remain U07-gated |
+| 10 Direct marking | Complete for safe scope | Direct marking, Excel, revision guards and explicit feedback release verified; unresolved U05 states remain nonnumeric |
+| 11 Official results | Complete for safe scope | Locking, scoped publication, stable PDF/XLSX and own frozen totals verified; U06 supersession gated |
+| 12 Analytics | Complete for safe scope | Released marks and private targets tested, with comparable classroom analytics |
+| 13 Notifications | Complete for safe scope | Transactional inbox and local delivery tested; external providers gated U07 |
+| 14 Integration verification | Locally verified | 94 MySQL, 89 SQLite (5 MySQL-only skips), 106 subtests; 137 operations; browser workflow exercised |
+| 15 Release handoff | Locally verified candidate | Docker smoke and documented handoff; production acceptance and institutional policy decisions remain open |
 
-**Next action:** Continue Phase09 with the U07 private attachment policy, then implement only the approved storage and scanning behavior. Keep Phase07 and Phase09 MySQL transaction/lock checks and U06 placement correction tracked separately. Do not point this backend at the legacy database.
+**Next action:** Review the local finishing-project branch and resolve institutional policy gates, complete device/accessibility/localization checks, and approve any separately scoped deployment. Do not point this backend at the legacy database. See the release handoff for remaining release requirements.

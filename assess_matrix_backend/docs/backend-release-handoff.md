@@ -115,3 +115,27 @@ remaining usability gaps: permanent submission lookup, publication and extension
 directories, visible frozen official totals and localized UI. The empty inbox
 reflected an unstarted local worker; outbox delivery needs explicit rehearsal.
 Do not claim unrestricted production completion.
+
+### v2.13 follow-up verification
+
+Read-only contract amendment (137 operations, 224 schemas, 137 contract cases
+and Postman requests): own submission history; staff publication directory;
+staff/assigned lecturer extension directory; frozen published result item
+breakdown and totals. Object and role scoping, prior-term evidence and
+cross-student denials were regression-tested. SQLite 89 passed, 5 MySQL-only
+skips; MySQL 94 passed; both recorded 106 subtests. Ruff, mypy (100 files), schema
+validation, frontend TypeScript, ESLint and 9 Vitest tests passed. Static Expo web
+export (13 routes) and Android JavaScript bundle export succeeded; no native
+device acceptance claim. Browser result screen now shows frozen 17.50/20.00 with
+both item amounts, previously submitted version persists across fresh login,
+Student Affairs reopened a prior publication from its directory, and local
+outbox drain produced four private notices (submission, two feedback releases
+and publication). Mark-all-read changed 4 unread to zero. Admin student
+directory loaded and phone 390px navigation drawer and 768px tablet rail were
+visually inspected. PDF/Excel downloaded; PDF contained the frozen 17.50/20.00.
+No real credentials, personal records or local databases are included.
+
+Push to the requested branch is pending owner confirmation of the public GitHub
+destination; local commits remain intact. No merge or production deployment.
+The UI is English; full native device, translation/accessibility and institution
+acceptance, plus U05/U06/U07 policy decisions, remain outstanding.

@@ -234,6 +234,22 @@ def my_tasks(request):
     return page_response(request, items, _assessment_item_data, values["page"], values["page_size"])
 
 
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def my_submissions(request):
+    require_role(request, {"student"})
+    query = SubmissionListQuery(data=request.query_params)
+    query.is_valid(raise_exception=True)
+    values = query.validated_data
+    rows = Submission.objects.filter(module_enrollment__term_placement__student__user_id=request.user.pk
+                                     ).prefetch_related("versions").order_by("-updated_at", "pk")
+    search = values.get("search", "").strip()
+    if search:
+        rows = rows.filter(Q(assessment_item__item_name__icontains=search) |
+                           Q(assessment_item__item_code__icontains=search))
+    return page_response(request, rows, _submission_data, values["page"], values["page_size"])
+
+
 @api_view(["GET", "POST"])
 @permission_classes([IsAuthenticated])
 def item_submissions(request, item_id):
@@ -372,13 +388,24 @@ def item_submissions(request, item_id):
     return Response(response_body, status=201)
 
 
-@api_view(["POST"])
+@api_view(["GET", "POST"])
 @permission_classes([IsAuthenticated])
 def create_extension(request, item_id):
     role = require_role(request, {"administrator", "student_affairs", "lecturer"})
     item = _get_item(item_id)
     if role == "lecturer" and not lecturer_assigned_to_offering(request.user, item.module_offering_id):
         raise NotFound("Assessment item not found.")
+    if request.method == "GET":
+        query = SubmissionListQuery(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        values = query.validated_data
+        rows = AssessmentExtension.objects.filter(assessment_item=item).select_related(
+            "module_enrollment__term_placement__student__user").order_by("pk")
+        search = values.get("search", "").strip()
+        if search:
+            rows = rows.filter(Q(module_enrollment__term_placement__roll_number__icontains=search) |
+                               Q(module_enrollment__term_placement__student__user__display_name__icontains=search))
+        return page_response(request, rows, _extension_data, values["page"], values["page_size"])
     payload = ExtensionWrite(data=request.data)
     payload.is_valid(raise_exception=True)
     values = payload.validated_data

@@ -907,6 +907,15 @@
   },
   {
     "method": "GET",
+    "path": "/me/submissions",
+    "operationId": "submissions_list_my_submissions",
+    "summary": "Read the current student\u2019s own versioned submissions, including historical records",
+    "roles": [
+      "student"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/assessment-items/{item_id}/submissions",
     "operationId": "submissions_list_item_submissions",
     "summary": "List submissions for an assigned item",
@@ -956,6 +965,17 @@
       "student_affairs",
       "lecturer",
       "student"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/assessment-items/{item_id}/extensions",
+    "operationId": "submissions_list_extensions",
+    "summary": "List audited deadline extensions for an assigned item",
+    "roles": [
+      "administrator",
+      "student_affairs",
+      "lecturer"
     ]
   },
   {
@@ -1099,6 +1119,16 @@
     "path": "/result-sheets/{sheet_id}/lock",
     "operationId": "results_lock_sheet",
     "summary": "Lock a result sheet",
+    "roles": [
+      "administrator",
+      "student_affairs"
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/publications",
+    "operationId": "results_list_publications",
+    "summary": "List prepared and published manifests for authorized staff",
     "roles": [
       "administrator",
       "student_affairs"

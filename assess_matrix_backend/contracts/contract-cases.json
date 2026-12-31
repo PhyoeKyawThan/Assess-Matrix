@@ -1698,6 +1698,23 @@
     ]
   },
   {
+    "operation_id": "submissions_list_my_submissions",
+    "method": "GET",
+    "path": "/me/submissions",
+    "success_status": 200,
+    "allowed_roles": [
+      "student"
+    ],
+    "open_policy_gates": [],
+    "required_scenarios": [
+      "success_contract",
+      "response_schema",
+      "unauthenticated_401",
+      "forbidden_role_403",
+      "out_of_scope_object_404"
+    ]
+  },
+  {
     "operation_id": "submissions_list_item_submissions",
     "method": "GET",
     "path": "/assessment-items/{item_id}/submissions",
@@ -1786,6 +1803,25 @@
       "student_affairs",
       "lecturer",
       "student"
+    ],
+    "open_policy_gates": [],
+    "required_scenarios": [
+      "success_contract",
+      "response_schema",
+      "unauthenticated_401",
+      "forbidden_role_403",
+      "out_of_scope_object_404"
+    ]
+  },
+  {
+    "operation_id": "submissions_list_extensions",
+    "method": "GET",
+    "path": "/assessment-items/{item_id}/extensions",
+    "success_status": 200,
+    "allowed_roles": [
+      "administrator",
+      "student_affairs",
+      "lecturer"
     ],
     "open_policy_gates": [],
     "required_scenarios": [
@@ -2109,6 +2145,23 @@
       "stale_revision_409",
       "idempotent_retry_behavior",
       "invalid_request_400"
+    ]
+  },
+  {
+    "operation_id": "results_list_publications",
+    "method": "GET",
+    "path": "/publications",
+    "success_status": 200,
+    "allowed_roles": [
+      "administrator",
+      "student_affairs"
+    ],
+    "open_policy_gates": [],
+    "required_scenarios": [
+      "success_contract",
+      "response_schema",
+      "unauthenticated_401",
+      "forbidden_role_403"
     ]
   },
   {

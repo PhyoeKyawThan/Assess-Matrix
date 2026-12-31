@@ -1,10 +1,12 @@
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.decorators import api_view
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
 
+from academics.enrollment_api import PageQuery, paged
 from academics.models import Term
 from assessments.api import RevisionActionWrite, StrictSerializer
 from assessments.common import STAFF_ROLES, audit, check_revision, datetime_text, request_digest, require_role
@@ -26,9 +28,18 @@ def publication_data(pub):
 
 
 def snapshot_data(row):
+    frozen = row.evidence
+    publication = row.publication_entry.publication
     return {"id": str(row.pk), "result_sheet_id": str(row.result_sheet_id), "student_id": str(row.student_id),
             "module_enrollment_id": str(row.module_enrollment_id), "evidence_digest": row.evidence_digest,
-            "created_at": datetime_text(row.created_at)}
+            "created_at": datetime_text(row.created_at), "publication_id": str(publication.pk),
+            "published_at": datetime_text(publication.published_at),
+            "module_code": frozen["module"], "module_name": frozen["module_name"],
+            "academic_year": frozen["academic_year"], "term_number": frozen["term"],
+            "semester_number": frozen["semester"], "program_code": frozen["program"], "section_code": frozen["section"],
+            "roll_number": frozen["roll"], "obtained": frozen["obtained"], "allocated": frozen["allocated"],
+            "items": [{key: item[key] for key in ("code", "name", "category", "allocated", "obtained", "state")}
+                      for item in frozen["items"]]}
 
 
 @api_view(["GET", "POST"])
@@ -144,6 +155,19 @@ def find_publication(publication_id):
 
 
 @api_view(["GET"])
+def publications(request):
+    require_role(request, STAFF_ROLES)
+    query = PageQuery(data=request.query_params)
+    query.is_valid(raise_exception=True)
+    search = query.validated_data.get("search", "").strip()
+    rows = Publication.objects.all().order_by("-pk")
+    if search:
+        rows = rows.filter(Q(scope_code__icontains=search) | Q(state__icontains=search) |
+                           Q(term__academic_year__label__icontains=search))
+    return paged(request, rows, publication_data, query)
+
+
+@api_view(["GET"])
 def detail(request, publication_id):
     require_role(request, STAFF_ROLES)
     return Response({"data": publication_data(find_publication(publication_id))})
@@ -179,5 +203,5 @@ def publish(request, publication_id):
 def my_results(request):
     require_role(request, {"student"})
     rows = ResultSnapshot.objects.filter(student__user=request.user, publication_entry__publication__state="published"
-                                         ).order_by("-created_at", "pk")
+                                         ).select_related("publication_entry__publication").order_by("-created_at", "pk")
     return page(request, rows, snapshot_data)

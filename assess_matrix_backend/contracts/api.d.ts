@@ -250,6 +250,14 @@ export interface components {
   "revision": number;
   "locked_at": DateTime | unknown;
 };
+    FrozenResultItem: {
+  "code": string;
+  "name": string;
+  "category": string;
+  "allocated": AssessmentMark;
+  "obtained": AssessmentMark;
+  "state": string;
+};
     ResultSnapshot: {
   "id": Id;
   "result_sheet_id": Id;
@@ -257,6 +265,19 @@ export interface components {
   "module_enrollment_id": Id;
   "evidence_digest": string;
   "created_at": DateTime;
+  "publication_id": Id;
+  "published_at": DateTime;
+  "module_code": string;
+  "module_name": string;
+  "academic_year": string;
+  "term_number": 1 | 2;
+  "semester_number": number;
+  "program_code": string;
+  "section_code": string;
+  "roll_number": string;
+  "obtained": AssessmentMark;
+  "allocated": AssessmentMark;
+  "items": Array<FrozenResultItem>;
 };
     Publication: {
   "id": Id;
@@ -1298,6 +1319,9 @@ export interface paths {
   "/me/tasks": {
     get: { operationId: "submissions_list_my_tasks"; parameters: { query: { "page"?: number; "page_size"?: number; "search"?: string; }; }; requestBody: never; responses: { "200": DataPageAssessmentItem; "400": ErrorEnvelope; "401": ErrorEnvelope; "403": ErrorEnvelope; "404": ErrorEnvelope; "409": ErrorEnvelope; "413": ErrorEnvelope; "415": ErrorEnvelope; "429": ErrorEnvelope; "503": ErrorEnvelope; }; };
   };
+  "/me/submissions": {
+    get: { operationId: "submissions_list_my_submissions"; parameters: { query: { "page"?: number; "page_size"?: number; "search"?: string; }; }; requestBody: never; responses: { "200": DataPageSubmission; "400": ErrorEnvelope; "401": ErrorEnvelope; "403": ErrorEnvelope; "404": ErrorEnvelope; "409": ErrorEnvelope; "413": ErrorEnvelope; "415": ErrorEnvelope; "429": ErrorEnvelope; "503": ErrorEnvelope; }; };
+  };
   "/assessment-items/{item_id}/submissions": {
     get: { operationId: "submissions_list_item_submissions"; parameters: { path: { "item_id": string; }; query: { "page"?: number; "page_size"?: number; "search"?: string; }; }; requestBody: never; responses: { "200": DataPageSubmission; "400": ErrorEnvelope; "401": ErrorEnvelope; "403": ErrorEnvelope; "404": ErrorEnvelope; "409": ErrorEnvelope; "413": ErrorEnvelope; "415": ErrorEnvelope; "429": ErrorEnvelope; "503": ErrorEnvelope; }; };
     post: { operationId: "submissions_create_submission"; parameters: { path: { "item_id": string; }; header: { "Idempotency-Key": string; "X-CSRFToken"?: string; }; }; requestBody: SubmissionWrite; responses: { "201": DataSubmission; "400": ErrorEnvelope; "401": ErrorEnvelope; "403": ErrorEnvelope; "404": ErrorEnvelope; "409": ErrorEnvelope; "413": ErrorEnvelope; "415": ErrorEnvelope; "429": ErrorEnvelope; "503": ErrorEnvelope; }; };
@@ -1312,6 +1336,7 @@ export interface paths {
     get: { operationId: "submissions_download_attachment"; parameters: { path: { "attachment_id": string; }; }; requestBody: never; responses: { "200": string; "400": ErrorEnvelope; "401": ErrorEnvelope; "403": ErrorEnvelope; "404": ErrorEnvelope; "409": ErrorEnvelope; "413": ErrorEnvelope; "415": ErrorEnvelope; "429": ErrorEnvelope; "503": ErrorEnvelope; }; };
   };
   "/assessment-items/{item_id}/extensions": {
+    get: { operationId: "submissions_list_extensions"; parameters: { path: { "item_id": string; }; query: { "page"?: number; "page_size"?: number; "search"?: string; }; }; requestBody: never; responses: { "200": DataPageAssessmentExtension; "400": ErrorEnvelope; "401": ErrorEnvelope; "403": ErrorEnvelope; "404": ErrorEnvelope; "409": ErrorEnvelope; "413": ErrorEnvelope; "415": ErrorEnvelope; "429": ErrorEnvelope; "503": ErrorEnvelope; }; };
     post: { operationId: "submissions_create_extension"; parameters: { path: { "item_id": string; }; header: { "Idempotency-Key": string; "X-CSRFToken"?: string; }; }; requestBody: ExtensionWrite; responses: { "200": DataReceipt; "400": ErrorEnvelope; "401": ErrorEnvelope; "403": ErrorEnvelope; "404": ErrorEnvelope; "409": ErrorEnvelope; "413": ErrorEnvelope; "415": ErrorEnvelope; "429": ErrorEnvelope; "503": ErrorEnvelope; }; };
   };
   "/assessment-extensions/{extension_id}": {
@@ -1353,6 +1378,9 @@ export interface paths {
   };
   "/result-sheets/{sheet_id}/lock": {
     post: { operationId: "results_lock_sheet"; parameters: { path: { "sheet_id": string; }; header: { "If-Match": string; "Idempotency-Key": string; "X-CSRFToken"?: string; }; }; requestBody: RevisionActionRequest; responses: { "200": DataResultSheet; "400": ErrorEnvelope; "401": ErrorEnvelope; "403": ErrorEnvelope; "404": ErrorEnvelope; "409": ErrorEnvelope; "413": ErrorEnvelope; "415": ErrorEnvelope; "429": ErrorEnvelope; "503": ErrorEnvelope; }; };
+  };
+  "/publications": {
+    get: { operationId: "results_list_publications"; parameters: { query: { "page"?: number; "page_size"?: number; "search"?: string; }; }; requestBody: never; responses: { "200": DataPagePublication; "400": ErrorEnvelope; "401": ErrorEnvelope; "403": ErrorEnvelope; "404": ErrorEnvelope; "409": ErrorEnvelope; "413": ErrorEnvelope; "415": ErrorEnvelope; "429": ErrorEnvelope; "503": ErrorEnvelope; }; };
   };
   "/publications/previews": {
     post: { operationId: "results_prepare_publication"; parameters: { header: { "Idempotency-Key": string; "X-CSRFToken"?: string; }; }; requestBody: PublicationPrepareRequest; responses: { "201": DataPublication; "400": ErrorEnvelope; "401": ErrorEnvelope; "403": ErrorEnvelope; "404": ErrorEnvelope; "409": ErrorEnvelope; "413": ErrorEnvelope; "415": ErrorEnvelope; "429": ErrorEnvelope; "503": ErrorEnvelope; }; };

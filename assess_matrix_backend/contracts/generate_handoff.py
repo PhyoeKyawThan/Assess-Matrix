@@ -26,7 +26,7 @@ def main():
 
     django.setup()
     document = json.loads((ROOT / "contracts/openapi.json").read_text())
-    matrix = ["# API v2.12 route and role inventory", "",
+    matrix = ["# API v2.13 route and role inventory", "",
               "Generated with `contracts/generate_handoff.py`. Paths are relative to `/api/v2`. "
               "A registered handler still enforces object scope, password changes and state checks. "
               "See the [handoff](backend-release-handoff.md) for restrictions.", "",

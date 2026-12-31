@@ -1,6 +1,6 @@
 # Clean-room API contract artifacts
 
-The owner-approved v2.12 API baseline is generated from `generate_contract.py`.
+The v2.13 read-only workflow extension of the owner-approved v2.12 API baseline is generated from `generate_contract.py`.
 The v2.1 amendment added the account revision needed by existing `If-Match`
 operations and was approved on 2026-12-24. The v2.2 amendment adds revisions to
 academic year/program/semester/module/curriculum mapping responses; terms use

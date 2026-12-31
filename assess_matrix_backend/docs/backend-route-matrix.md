@@ -1,4 +1,4 @@
-# API v2.12 route and role inventory
+# API v2.13 route and role inventory
 
 Generated with `contracts/generate_handoff.py`. Paths are relative to `/api/v2`. A registered handler still enforces object scope, password changes and state checks. See the [handoff](backend-release-handoff.md) for restrictions.
 
@@ -99,11 +99,13 @@ Generated with `contracts/generate_handoff.py`. Paths are relative to `/api/v2`.
 | POST | `/assessment-import-previews` | administrator, student_affairs | `assessments.import_api.preview_assessment_import` | Registered |
 | POST | `/assessment-import-previews/{batch_id}/confirm` | administrator, student_affairs | `assessments.import_api.confirm_assessment_import` | Registered |
 | GET | `/me/tasks` | student | `submissions.api.my_tasks` | Registered |
+| GET | `/me/submissions` | student | `submissions.api.my_submissions` | Registered |
 | GET | `/assessment-items/{item_id}/submissions` | administrator, student_affairs, lecturer | `submissions.api.item_submissions` | Registered |
 | POST | `/assessment-items/{item_id}/submissions` | student | `submissions.api.item_submissions` | Registered |
 | GET | `/submissions/{submission_id}/versions` | administrator, student_affairs, lecturer, student | `submissions.api.submission_versions` | Registered |
 | POST | `/submission-versions/{version_id}/attachments` | student | `submissions.api.attachment_upload` | U07 · 503 |
 | GET | `/attachments/{attachment_id}/download` | administrator, student_affairs, lecturer, student | `submissions.api.attachment_download` | U07 · 503 |
+| GET | `/assessment-items/{item_id}/extensions` | administrator, student_affairs, lecturer | `submissions.api.create_extension` | Registered |
 | POST | `/assessment-items/{item_id}/extensions` | administrator, student_affairs, lecturer | `submissions.api.create_extension` | Registered |
 | PATCH | `/assessment-extensions/{extension_id}` | administrator, student_affairs, lecturer | `submissions.api.update_extension` | Registered |
 | GET | `/assessment-items/{item_id}/markbook` | administrator, student_affairs, lecturer | `marking.api.markbook` | Registered |
@@ -119,6 +121,7 @@ Generated with `contracts/generate_handoff.py`. Paths are relative to `/api/v2`.
 | POST | `/result-sheets/{sheet_id}/return` | administrator, student_affairs | `results.api.transition` | Registered |
 | POST | `/result-sheets/{sheet_id}/verify` | administrator, student_affairs | `results.api.transition` | Registered |
 | POST | `/result-sheets/{sheet_id}/lock` | administrator, student_affairs | `results.api.transition` | Registered |
+| GET | `/publications` | administrator, student_affairs | `results.api.publications` | Registered |
 | POST | `/publications/previews` | administrator, student_affairs | `results.api.prepare` | Registered |
 | GET | `/publications/{publication_id}` | administrator, student_affairs | `results.api.detail` | Registered |
 | POST | `/publications/{publication_id}/publish` | administrator, student_affairs | `results.api.publish` | Registered |

@@ -4,6 +4,7 @@ from results import api, reports
 
 urlpatterns = [
     path("module-offerings/<offering_id>/result-sheets", api.sheets),
+    path("publications", api.publications),
     path("publications/previews", api.prepare),
     path("publications/<publication_id>", api.detail),
     path("publications/<publication_id>/publish", api.publish),

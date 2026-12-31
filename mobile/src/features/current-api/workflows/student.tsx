@@ -52,17 +52,19 @@ export function StudentTasks() {
   const [selected, setSelected] = useState("");
   const [payload, setPayload] = useState("");
   const [url, setUrl] = useState("");
-  const [receipts, setReceipts] = useState<Record<string, Submission>>({});
+  const saved = useWorkflowResource("my-submissions", () => listAll<Submission>("/me/submissions"));
+  const [recent, setReceipts] = useState<Record<string, Submission>>({});
+  const receipts = { ...Object.fromEntries((saved.data ?? []).map(row => [row.assessment_item_id, row])), ...recent };
   const [versions, setVersions] = useState<SubmissionVersion[]>([]);
-  const action = useAction(tasks.refresh);
+  const action = useAction(() => { tasks.refresh(); saved.refresh(); });
   const current = tasks.data?.find(task => task.id === selected);
   async function submit() {
     if (!current) return;
     const res = await action.run(() => writeWorkflow<Submission>(`/assessment-items/${current.id}/submissions`, "POST", { text_payload: payload.trim() || null, url_payload: url.trim() || null, attachment_ids: [] }), "Submission saved and versioned.");
     if (res) { setReceipts(old => ({ ...old, [current.id]: res })); setVersions(res.versions); setPayload(""); setUrl(""); }
   }
-  return <Section title="Assessment tasks" description="Review published activities, effective deadlines and online submission options. Private file attachments remain disabled." action={<Refresh onPress={tasks.refresh} />}>
-    <Status loading={tasks.loading} error={tasks.error} /><Status loading={action.busy} error={action.error} message={action.message} />
+  return <Section title="Assessment tasks" description="Review published activities, effective deadlines and online submission options. Private file attachments remain disabled." action={<Refresh onPress={() => { tasks.refresh(); saved.refresh(); }} />}>
+    <Status loading={tasks.loading || saved.loading} error={tasks.error || saved.error} /><Status loading={action.busy} error={action.error} message={action.message} />
     {!tasks.loading && !tasks.error && !tasks.data?.length && <Empty>No published tasks are available.</Empty>}
     {tasks.data?.map(task => <Card key={task.id} title={task.item_name} subtitle={`${offeringLabels.get(task.module_offering_id) ?? `Module offering ${task.module_offering_id}`} · ${task.item_code} · ${task.distributed_mark} marks`}>
       <Actions><Badge value={task.state} /><Badge value={task.mode_code} /></Actions>
@@ -75,8 +77,10 @@ export function StudentTasks() {
       <Actions><Button label="Submit new version" onPress={() => void submit()} disabled={action.busy || (!payload.trim() && !url.trim()) || current.mode_code === "in_person" || current.state !== "published"} />
         {receipts[current.id] && <Button secondary label="Refresh version history" onPress={() => void action.run(() => listAll<SubmissionVersion>(`/submissions/${receipts[current.id]!.id}/versions`), "Versions loaded.").then(v => v && setVersions(v))} disabled={action.busy} />}</Actions>
       {versions.map(version => <Card key={version.id} title={`Version ${version.version_number}`} subtitle={textDate(version.submitted_at)}><Body>{version.text_payload || "No text"}</Body>{version.url_payload && <Body>{version.url_payload}</Body>}</Card>)}
-      <Body muted>Previous versions are available after submission in this session. A persistent “my submissions” inventory requires a future contract addition.</Body>
+      <Body muted>Saved versions are retained across sessions.</Body>
     </Card>}
+    {(saved.data ?? []).filter(row => !(tasks.data ?? []).some(task => task.id === row.assessment_item_id)).map(row => <Card key={row.id} title={`Past submission · assessment ${row.assessment_item_id}`} subtitle="Retained version history">
+      <Badge value={row.state} />{row.versions.map(version => <Card key={version.id} title={`Version ${version.version_number}`} subtitle={textDate(version.submitted_at)}><Body>{version.text_payload || "No text"}</Body>{version.url_payload && <Body>{version.url_payload}</Body>}</Card>)}</Card>)}
   </Section>;
 }
 
@@ -93,10 +97,14 @@ export function StudentMarks() {
 
 export function StudentResults() {
   const results = useWorkflowResource("my-results", () => listAll<ResultSnapshot>("/me/results"));
-  return <Section title="Official results" description="Published, locked result records only. The current API exposes the publication evidence identifiers; detailed official totals require a separately approved response-contract extension." action={<Refresh onPress={results.refresh} />}>
+  return <Section title="Official results" description="Published, locked result records only. Totals and assessment details are read from immutable official evidence." action={<Refresh onPress={results.refresh} />}>
     <Status loading={results.loading} error={results.error} />
     {!results.loading && !results.error && !results.data?.length && <Empty>No official results have been published for your account.</Empty>}
-    {results.data?.map(row => <Card key={row.id} title={`Official result record ${row.id}`} subtitle={textDate(row.created_at)}><Badge value="published" /><Body>Result sheet {row.result_sheet_id}</Body><Body muted>Verified evidence: {row.evidence_digest.slice(0, 12)}…</Body></Card>)}
+    {results.data?.map(row => <Card key={row.id} title={`${row.module_code} · ${row.module_name}`} subtitle={`${row.academic_year} · Term ${row.term_number} · ${row.program_code} · Semester ${row.semester_number}`}>
+      <Badge value="published" /><View style={{ flexDirection: "row" }}><TitleValue title="Official direct total" value={`${row.obtained} / ${row.allocated}`} /></View>
+      <Body>Roll {row.roll_number} · Section {row.section_code || "Unsplit"} · Published {textDate(row.published_at)}</Body>
+      {row.items.map(item => <Card key={item.code} title={`${item.code} · ${item.name}`} subtitle={item.category}><Actions><Body>{item.obtained} / {item.allocated}</Body><Badge value={item.state} /></Actions></Card>)}
+      <Body muted>Publication {row.publication_id} · Verified evidence: {row.evidence_digest.slice(0, 12)}…</Body></Card>)}
   </Section>;
 }
 
