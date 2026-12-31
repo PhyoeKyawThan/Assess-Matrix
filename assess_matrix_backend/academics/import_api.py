@@ -153,6 +153,10 @@ def _parse_instructions(rows):
     return values
 
 
+def empty_import_counts():
+    return {"accounts_created": 0, "student_profiles_created": 0, "lecturer_profiles_created": 0, "term_programs_created": 0, "term_programs_existing": 0, "term_program_semesters_created": 0, "term_program_semesters_existing": 0, "term_curriculum_modules_created": 0, "term_curriculum_modules_existing": 0, "placements_created": 0, "placements_updated": 0, "offerings_created": 0, "enrollments_created": 0, "assignments_created": 0}
+
+
 def _preview_data(term, sheets):
     errors, warnings = [], []
     if term.state == "archived":
@@ -300,7 +304,7 @@ def _preview_data(term, sheets):
         if module_link and not module_link.is_active:
             errors.append(_issue("ModuleAssignments", row["row"], "module_code", "term_curriculum_module_inactive", "This term curriculum module is archived; restore it in Academic setup before importing."))
 
-    counts = {"accounts_created": 0, "student_profiles_created": 0, "lecturer_profiles_created": 0, "term_programs_created": 0, "term_programs_existing": 0, "term_program_semesters_created": 0, "term_program_semesters_existing": 0, "term_curriculum_modules_created": 0, "term_curriculum_modules_existing": 0, "placements_created": 0, "placements_updated": 0, "offerings_created": 0, "enrollments_created": 0, "assignments_created": 0}
+    counts = empty_import_counts()
     counts["term_programs_created"] = sum(code not in existing_term_programs for code in program_keys)
     counts["term_programs_existing"] = sum(code in existing_term_programs for code in program_keys)
     counts["term_program_semesters_created"] = sum(key not in existing_term_semesters for key in semester_keys)

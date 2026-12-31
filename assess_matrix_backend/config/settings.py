@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "academics.apps.AcademicsConfig",
     "assessments.apps.AssessmentsConfig",
     "submissions.apps.SubmissionsConfig",
+    "marking",
 ]
 
 MIDDLEWARE = [

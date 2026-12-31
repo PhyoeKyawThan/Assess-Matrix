@@ -24,8 +24,7 @@ from audit.models import AuditEvent
 from submissions.models import AssessmentExtension
 
 
-@override_settings(ALLOWED_HOSTS=["testserver", "localhost"])
-class StudentTasksApiTests(TestCase):
+class SyntheticClassroom:
     password = "Synthetic-Password-482!"
 
     def setUp(self):
@@ -146,6 +145,10 @@ class StudentTasksApiTests(TestCase):
         self.assertEqual(response.status_code, 200, response.content)
         self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {response.json()['data']['access_token']}")
 
+
+
+@override_settings(ALLOWED_HOSTS=["testserver", "localhost"])
+class StudentTasksApiTests(SyntheticClassroom, TestCase):
     def test_student_gets_only_published_tasks_from_active_enrollments(self):
         self.login(self.student, "student")
 

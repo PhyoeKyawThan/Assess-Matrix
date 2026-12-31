@@ -676,6 +676,8 @@ def _transition_item(request, item_id, target_state, action):
                 "opens_at": item.opens_at, "closes_at": item.closes_at, "item_id": item.pk,
             })
         elif target_state == "cancelled":
+            if item.marks.exists() or item.submissions.exists() or item.student_extensions.exists():
+                raise Conflict("protected_item", "Items with assessment evidence cannot be cancelled.")
             if item.state not in {"draft", "published"}:
                 raise Conflict("assessment_item_state_conflict", "Only a draft or published item can be cancelled.")
         item.state = target_state

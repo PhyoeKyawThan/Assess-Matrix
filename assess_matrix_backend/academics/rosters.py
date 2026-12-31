@@ -11,7 +11,7 @@ from core.errors import Conflict
 
 def protect_evidence(placement):
     if placement.module_enrollments.filter(
-        Q(submissions__isnull=False) | Q(assessment_extensions__isnull=False)
+        Q(marks__isnull=False) | Q(submissions__isnull=False) | Q(assessment_extensions__isnull=False)
     ).exists():
         raise Conflict("protected_placement", "Placement has assessment evidence.")
 
