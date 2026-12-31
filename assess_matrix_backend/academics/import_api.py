@@ -463,12 +463,12 @@ def confirm_academic_import(request, batch_id):
     form = ConfirmInput(data=request.data)
     form.is_valid(raise_exception=True)
     value = form.validated_data
-    key = request.headers.get("Idempotency-Key", "").strip()
-    if not 16 <= len(key) <= 128:
+    idempotency_key = request.headers.get("Idempotency-Key", "").strip()
+    if not 16 <= len(idempotency_key) <= 128:
         raise Conflict("idempotency_key_required", "A 16–128 character Idempotency-Key is required.")
     with transaction.atomic():
         request_hash = hashlib.sha256(json.dumps({"batch_id": str(batch_id), "body": value, "if_match": request.headers.get("If-Match")}, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-        replay = IdempotencyRecord.objects.select_for_update().filter(actor=request.user, endpoint=request.path, key=key).first()
+        replay = IdempotencyRecord.objects.select_for_update().filter(actor=request.user, endpoint=request.path, key=idempotency_key).first()
         if replay:
             if replay.request_hash != request_hash:
                 raise Conflict("idempotency_conflict", "The Idempotency-Key was already used for a different request.")
@@ -566,11 +566,13 @@ def confirm_academic_import(request, batch_id):
             student = StudentProfile.objects.get(user=accounts[row["email"]])
             program = Program.objects.get(code=row["program_code"], is_active=True)
             placement, created = TermPlacement.objects.get_or_create(student=student, term=batch.term, defaults={"program": program, "semester_number": row["semester_number"], "roll_number": row["roll_number"], "section_code": row["section_code"]})
-            if not created:
+            if not created and (placement.program_id, placement.semester_number, placement.roll_number, placement.section_code) != (program.pk, row["semester_number"], row["roll_number"], row["section_code"]):
+                from academics.rosters import protect_evidence
+                protect_evidence(placement)
                 placement.program, placement.semester_number, placement.roll_number, placement.section_code = program, row["semester_number"], row["roll_number"], row["section_code"]
                 placement.revision += 1
                 placement.save(update_fields=["program", "semester_number", "roll_number", "section_code", "revision"])
-                ModuleEnrollment.objects.filter(term_placement=placement, membership_state="active").update(membership_state="inactive", ended_at=timezone.now())
+                ModuleEnrollment.objects.filter(term_placement=placement, membership_state="active").update(membership_state="ended", ended_at=timezone.now())
             term_semester = term_semesters[(row["program_code"], row["semester_number"])]
             for term_module in TermCurriculumModule.objects.filter(term_program_semester=term_semester, is_active=True, curriculum_module__is_active=True, curriculum_module__module__is_active=True).select_related("curriculum_module"):
                 mapping = term_module.curriculum_module
@@ -592,5 +594,5 @@ def confirm_academic_import(request, batch_id):
         batch.save(update_fields=["state", "confirmed_at"])
         AuditEvent.objects.create(actor=request.user, action_code="academic_import_confirmed", target_type="academic_import_batch", target_id=str(batch.pk), metadata={"source_sha256": batch.source_sha256, "term_id": str(batch.term_id), "result_counts": counts})
         body = {"data": {"id": str(batch.pk), "state": "confirmed", "created_at": batch.confirmed_at.isoformat()}}
-        IdempotencyRecord.objects.create(actor=request.user, endpoint=request.path, key=key, request_hash=request_hash, status_code=200, response_body=body)
+        IdempotencyRecord.objects.create(actor=request.user, endpoint=request.path, key=idempotency_key, request_hash=request_hash, status_code=200, response_body=body)
         return Response(body)

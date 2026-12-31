@@ -80,7 +80,7 @@ class RecoveryThrottle(ScopedRateThrottle):
 def account_data(user):
     return {"id": str(user.pk), "login_id": user.login_id, "display_name": user.display_name,
             "email": user.email, "is_active": user.is_active,
-            "active_roles": list(user.role_assignments.filter(active=True).order_by("role").values_list("role", flat=True)),
+            "active_roles": ([r.role for r in user.directory_roles] if hasattr(user, "directory_roles") else list(user.role_assignments.filter(active=True).order_by("role").values_list("role", flat=True))),
             "revision": user.revision}
 
 
@@ -117,7 +117,7 @@ def auth_login(request):
     user = authenticate(request, username=normalized_email, password=payload["password"])
     if user is None or not user.is_active:
         raise AuthenticationFailed("Login credentials are invalid.")
-    roles = list(user.role_assignments.filter(active=True).order_by("role").values_list("role", flat=True))
+    roles = ([r.role for r in user.directory_roles] if hasattr(user, "directory_roles") else list(user.role_assignments.filter(active=True).order_by("role").values_list("role", flat=True)))
     role = payload.get("role_context")
     if not role and len(roles) == 1:
         role = roles[0]

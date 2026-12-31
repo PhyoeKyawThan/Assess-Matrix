@@ -489,3 +489,16 @@ class StudentTasksApiTests(TestCase):
         assert_contract(self, response, "/me/tasks", "get")
         self.assertEqual(response.status_code, 401)
 
+
+
+    def test_in_person_and_policy_gated_files(self):
+        self.login(self.student, "student")
+        response = self.client.post(f"/api/v2/assessment-items/{self.second_task.pk}/submissions",
+            {"text_payload": "Synthetic", "attachment_ids": []}, format="json",
+            HTTP_IDEMPOTENCY_KEY="phase9-in-person-test")
+        self.assertEqual(response.status_code, 409, response.content)
+        for method, path in [("post", "/submission-versions/{version_id}/attachments"),
+                             ("get", "/attachments/{attachment_id}/download")]:
+            response = getattr(self.client, method)("/api/v2" + path.format(version_id=1, attachment_id=1))
+            self.assertEqual(response.status_code, 503, response.content)
+            assert_contract(self, response, path, method)

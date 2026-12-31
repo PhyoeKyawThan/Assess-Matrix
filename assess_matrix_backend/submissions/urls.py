@@ -2,6 +2,8 @@ from django.urls import path
 
 from submissions.api import (
     create_extension,
+    attachment_upload,
+    attachment_download,
     item_submissions,
     my_tasks,
     submission_versions,
@@ -9,6 +11,8 @@ from submissions.api import (
 )
 
 urlpatterns = [
+    path("submission-versions/<version_id>/attachments", attachment_upload),
+    path("attachments/<attachment_id>/download", attachment_download),
     path("me/tasks", my_tasks, name="my-tasks"),
     path("assessment-items/<item_id>/submissions", item_submissions, name="item-submissions"),
     path("submissions/<submission_id>/versions", submission_versions, name="submission-versions"),

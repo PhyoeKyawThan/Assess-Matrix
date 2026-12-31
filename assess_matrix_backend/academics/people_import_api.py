@@ -82,7 +82,7 @@ def _class_info(text):
     if match:
         number = int(match.group(1))
         raw_code = match.group(2).upper()
-        code = "CS" if raw_code == "CST" else raw_code
+        code = raw_code
     if number is None:
         match = re.search(r"\b(" + "|".join(ORDINALS) + r")\s+year\b", value, re.IGNORECASE)
         if match:
@@ -90,7 +90,7 @@ def _class_info(text):
     if code is None:
         match = re.search(r"\((CS|CT|CST)\)", value, re.IGNORECASE)
         if match:
-            code = "CS" if match.group(1).upper() == "CST" else match.group(1).upper()
+            code = match.group(1).upper()
     section = None
     match = SECTION_RE.search(value)
     if match:
@@ -634,6 +634,8 @@ def _apply_row(row, kind, term, counts):
                        "section_code": row["section_code"], "roll_number": row["roll_number"], "state": "active"}
             if current != desired:
                 from academics.models import Program
+                if placement.module_enrollments.filter(membership_state="active").exists():
+                    raise Conflict("roster_conflict", "Changing an enrolled placement requires a reviewed correction.")
                 placement.program = Program.objects.get(code=desired_program)
                 placement.semester_number = row["semester_number"]
                 placement.section_code = row["section_code"]

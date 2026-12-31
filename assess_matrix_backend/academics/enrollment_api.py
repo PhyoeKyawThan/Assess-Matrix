@@ -119,7 +119,11 @@ class Phase06RolePermission(BasePermission):
         if getattr(request.user, "password_change_required", False): raise PasswordChangeRequired()
         role = getattr(request.user, "active_role", None)
         path = request.path
-        if path.endswith("/corrections") or path.endswith("/teaching-assignments") or path.endswith("/end"):
+        if path.endswith("/me/offerings"):
+            allowed = {"lecturer"}
+        elif path.endswith(("/students", "/lecturers")):
+            allowed = {"administrator", "student_affairs"}
+        elif path.endswith("/corrections") or path.endswith("/teaching-assignments") or path.endswith("/end"):
             allowed = {"administrator"}
         elif request.method == "POST" and (path.endswith("/term-placements") or path.endswith("/assignments")):
             allowed = {"administrator"}
@@ -264,3 +268,28 @@ def end_assignment(request, assignment_id):
         AuditEvent.objects.create(actor=request.user,action_code="teaching_assignment_ended",target_type="teaching_assignment",target_id=str(assignment.pk),metadata={"reason":s.validated_data["reason"]})
         body={"data":assignment_data(assignment)};record_idem(request,key,digest,body,200)
         return Response(body)
+
+
+@api_view(["GET"])
+@permission_classes([Phase06RolePermission])
+def directory(request, kind):
+    from django.db.models import Prefetch
+    from accounts.api import account_data
+    from accounts.models import RoleAssignment
+
+    query = PageQuery(data=request.query_params)
+    query.is_valid(raise_exception=True)
+    model = StudentProfile if kind == "student" else LecturerProfile
+    roles = RoleAssignment.objects.filter(active=True).order_by("role")
+    rows = model.objects.select_related("user").prefetch_related(
+        Prefetch("user__role_assignments", queryset=roles, to_attr="directory_roles")
+    ).order_by("user__display_name", "id")
+    search = query.validated_data.get("search", "").strip()
+    if search:
+        rows = rows.filter(Q(user__email__icontains=search) | Q(user__display_name__icontains=search))
+
+    def serialize(profile):
+        return {"id": str(profile.pk), "profile_state": profile.profile_state,
+                "account": account_data(profile.user)}
+
+    return paged(request, rows, serialize, query)

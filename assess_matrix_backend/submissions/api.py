@@ -12,6 +12,7 @@ from rest_framework.response import Response
 
 from accounts.models import IdempotencyRecord
 from assessments.common import (
+    STAFF_ROLES,
     datetime_text,
     decimal_text,
     lecturer_assigned_to_offering,
@@ -305,7 +306,7 @@ def item_submissions(request, item_id):
         ).first()
         if enrollment is None:
             raise NotFound("Assessment item not found.")
-        if item.state != "published" or item.module_offering.state != "active":
+        if item.state != "published" or item.module_offering.state != "active" or item.mode_code == "in_person" or item.module_offering.term.state == "archived":
             raise Conflict("submission_unavailable", "This assessment item is not accepting submissions.")
         now = timezone.now()
         if item.opens_at and now < item.opens_at:
@@ -395,7 +396,7 @@ def create_extension(request, item_id):
             return replay
         key, digest = replay
 
-        if item.state != "published" or item.module_offering.state != "active":
+        if item.state != "published" or item.module_offering.state != "active" or item.mode_code == "in_person" or item.module_offering.term.state == "archived":
             raise Conflict("extension_unavailable", "This assessment item cannot receive deadline extensions.")
         if item.closes_at is None:
             raise Conflict("extension_not_applicable", "This assessment item has no configured close time.")
@@ -541,3 +542,19 @@ def submission_versions(request, submission_id):
         )
     versions = versions.order_by("version_number", "pk")
     return page_response(request, versions, _version_data, values["page"], values["page_size"])
+
+
+@api_view(["POST"])
+def attachment_upload(request, version_id):
+    from core.errors import ServiceUnavailable
+
+    require_role(request, {"student"})
+    raise ServiceUnavailable("policy_gate_pending", "Attachment scanning and retention await approval.")
+
+
+@api_view(["GET"])
+def attachment_download(request, attachment_id):
+    from core.errors import ServiceUnavailable
+
+    require_role(request, STAFF_ROLES | {"student", "lecturer"})
+    raise ServiceUnavailable("policy_gate_pending", "Private downloads await approval.")

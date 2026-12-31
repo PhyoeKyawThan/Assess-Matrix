@@ -169,3 +169,29 @@ class EnrollmentContractTests(TestCase):
         assert_contract(self, response, "/term-placements/{placement_id}/corrections", "post")
         self.assertEqual(response.status_code, 409)
         self.assertEqual(response.json()["error"]["code"], "policy_gate")
+
+
+    def test_directory_and_assignment_only_offerings(self):
+        for path, profile in [("/students", self.profile), ("/lecturers", self.lecturer_profile)]:
+            response = self.client.get("/api/v2" + path + "?search=phase6")
+            assert_contract(self, response, path, "get")
+            self.assertEqual(response.json()["data"]["results"][0]["id"], str(profile.pk))
+        self.assertEqual(self.client.get("/api/v2/me/offerings").status_code, 403)
+        self.login(self.lecturer, "lecturer")
+        self.assertEqual(self.client.get("/api/v2/students").status_code, 403)
+        response = self.client.get("/api/v2/me/offerings")
+        assert_contract(self, response, "/me/offerings", "get")
+        self.assertEqual(response.json()["data"]["page"]["total"], 0)
+
+    def test_reconcile_missing_import_roster_is_explicit_additive_and_idempotent(self):
+        from academics.rosters import reconcile_rosters
+        placement = TermPlacement.objects.create(student=self.profile, term=self.term, program=self.program,
+                                                  semester_number=1, section_code="B", roll_number="001")
+        self.assertEqual(reconcile_rosters(self.term.pk)["enrollments"], 1)
+        self.assertFalse(ModuleOffering.objects.exists())
+        self.assertEqual(reconcile_rosters(self.term.pk, apply=True)["enrollments"], 1)
+        self.assertEqual(ModuleEnrollment.objects.get(term_placement=placement).module_offering.section_code, "B")
+        self.assertEqual(reconcile_rosters(self.term.pk, apply=True)["enrollments"], 0)
+        ModuleEnrollment.objects.update(membership_state="ended")
+        self.assertEqual(reconcile_rosters(self.term.pk, apply=True)["protected"], 1)
+        self.assertFalse(ModuleEnrollment.objects.filter(membership_state="active").exists())
