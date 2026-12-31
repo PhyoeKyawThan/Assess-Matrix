@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { Picker } from "@react-native-picker/picker";
-import { Eye, EyeOff } from "lucide-react-native";
+import { Eye, EyeOff } from "@/shared/components/app-icons";
 import { Redirect } from "expo-router";
 
 import { useCurrentAuth } from "@/features/current-api/auth";

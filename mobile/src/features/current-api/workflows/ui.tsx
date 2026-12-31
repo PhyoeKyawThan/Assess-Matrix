@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type PropsWithChildren, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { Picker } from "@react-native-picker/picker";
-import { AlertCircle, CheckCircle, RefreshCw } from "lucide-react-native";
+import { AlertCircle, CheckCircle, RefreshCw } from "@/shared/components/app-icons";
 
 import { useCurrentAuth } from "../auth";
 import { apiBaseForDisplay } from "../client";

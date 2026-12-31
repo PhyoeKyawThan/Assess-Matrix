@@ -151,3 +151,18 @@ production web and Android bundles, generated v2 declarations, TypeScript,
 lint, Vitest and the dependency audit. Hosted CI cannot run until the local
 commits are pushed. The dependency audit exposed current vulnerable
 transitive packages; review/remediation is required before a deployment.
+
+### Dependency security and bundle size remediation
+
+The frontend audit initially reported 13 vulnerabilities (6 high, 7 moderate).
+Updated compatible transitive patches (node-forge, ws, js-yaml, minimatch
+and its matcher), and replaced SVG parser-dependent icon packages with
+Expo-supported Feather fonts without changing SDK 58. The full npm audit
+subsequently reported **0 vulnerabilities**, TypeScript, lint and all 9 tests
+passed. Web/Android exports rebuilt: common web chunk 2.7 MB → 313 KB and Android
+bundle 5.8 MB → 3 MB (uncompressed build measurements, not latency). Chrome
+visually confirmed correctly loaded navigation icons, sign-in, live progress,
+and the published 17.50/20.00 result with its two assessment amounts.
+Expo Doctor passed 18/20; its two online metadata checks were unavailable,
+while the offline Expo dependency-version check reported up to date. This
+does not substitute for a native device test.

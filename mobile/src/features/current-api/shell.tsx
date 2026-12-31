@@ -4,21 +4,21 @@ import { useState, type PropsWithChildren } from "react";
 import {
   ArrowLeftRight, Bell, BookOpen, CalendarDays, ChartColumn, CircleUser, ClipboardCheck, ClipboardList,
   FileCheck, FileSpreadsheet, GraduationCap, History, LayoutDashboard, ListTodo, LogOut,
-  Menu, MoreHorizontal, Upload, Users, type LucideIcon,
-} from "lucide-react-native";
+  Menu, MoreHorizontal, Upload, Users, type AppIcon,
+} from "@/shared/components/app-icons";
 
 import { useCurrentAuth } from "./auth";
 import type { Role } from "./types";
 import { useAppTheme } from "@/shared/theme/theme-provider";
 
-type NavItem = { label: string; short: string; href: string; icon: LucideIcon };
+type NavItem = { label: string; short: string; href: string; icon: AppIcon };
 const roleLabel: Record<Role, string> = {
   administrator: "Administrator", student_affairs: "Student Affairs", lecturer: "Lecturer", student: "Student",
 };
 export const HOME: Record<Role, string> = {
   administrator: "/admin", student_affairs: "/student-affairs", lecturer: "/lecturer", student: "/student",
 };
-const item = (base: string, slug: string, label: string, short: string, icon: LucideIcon): NavItem =>
+const item = (base: string, slug: string, label: string, short: string, icon: AppIcon): NavItem =>
   ({ label, short, href: slug ? `${base}/${slug}` : base, icon });
 const navigation: Record<Role, NavItem[]> = {
   administrator: [
@@ -122,7 +122,7 @@ function WorkspaceShell({ role, children }: PropsWithChildren<{ role: Role }>) {
           return <Link key={entry.href} href={entry.href as never} asChild>
             <Pressable onPress={() => setMenuOpen(false)} accessibilityRole="link" accessibilityLabel={entry.label} accessibilityState={{ selected }}
               style={{ minHeight: compact ? 57 : 44, paddingVertical: 8, borderRadius: 9, borderLeftWidth: 3, borderLeftColor: selected ? GOLD : "transparent", backgroundColor: selected ? "#17466e" : "transparent", paddingHorizontal: compact ? 2 : 10, flexDirection: compact ? "column" : "row", justifyContent: compact ? "center" : "flex-start", alignItems: "center", gap: compact ? 4 : 11 }}>
-              <Icon size={19} strokeWidth={selected ? 2.4 : 1.8} color={selected ? GOLD : "#c0d0e1"} />
+              <Icon size={19} color={selected ? GOLD : "#c0d0e1"} />
               <Text numberOfLines={1} style={{ color: "#f3f7fb", fontSize: compact ? 10 : 13, fontWeight: selected ? "700" : "500" }}>{compact ? entry.short : entry.label}</Text>
             </Pressable>
           </Link>;
@@ -151,7 +151,7 @@ function WorkspaceShell({ role, children }: PropsWithChildren<{ role: Role }>) {
       {!desktop && !tablet && <View style={{ position: "absolute", bottom: 0, left: 0, right: 0, flexDirection: "row", backgroundColor: palette.surface, borderTopWidth: 1, borderColor: palette.border, padding: 5 }}>
         {items.slice(0, 4).map((entry) => { const Icon = entry.icon; const selected = active.href === entry.href; return <Link key={entry.href} href={entry.href as never} asChild>
           <Pressable accessibilityRole="link" accessibilityLabel={entry.label} accessibilityState={{ selected }} style={{ flex: 1, alignItems: "center", justifyContent: "center", minHeight: 57, gap: 4, borderRadius: 9, backgroundColor: selected ? palette.brandTint : "transparent" }}>
-            <Icon size={20} color={selected ? palette.action : palette.muted} strokeWidth={selected ? 2.5 : 1.8} />
+            <Icon size={20} color={selected ? palette.action : palette.muted} />
             <Text numberOfLines={1} style={{ color: selected ? palette.action : palette.muted, fontSize: 11, fontWeight: "600" }}>{entry.short}</Text>
           </Pressable></Link>; })}
         <Pressable accessibilityRole="button" accessibilityLabel="More navigation" onPress={() => setMenuOpen(true)} style={{ flex: 1, minHeight: 57, alignItems: "center", justifyContent: "center", gap: 4 }}><MoreHorizontal size={22} color={palette.muted} /><Text style={{ color: palette.muted, fontSize: 11, fontWeight: "600" }}>More</Text></Pressable>
