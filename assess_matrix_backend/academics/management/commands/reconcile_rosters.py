@@ -1,4 +1,5 @@
 from django.core.management.base import BaseCommand, CommandError
+
 from academics.models import Term
 from academics.rosters import reconcile_rosters
 from core.errors import Conflict

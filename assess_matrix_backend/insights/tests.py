@@ -1,4 +1,5 @@
 from django.test import TestCase
+
 from academics.models import ModuleEnrollment
 from marking.tests import Workflow
 

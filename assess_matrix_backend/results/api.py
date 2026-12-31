@@ -8,9 +8,9 @@ from rest_framework.response import Response
 from academics.models import Term
 from assessments.api import RevisionActionWrite, StrictSerializer
 from assessments.common import STAFF_ROLES, audit, check_revision, datetime_text, request_digest, require_role
-from notifications.events import enqueue
 from core.errors import Conflict
 from core.workflows import mutate, object_id, offering_for, page, validate
+from notifications.events import enqueue
 from results.evidence import ensure, evidence_for, manifest
 from results.models import Publication, PublicationEntry, ResultSheet, ResultSnapshot
 

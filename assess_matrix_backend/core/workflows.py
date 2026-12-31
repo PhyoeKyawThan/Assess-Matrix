@@ -1,7 +1,7 @@
 """Shared request and scope guards for transactional v2 workflows."""
 from django.db import transaction
 from django.utils import timezone
-from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 
 from academics.enrollment_api import PageQuery, paged
@@ -61,5 +61,6 @@ def mutate(request, work, *, status=200, payload=None):
         return reserved
     result = work()
     body = {"data": result} if status != 204 else {}
-    record_idempotency(request, request.path, *reserved, body, status)
+    key, digest = reserved
+    record_idempotency(request, request.path, key, digest, body, status)
     return Response(body if status != 204 else None, status=status)

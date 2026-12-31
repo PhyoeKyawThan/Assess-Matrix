@@ -6,8 +6,20 @@ from django.db import close_old_connections, connection
 from django.test import TransactionTestCase, override_settings
 from rest_framework.test import APIClient
 
+from academics.models import (
+    AcademicYear,
+    CurriculumModule,
+    Module,
+    ModuleEnrollment,
+    ModuleOffering,
+    Program,
+    ProgramSemester,
+    Term,
+    TermCurriculumModule,
+    TermProgram,
+    TermProgramSemester,
+)
 from accounts.models import RoleAssignment, StudentProfile, UserAccount
-from academics.models import AcademicYear, CurriculumModule, Module, ModuleEnrollment, ModuleOffering, Program, ProgramSemester, Term, TermCurriculumModule, TermProgram, TermProgramSemester
 
 
 @skipUnless(connection.vendor == "mysql", "This concurrency check requires the configured MySQL backend.")
@@ -33,7 +45,7 @@ class MySQLRosterConcurrencyTests(TransactionTestCase):
             students.append(StudentProfile.objects.create(user=user, ))
 
         clients = []
-        for key in ("mysql-phase6-actor-a", "mysql-phase6-actor-b"):
+        for _key in ("mysql-phase6-actor-a", "mysql-phase6-actor-b"):
             client = APIClient()
             login = client.post("/api/v2/auth/login", {"login_id": admin.login_id, "password": "Synthetic-Password-482!", "client_kind": "native"}, format="json")
             self.assertEqual(login.status_code, 200, login.content)

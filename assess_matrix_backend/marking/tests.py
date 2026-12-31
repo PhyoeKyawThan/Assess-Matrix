@@ -78,3 +78,27 @@ class MarkTests(Workflow, TestCase):
             self.call("post", "/mark-import-previews/{batch_id}/confirm",
                       {k: batch[k] for k in ("base_revision", "preview_digest")}, 409 if batch["errors"] else 200)
         self.assertEqual(str(StudentMark.objects.get().total_mark), "8.50")
+
+
+    def test_mark_preview_rejects_untrusted_xml_and_stale_item(self):
+        from io import BytesIO
+        from zipfile import ZipFile
+
+        rows = [HEADERS, [self.student.email, "3CS1", "TASK-01", "8.00", "graded", ""]]
+        raw = workbook_bytes([("Markbook", rows)])
+        bad = BytesIO()
+        with ZipFile(BytesIO(raw)) as source, ZipFile(bad, "w") as dest:
+            for name in source.namelist():
+                value = source.read(name)
+                if name == "xl/worksheets/sheet1.xml":
+                    value = value.replace(b"<worksheet ", b'<!DOCTYPE worksheet [<!ENTITY example "test">]><worksheet ')
+                dest.writestr(name, value)
+        for content, expected in [(bad.getvalue(), 400), (raw, 201)]:
+            batch = self.call("post", "/mark-import-previews", {"file": SimpleUploadedFile("book.xlsx", content),
+                              "offering_id": str(self.offering.pk), "assessment_item_id": str(self.first_task.pk)},
+                              expected, multipart=True)
+        self.ids["batch_id"] = batch["id"]
+        self.grade("0")
+        self.call("post", "/mark-import-previews/{batch_id}/confirm",
+                  {k: batch[k] for k in ("base_revision", "preview_digest")}, 409)
+        self.assertEqual(StudentMark.objects.get().total_mark, 0)

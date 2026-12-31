@@ -1,20 +1,32 @@
 import hashlib
 import json
+
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import BasePermission
 from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
 
+from academics.models import (
+    ModuleEnrollment,
+    ModuleOffering,
+    Program,
+    ProgramSemester,
+    TeachingAssignment,
+    Term,
+    TermCurriculumModule,
+    TermPlacement,
+    TermProgram,
+    TermProgramSemester,
+)
 from accounts.models import IdempotencyRecord, LecturerProfile, StudentProfile
 from accounts.permissions import PasswordChangeRequired
-from academics.models import CurriculumModule, ModuleEnrollment, ModuleOffering, Program, ProgramSemester, TeachingAssignment, Term, TermCurriculumModule, TermPlacement, TermProgram, TermProgramSemester
 from audit.models import AuditEvent
-from results.evidence import require_open
 from core.errors import Conflict
+from results.evidence import require_open
 
 
 class Strict(serializers.Serializer):
@@ -88,12 +100,12 @@ def assignment_data(a):
 
 def paged(request, rows, serialize, query):
     data = query.validated_data
-    search = data.get("search", "").strip()
     total = rows.count()
     page, size = data["page"], data["page_size"]
     result = [serialize(row) for row in rows[(page - 1) * size:page * size]]
     def link(n):
-        params = request.query_params.copy(); params["page"] = n
+        params = request.query_params.copy()
+        params["page"] = n
         return request.build_absolute_uri(f"{request.path}?{params.urlencode()}")
     return Response({"data": {"results": result, "page": {"number": page, "size": size, "total": total, "next": link(page+1) if page*size < total else None, "previous": link(page-1) if page > 1 else None}}})
 
@@ -105,7 +117,8 @@ def idem(request, payload):
     digest = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     old = IdempotencyRecord.objects.select_for_update().filter(actor=request.user, endpoint=request.path, key=key).first()
     if old:
-        if old.request_hash != digest: raise Conflict("idempotency_conflict", "The Idempotency-Key was already used for a different request.")
+        if old.request_hash != digest:
+            raise Conflict("idempotency_conflict", "The Idempotency-Key was already used for a different request.")
         return Response(old.response_body, status=old.status_code)
     return key, digest
 
@@ -116,8 +129,10 @@ def record_idem(request, key, digest, body, status_code):
 
 class Phase06RolePermission(BasePermission):
     def has_permission(self, request, view):
-        if not request.user or not request.user.is_authenticated: return False
-        if getattr(request.user, "password_change_required", False): raise PasswordChangeRequired()
+        if not request.user or not request.user.is_authenticated:
+            return False
+        if getattr(request.user, "password_change_required", False):
+            raise PasswordChangeRequired()
         role = getattr(request.user, "active_role", None)
         path = request.path
         if path.endswith("/me/offerings"):
@@ -139,10 +154,13 @@ class Phase06RolePermission(BasePermission):
 @permission_classes([Phase06RolePermission])
 def term_placements(request):
     if request.method == "POST":
-        s = PlacementWrite(data=request.data); s.is_valid(raise_exception=True); v = s.validated_data
+        s = PlacementWrite(data=request.data)
+        s.is_valid(raise_exception=True)
+        v = s.validated_data
         with transaction.atomic():
             replay = idem(request, v)
-            if isinstance(replay, Response): return replay
+            if isinstance(replay, Response):
+                return replay
             key, digest = replay
             try:
                 student = StudentProfile.objects.select_for_update().get(pk=v["student_id"], profile_state="active")
@@ -150,7 +168,7 @@ def term_placements(request):
                 program = Program.objects.get(pk=v["program_id"], is_active=True)
                 semester = ProgramSemester.objects.get(program=program, semester_number=v["semester_number"], is_active=True)
             except (StudentProfile.DoesNotExist, Term.DoesNotExist, Program.DoesNotExist, ProgramSemester.DoesNotExist, ValueError, TypeError):
-                raise NotFound("Student, term, active program or configured program semester not found.")
+                raise NotFound("Student, term, active program or configured program semester not found.") from None
             if term.state == "archived":
                 raise Conflict("archived_term", "Archived terms do not accept placement changes.")
             if not TermProgram.objects.filter(term=term, program=program, is_active=True).exists():
@@ -167,25 +185,32 @@ def term_placements(request):
                     require_open(offering.pk)
                     ModuleEnrollment.objects.get_or_create(module_offering=offering, term_placement=placement)
             except IntegrityError:
-                raise Conflict("placement_conflict", "The student already has a placement in this term or a cohort row conflicts.")
+                raise Conflict("placement_conflict", "The student already has a placement in this term or a cohort row conflicts.") from None
+            term.setup_revision += 1
+            term.save(update_fields=["setup_revision", "updated_at"])
             body = {"data": placement_data(placement)}
             AuditEvent.objects.create(actor=request.user, action_code="term_placement_created", target_type="term_placement", target_id=str(placement.pk))
             record_idem(request, key, digest, body, 201)
             return Response(body, status=201)
-    q = PlacementQuery(data=request.query_params); q.is_valid(raise_exception=True)
+    q = PlacementQuery(data=request.query_params)
+    q.is_valid(raise_exception=True)
     rows = TermPlacement.objects.filter(term_id=q.validated_data["term_id"]).select_related("student", "student__user", "program").order_by("roll_number", "id")
     for name in ("program_id", "semester_number", "section_code"):
-        if name in q.validated_data: rows = rows.filter(**{name: q.validated_data[name]})
+        if name in q.validated_data:
+            rows = rows.filter(**{name: q.validated_data[name]})
     search=q.validated_data.get("search", "").strip()
-    if search: rows=rows.filter(Q(roll_number__icontains=search)|Q(student__user__email__icontains=search)|Q(student__user__display_name__icontains=search))
+    if search:
+        rows=rows.filter(Q(roll_number__icontains=search)|Q(student__user__email__icontains=search)|Q(student__user__display_name__icontains=search))
     return paged(request, rows, placement_data, q)
 
 
 @api_view(["GET"])
 @permission_classes([Phase06RolePermission])
 def term_placement_detail(request, placement_id):
-    try: obj=TermPlacement.objects.get(pk=placement_id)
-    except (TermPlacement.DoesNotExist, ValueError, TypeError): raise NotFound("Term placement not found.")
+    try:
+        obj=TermPlacement.objects.get(pk=placement_id)
+    except (TermPlacement.DoesNotExist, ValueError, TypeError):
+        raise NotFound("Term placement not found.") from None
     return Response({"data": placement_data(obj)})
 
 
@@ -198,29 +223,39 @@ def placement_correction(request, placement_id):
 @api_view(["GET"])
 @permission_classes([Phase06RolePermission])
 def module_offerings(request):
-    q=OfferQuery(data=request.query_params); q.is_valid(raise_exception=True); v=q.validated_data
+    q=OfferQuery(data=request.query_params)
+    q.is_valid(raise_exception=True)
+    v=q.validated_data
     rows=ModuleOffering.objects.filter(state="active").select_related("term", "curriculum_module__module", "curriculum_module__program_semester__program").order_by("term_id", "curriculum_module__module__code", "section_code", "id")
     for name, path in (("term_id","term_id"),("program_id","curriculum_module__program_semester__program_id"),("semester_number","curriculum_module__program_semester__semester_number"),("section_code","section_code")):
-        if name in v: rows=rows.filter(**{path:v[name]})
+        if name in v:
+            rows=rows.filter(**{path:v[name]})
     role=getattr(request.user,"active_role",None)
-    if role=="lecturer": rows=rows.filter(teaching_assignments__lecturer=request.user.lecturer_profile,teaching_assignments__ended_at__isnull=True)
+    if role=="lecturer":
+        rows=rows.filter(teaching_assignments__lecturer=request.user.lecturer_profile,teaching_assignments__ended_at__isnull=True)
     search=v.get("search","").strip()
-    if search: rows=rows.filter(Q(curriculum_module__module__code__icontains=search)|Q(curriculum_module__module__name__icontains=search))
+    if search:
+        rows=rows.filter(Q(curriculum_module__module__code__icontains=search)|Q(curriculum_module__module__name__icontains=search))
     return paged(request, rows.distinct(), offering_data, q)
 
 
 @api_view(["GET"])
 @permission_classes([Phase06RolePermission])
 def offering_roster(request, offering_id):
-    try: offering=ModuleOffering.objects.get(pk=offering_id, state="active")
-    except (ModuleOffering.DoesNotExist, ValueError, TypeError): raise NotFound("Module offering not found.")
+    try:
+        offering=ModuleOffering.objects.get(pk=offering_id, state="active")
+    except (ModuleOffering.DoesNotExist, ValueError, TypeError):
+        raise NotFound("Module offering not found.") from None
     if getattr(request.user,"active_role",None)=="lecturer":
         cohort = ModuleOffering.objects.filter(term_id=offering.term_id, curriculum_module__program_semester_id=offering.curriculum_module.program_semester_id, curriculum_module__module_id=offering.curriculum_module.module_id)
-        if not cohort.filter(teaching_assignments__lecturer=request.user.lecturer_profile, teaching_assignments__ended_at__isnull=True).exists(): raise NotFound("Module offering not found.")
-    q=PageQuery(data=request.query_params); q.is_valid(raise_exception=True)
+        if not cohort.filter(teaching_assignments__lecturer=request.user.lecturer_profile, teaching_assignments__ended_at__isnull=True).exists():
+            raise NotFound("Module offering not found.")
+    q=PageQuery(data=request.query_params)
+    q.is_valid(raise_exception=True)
     rows=ModuleEnrollment.objects.filter(module_offering=offering,membership_state="active",term_placement__state="active").select_related("module_offering","term_placement").order_by("term_placement__roll_number","id")
     search=q.validated_data.get("search","").strip()
-    if search: rows=rows.filter(Q(term_placement__roll_number__icontains=search)|Q(term_placement__student__user__email__icontains=search))
+    if search:
+        rows=rows.filter(Q(term_placement__roll_number__icontains=search)|Q(term_placement__student__user__email__icontains=search))
     return paged(request,rows,enrollment_data,q)
 
 
@@ -228,47 +263,65 @@ def offering_roster(request, offering_id):
 @permission_classes([Phase06RolePermission])
 def assignments(request, offering_id):
     if request.method=="POST":
-        s=AssignmentWrite(data=request.data); s.is_valid(raise_exception=True); v=s.validated_data
+        s=AssignmentWrite(data=request.data)
+        s.is_valid(raise_exception=True)
+        v=s.validated_data
         with transaction.atomic():
             replay=idem(request,v)
-            if isinstance(replay,Response): return replay
+            if isinstance(replay,Response):
+                return replay
             key,digest=replay
             try:
                 offering=ModuleOffering.objects.select_for_update().get(pk=offering_id,state="active")
                 lecturer=LecturerProfile.objects.get(pk=v["lecturer_id"],profile_state="active")
-            except (ModuleOffering.DoesNotExist,LecturerProfile.DoesNotExist,ValueError,TypeError): raise NotFound("Offering or active lecturer not found.")
-            if offering.teaching_assignments.filter(lecturer=lecturer, ended_at__isnull=True).exists(): raise Conflict("duplicate_assignment","This lecturer already has an active assignment for the offering.")
+            except (ModuleOffering.DoesNotExist,LecturerProfile.DoesNotExist,ValueError,TypeError):
+                raise NotFound("Offering or active lecturer not found.") from None
+            if offering.teaching_assignments.filter(lecturer=lecturer, ended_at__isnull=True).exists():
+                raise Conflict("duplicate_assignment","This lecturer already has an active assignment for the offering.")
             a=TeachingAssignment.objects.create(module_offering=offering,lecturer=lecturer,responsibility_code=v["responsibility_code"])
             body={"data":assignment_data(a)}
             AuditEvent.objects.create(actor=request.user,action_code="teaching_assignment_created",target_type="teaching_assignment",target_id=str(a.pk))
             record_idem(request,key,digest,body,201)
             return Response(body,status=201)
-    try: offering=ModuleOffering.objects.get(pk=offering_id)
-    except (ModuleOffering.DoesNotExist,ValueError,TypeError): raise NotFound("Module offering not found.")
+    try:
+        offering=ModuleOffering.objects.get(pk=offering_id)
+    except (ModuleOffering.DoesNotExist,ValueError,TypeError):
+        raise NotFound("Module offering not found.") from None
     rows=offering.teaching_assignments.select_related("module_offering","lecturer").order_by("-assigned_at","id")
-    if getattr(request.user,"active_role",None)=="lecturer": rows=rows.filter(lecturer=request.user.lecturer_profile)
-    q=PageQuery(data=request.query_params);q.is_valid(raise_exception=True)
+    if getattr(request.user,"active_role",None)=="lecturer":
+        rows=rows.filter(lecturer=request.user.lecturer_profile)
+    q=PageQuery(data=request.query_params)
+    q.is_valid(raise_exception=True)
     search=q.validated_data.get("search","").strip()
-    if search: rows=rows.filter(Q(lecturer__user__email__icontains=search)|Q(lecturer__user__display_name__icontains=search))
+    if search:
+        rows=rows.filter(Q(lecturer__user__email__icontains=search)|Q(lecturer__user__display_name__icontains=search))
     return paged(request,rows,assignment_data,q)
 
 
 @api_view(["POST"])
 @permission_classes([Phase06RolePermission])
 def end_assignment(request, assignment_id):
-    s=ReasonWrite(data=request.data);s.is_valid(raise_exception=True)
+    s=ReasonWrite(data=request.data)
+    s.is_valid(raise_exception=True)
     raw=request.headers.get("If-Match","").strip()
-    if raw!='"1"': raise Conflict("if_match_required","A quoted assignment revision of 1 is required.")
+    if raw!='"1"':
+        raise Conflict("if_match_required","A quoted assignment revision of 1 is required.")
     with transaction.atomic():
-        try: assignment=TeachingAssignment.objects.select_for_update().get(pk=assignment_id)
-        except (TeachingAssignment.DoesNotExist,ValueError,TypeError): raise NotFound("Teaching assignment not found.")
+        try:
+            assignment=TeachingAssignment.objects.select_for_update().get(pk=assignment_id)
+        except (TeachingAssignment.DoesNotExist,ValueError,TypeError):
+            raise NotFound("Teaching assignment not found.") from None
         replay=idem(request,s.validated_data)
-        if isinstance(replay,Response): return replay
+        if isinstance(replay,Response):
+            return replay
         key,digest=replay
-        if assignment.ended_at: raise Conflict("revision_conflict","The assignment has already ended.")
-        assignment.ended_at=timezone.now();assignment.save(update_fields=["ended_at"])
+        if assignment.ended_at:
+            raise Conflict("revision_conflict","The assignment has already ended.")
+        assignment.ended_at=timezone.now()
+        assignment.save(update_fields=["ended_at"])
         AuditEvent.objects.create(actor=request.user,action_code="teaching_assignment_ended",target_type="teaching_assignment",target_id=str(assignment.pk),metadata={"reason":s.validated_data["reason"]})
-        body={"data":assignment_data(assignment)};record_idem(request,key,digest,body,200)
+        body={"data":assignment_data(assignment)}
+        record_idem(request,key,digest,body,200)
         return Response(body)
 
 
@@ -276,6 +329,7 @@ def end_assignment(request, assignment_id):
 @permission_classes([Phase06RolePermission])
 def directory(request, kind):
     from django.db.models import Prefetch
+
     from accounts.api import account_data
     from accounts.models import RoleAssignment
 

@@ -1,14 +1,27 @@
 from io import BytesIO
-from zipfile import ZipFile, ZIP_DEFLATED
+from zipfile import ZIP_DEFLATED, ZipFile
 
-from django.test import TestCase, override_settings
-from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.cache import cache
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
-from accounts.models import LecturerProfile, RoleAssignment, StudentProfile, UserAccount
 from academics.import_template import _sheet, build_workbook
-from academics.models import AcademicYear, CurriculumModule, Module, ModuleEnrollment, ModuleOffering, Program, ProgramSemester, TeachingAssignment, Term, TermCurriculumModule, TermPlacement, TermProgram, TermProgramSemester
+from academics.models import (
+    AcademicYear,
+    CurriculumModule,
+    Module,
+    ModuleEnrollment,
+    Program,
+    ProgramSemester,
+    TeachingAssignment,
+    Term,
+    TermCurriculumModule,
+    TermPlacement,
+    TermProgram,
+    TermProgramSemester,
+)
+from accounts.models import RoleAssignment, StudentProfile, UserAccount
 from accounts.tests.test_account_contract import assert_contract
 
 
@@ -22,7 +35,8 @@ def populated_workbook(term, placements, assignments):
     files["xl/worksheets/sheet3.xml"] = _sheet(assignment_rows).encode()
     output = BytesIO()
     with ZipFile(output, "w", ZIP_DEFLATED) as archive:
-        for name, content in files.items(): archive.writestr(name, content)
+        for name, content in files.items():
+            archive.writestr(name, content)
     return output.getvalue()
 
 

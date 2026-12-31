@@ -1,7 +1,7 @@
 """Versioned, dependency-free XLSX template generation for term setup."""
 
-from io import BytesIO
 import re
+from io import BytesIO
 from xml.sax.saxutils import escape
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -11,7 +11,6 @@ from rest_framework.exceptions import NotFound, ValidationError
 
 from academics.models import AcademicYear, CurriculumModule, Term
 from academics.permissions import CatalogPermission
-
 
 TEMPLATE_VERSION = "1.1"
 CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -90,11 +89,11 @@ def academic_template(request):
         if term_number not in (1, 2):
             raise ValueError
     except (TypeError, ValueError):
-        raise ValidationError({"query": "academic_year_id and term_number (1 or 2) are required."})
+        raise ValidationError({"query": "academic_year_id and term_number (1 or 2) are required."}) from None
     try:
         year = AcademicYear.objects.get(pk=year_id)
     except AcademicYear.DoesNotExist:
-        raise NotFound("Academic year not found.")
+        raise NotFound("Academic year not found.") from None
     term = Term.objects.filter(academic_year_id=year.pk, term_number=term_number).first()
 
     response = HttpResponse(build_workbook(year, term_number, term), content_type=CONTENT_TYPE)

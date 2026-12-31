@@ -1,6 +1,32 @@
 from django.urls import path
 
 from academics.api import bulk_program_semesters, catalog_collection, catalog_detail
+from academics.enrollment_api import (
+    assignments,
+    directory,
+    end_assignment,
+    module_offerings,
+    offering_roster,
+    placement_correction,
+    term_placement_detail,
+    term_placements,
+)
+from academics.import_api import (
+    confirm_academic_import,
+    get_academic_import,
+    list_term_import_history,
+    preview_academic_import,
+)
+from academics.import_template import academic_template
+from academics.module_import_api import confirm_module_import, get_module_import, module_import_collection
+from academics.people_import_api import confirm_people_import, get_people_import, people_import_collection
+from academics.term_setup_api import (
+    term_curriculum_modules,
+    term_curriculum_modules_bulk,
+    term_program_semesters,
+    term_programs,
+    term_setup_detail,
+)
 
 urlpatterns = [path("program-semesters/bulk", bulk_program_semesters, name="program-semesters-bulk")]
 for route in ("academic-years", "terms", "programs", "program-semesters", "modules", "curriculum-modules"):
@@ -12,12 +38,6 @@ for route in ("academic-years", "terms", "programs", "program-semesters", "modul
     else:
         urlpatterns.append(path("program-semesters/<resource_id>", catalog_detail, {"kind": route}, name="program-semesters-detail"))
 
-from academics.enrollment_api import assignments, directory, end_assignment, module_offerings, offering_roster, placement_correction, term_placement_detail, term_placements
-from academics.import_template import academic_template
-from academics.import_api import confirm_academic_import, get_academic_import, list_term_import_history, preview_academic_import
-from academics.module_import_api import confirm_module_import, get_module_import, module_import_collection
-from academics.people_import_api import confirm_people_import, get_people_import, people_import_collection
-from academics.term_setup_api import term_curriculum_modules, term_curriculum_modules_bulk, term_program_semesters, term_programs, term_setup_detail
 urlpatterns += [
     path("students", directory, {"kind": "student"}, name="students"),
     path("lecturers", directory, {"kind": "lecturer"}, name="lecturers"),

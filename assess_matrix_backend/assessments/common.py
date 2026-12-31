@@ -7,9 +7,9 @@ from django.db import IntegrityError
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.response import Response
 
+from academics.models import TeachingAssignment, TermCurriculumModule
 from accounts.models import IdempotencyRecord
 from accounts.permissions import PasswordChangeRequired
-from academics.models import TeachingAssignment, TermCurriculumModule
 from audit.models import AuditEvent
 from core.errors import Conflict
 
@@ -139,7 +139,7 @@ def record_idempotency(request, endpoint, key, digest, body, status_code):
     except IntegrityError:
         record = IdempotencyRecord.objects.get(actor=request.user, endpoint=endpoint, key=key)
         if record.request_hash != digest:
-            raise Conflict("idempotency_conflict", "The Idempotency-Key was already used for a different request.")
+            raise Conflict("idempotency_conflict", "The Idempotency-Key was already used for a different request.") from None
         return Response(record.response_body, status=record.status_code)
     return None
 

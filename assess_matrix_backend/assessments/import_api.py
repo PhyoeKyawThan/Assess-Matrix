@@ -1,15 +1,15 @@
 """Validated, staged and atomic assessment setup workbook import."""
 
+import json
+import re
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta
 from decimal import Decimal
 from hashlib import sha256
 from io import BytesIO
-import json
-import re
-from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
+from defusedxml import ElementTree as ET
 from django.db import transaction
 from django.http import HttpResponse
 from django.utils import timezone
@@ -23,11 +23,22 @@ from rest_framework.response import Response
 from academics.import_api import _issue, _read_xlsx, _table
 from academics.import_template import CONTENT_TYPE
 from academics.models import ModuleOffering, Term, TermCurriculumModule
-from assessments.common import audit, replay_idempotency, record_idempotency, require_role, stage_plan_category_positions
-from assessments.models import AssessmentCategory, AssessmentImportBatch, AssessmentItem, AssessmentPlan, PlanCategory
-from results.evidence import require_open
+from assessments.common import (
+    audit,
+    record_idempotency,
+    replay_idempotency,
+    require_role,
+    stage_plan_category_positions,
+)
+from assessments.models import (
+    AssessmentCategory,
+    AssessmentImportBatch,
+    AssessmentItem,
+    AssessmentPlan,
+    PlanCategory,
+)
 from core.errors import Conflict
-
+from results.evidence import require_open
 
 PLAN_HEADERS = ["program_code", "semester_number", "module_code", "total_mark", "scheduled_start_at", "scheduled_end_at"]
 CATEGORY_HEADERS = ["program_code", "semester_number", "module_code", "category_code", "allocated_marks", "position"]
@@ -68,7 +79,7 @@ def _raw_sheets(raw, source_file):
         workbook = ET.fromstring(archive.read("xl/workbook.xml"))
     workbook_properties = workbook.find("m:workbookPr", SHEET_NS)
     date1904 = bool(workbook_properties is not None and workbook_properties.attrib.get("date1904", "0").lower() in {"1", "true"})
-    raw_rows = {"plans": [], "categories": [], "items": [], "date1904": date1904}
+    raw_rows: dict = {"plans": [], "categories": [], "items": [], "date1904": date1904}
     names = {"AssessmentPlans": "plans", "PlanCategories": "categories", "AssessmentItems": "items"}
     for sheet_name, rows in sheets.items():
         if sheet_name not in names and any(any(str(value).strip() for value in cells.values()) for _, cells in rows):
@@ -160,7 +171,9 @@ def _row_output(raw, record_type, key, values, action):
 
 
 def _analyze(term, raw_stage):
-    errors, warnings, output_rows = [], [], []
+    errors: list[dict] = []
+    warnings: list[dict] = []
+    output_rows = []
     plans, categories, items = [], [], []
 
     def issue(raw, field, code, message):
@@ -330,10 +343,8 @@ def _analyze(term, raw_stage):
                 errors.append(_issue(row["sheet"], row["row"], "item_code", "duplicate_item", "An offering may contain only one row for an item code."))
 
     item_existing = {(row.module_offering_id, row.item_code): row for row in AssessmentItem.objects.filter(assessment_plan__term=term, module_offering__curriculum_module_id__in=module_ids).select_related("plan_category__assessment_category", "assessment_plan")}
-    staged_by_key = {(row["module_offering_id"], row["item_code"]): row for row in items}
     for row in items:
-        key = (row["module_offering_id"], row["item_code"])
-        current = item_existing.get(key)
+        current = item_existing.get((row["module_offering_id"], row["item_code"]))
         if current:
             row["item_id"] = current.pk
             same = (current.item_name == row["item_name"] and current.plan_category.assessment_category_id == row["assessment_category_id"] and current.distributed_mark == Decimal(row["distributed_mark"]) and current.mode_code == row["mode_code"] and current.opens_at == (parse_datetime(row["opens_at"]) if row["opens_at"] else None) and current.closes_at == (parse_datetime(row["closes_at"]) if row["closes_at"] else None))
@@ -344,10 +355,10 @@ def _analyze(term, raw_stage):
         else:
             row["action"] = "create"
             row["state"] = "draft"
-        plan_input = plan_inputs.get(row["curriculum_module_id"])
+        staged_plan = plan_inputs.get(row["curriculum_module_id"])
         current_plan = existing_plans.get(row["curriculum_module_id"])
-        plan_start = (parse_datetime(plan_input["scheduled_start_at"]) if plan_input["scheduled_start_at"] else None) if plan_input else (current_plan.scheduled_start_at if current_plan else None)
-        plan_end = (parse_datetime(plan_input["scheduled_end_at"]) if plan_input["scheduled_end_at"] else None) if plan_input else (current_plan.scheduled_end_at if current_plan else None)
+        plan_start = (parse_datetime(staged_plan["scheduled_start_at"]) if staged_plan["scheduled_start_at"] else None) if staged_plan else (current_plan.scheduled_start_at if current_plan else None)
+        plan_end = (parse_datetime(staged_plan["scheduled_end_at"]) if staged_plan["scheduled_end_at"] else None) if staged_plan else (current_plan.scheduled_end_at if current_plan else None)
         item_start = parse_datetime(row["opens_at"]) if row["opens_at"] else None
         item_end = parse_datetime(row["closes_at"]) if row["closes_at"] else None
         if item_start and plan_start and item_start < plan_start:
@@ -392,7 +403,7 @@ def _analyze(term, raw_stage):
         submitted_items = [row for row in items if row["curriculum_module_id"] == module_id]
         for staged in submitted_items:
             final_items[(staged["module_offering_id"], staged["item_code"])] = staged
-        by_offering_category = defaultdict(Decimal)
+        by_offering_category: defaultdict[tuple, Decimal] = defaultdict(Decimal)
         cross_section = defaultdict(list)
         for row in final_items.values():
             category_id = row["assessment_category_id"]
@@ -426,9 +437,8 @@ def _analyze(term, raw_stage):
     counts["plan_categories_written"] = len(categories)
     for row in items:
         counts[f"items_{action_words[row['action']]}"] += 1
-    counts = dict(counts)
     stage = {"plans": plans, "categories": categories, "items": items}
-    return errors, warnings, counts, output_rows, stage
+    return errors, warnings, dict(counts), output_rows, stage
 
 
 def _batch_data(batch):
@@ -441,9 +451,10 @@ def assessment_import_template(request, term_id):
     try:
         term = Term.objects.select_related("academic_year").get(pk=int(term_id))
     except (Term.DoesNotExist, ValueError, TypeError):
-        raise NotFound("Term not found.")
+        raise NotFound("Term not found.") from None
     from io import BytesIO
     from zipfile import ZIP_DEFLATED, ZipFile
+
     from academics.import_template import _sheet
 
     sheets = [(name, [headers]) for name, headers in SHEET_HEADERS.items()]
@@ -475,7 +486,7 @@ def preview_assessment_import(request):
     try:
         term = Term.objects.get(pk=int(term_id))
     except (Term.DoesNotExist, ValueError, TypeError):
-        raise NotFound("Term not found.")
+        raise NotFound("Term not found.") from None
     if term.state == "archived":
         raise Conflict("archived_term_read_only", "Archived terms cannot accept assessment imports.")
     sheets_raw, sheet_errors = _raw_sheets(raw, uploaded.name)
@@ -507,7 +518,7 @@ def confirm_assessment_import(request, batch_id):
             term = Term.objects.select_for_update().get(pk=term_id)
             batch = AssessmentImportBatch.objects.select_for_update().select_related("term").get(pk=int(batch_id))
         except (AssessmentImportBatch.DoesNotExist, Term.DoesNotExist, ValueError, TypeError):
-            raise NotFound("Assessment import preview not found.")
+            raise NotFound("Assessment import preview not found.") from None
         replay = replay_idempotency(request, request.path, {"batch_id": batch.pk, "body": values})
         if isinstance(replay, Response):
             return replay

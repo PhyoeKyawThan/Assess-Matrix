@@ -2,9 +2,9 @@ from django.core.cache import cache
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
+from academics.models import AcademicYear, CurriculumModule, Module, Program, ProgramSemester, Term
 from accounts.models import RoleAssignment, UserAccount
 from accounts.tests.test_account_contract import assert_contract
-from academics.models import AcademicYear, CurriculumModule, Module, Program, ProgramSemester, Term
 
 
 @override_settings(ALLOWED_HOSTS=["testserver", "localhost"])

@@ -1,5 +1,5 @@
-from io import BytesIO
 import json
+from io import BytesIO
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -8,10 +8,24 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
+from academics.import_template import _sheet
+from academics.models import (
+    AcademicYear,
+    CurriculumModule,
+    Module,
+    ModuleEnrollment,
+    ModuleOffering,
+    Program,
+    ProgramSemester,
+    TeachingAssignment,
+    Term,
+    TermCurriculumModule,
+    TermPlacement,
+    TermProgram,
+    TermProgramSemester,
+)
 from accounts.models import LecturerProfile, RoleAssignment, StudentProfile, UserAccount
 from accounts.tests.test_account_contract import assert_contract
-from academics.import_template import _sheet
-from academics.models import AcademicYear, CurriculumModule, Module, ModuleEnrollment, ModuleOffering, Program, ProgramSemester, TeachingAssignment, Term, TermCurriculumModule, TermPlacement, TermProgram, TermProgramSemester
 from assessments.models import AssessmentCategory, AssessmentItem, AssessmentPlan, PlanCategory
 
 

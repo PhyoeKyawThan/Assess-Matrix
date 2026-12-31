@@ -35,7 +35,7 @@ def evidence_for(offering):
     categories = {c.pk: c for c in plan.categories.select_related("assessment_category")}
     ensure(sum(c.allocated_marks for c in categories.values()) == plan.total_mark, "Category allocations are incomplete.")
     items = list(offering.assessment_items.exclude(state="cancelled").order_by("item_code"))
-    totals = defaultdict(Decimal)
+    totals: defaultdict[int, Decimal] = defaultdict(Decimal)
     for item in items:
         ensure(item.assessment_plan_id == plan.pk and item.plan_category_id in categories and
                item.state in {"published", "closed"}, "Resolve draft items and inconsistent plans before submission.")
@@ -53,7 +53,9 @@ def evidence_for(offering):
         grades, total = [], Decimal(0)
         for item in items:
             mark = marks.get((member.pk, item.pk))
-            ensure(mark and mark.grading_state in {"graded", "late"} and mark.total_mark is not None and
+            if mark is None:
+                raise Conflict("result_incomplete", "A required mark is missing.")
+            ensure(mark.grading_state in {"graded", "late"} and mark.total_mark is not None and
                    0 <= mark.total_mark <= item.distributed_mark, "Every item needs a resolved direct mark.")
             total += mark.total_mark
             grades.append({"code": item.item_code, "name": item.item_name,
@@ -96,6 +98,10 @@ def manifest(term, scope, scope_id, sheet_ids):
         for program, semester, section in term.placements.filter(state="active").values_list(
                 "program_id", "semester_number", "section_code"):
             cohorts[program, semester].add(section)
+        if scope == "term":
+            mapped_cohorts = set(links.values_list("curriculum_module__program_semester__program_id",
+                                                 "curriculum_module__program_semester__semester_number"))
+            ensure(cohorts.keys() <= mapped_cohorts, "A term cohort has no active curriculum.")
         required = {(mapping, section) for mapping, program, semester in links.values_list(
             "curriculum_module_id", "curriculum_module__program_semester__program_id",
             "curriculum_module__program_semester__semester_number") for section in cohorts[program, semester]}
@@ -104,7 +110,7 @@ def manifest(term, scope, scope_id, sheet_ids):
     snapshots = list(ResultSnapshot.objects.filter(result_sheet__in=sheets).order_by("result_sheet_id", "module_enrollment_id"))
     ensure(not PublicationEntry.objects.filter(snapshot__in=snapshots).exists(), "A result is already published.")
     by_sheet = defaultdict(list)
-    shapes = {}
+    shapes: dict[int, list[tuple]] = {}
     for row in snapshots:
         data = row.evidence
         ensure(request_digest(data) == row.evidence_digest and row.module_enrollment_id == data["enrollment_id"]
@@ -116,6 +122,9 @@ def manifest(term, scope, scope_id, sheet_ids):
         ensure(frozen and request_digest(frozen) == sheet.review_digest, "Locked evidence is incomplete.")
         ensure({d["student_id"] for d in frozen} == set(expected_roster(offer).values_list("student_id", flat=True)),
                "Roster changed after lock.")
+        ensure({d["enrollment_id"] for d in frozen} == set(
+            offer.enrollments.filter(membership_state="active").values_list("pk", flat=True)
+        ), "Enrollment changed after lock.")
         shape = [(g["code"], g["name"], g["category"], g["allocated"]) for g in frozen[0]["items"]]
         ensure(shapes.setdefault(offer.curriculum_module_id, shape) == shape, "Section assessment structures differ.")
     return snapshots, request_digest([(r.pk, r.evidence_digest) for r in snapshots])

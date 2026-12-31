@@ -1,30 +1,40 @@
 """Atomic v1.1 term setup workbook preview and confirmation."""
 
-from datetime import timedelta
-from io import BytesIO
 import hashlib
 import json
 import re
-from xml.etree import ElementTree as ET
+from datetime import timedelta
+from io import BytesIO
 from zipfile import BadZipFile, ZipFile
 
-from django.contrib.auth.password_validation import validate_password
+from defusedxml import ElementTree as ET
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import validate_email
-from django.db import IntegrityError, transaction
-from django.db.models import Q
+from django.db import transaction
 from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
 
-from accounts.models import IdempotencyRecord, LecturerProfile, RoleAssignment, StudentProfile, UserAccount
-from academics.models import AcademicImportBatch, CurriculumModule, ModuleEnrollment, ModuleOffering, Program, ProgramSemester, TeachingAssignment, Term, TermCurriculumModule, TermPlacement, TermProgram, TermProgramSemester
+from academics.import_roster import apply_roster
+from academics.models import (
+    AcademicImportBatch,
+    CurriculumModule,
+    ModuleEnrollment,
+    ModuleOffering,
+    Program,
+    ProgramSemester,
+    TeachingAssignment,
+    Term,
+    TermCurriculumModule,
+    TermPlacement,
+    TermProgram,
+    TermProgramSemester,
+)
+from accounts.models import IdempotencyRecord, LecturerProfile, RoleAssignment, UserAccount
 from audit.models import AuditEvent
-from results.evidence import require_open
 from core.errors import Conflict
-
 
 NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main", "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships", "p": "http://schemas.openxmlformats.org/package/2006/relationships"}
 MAX_UPLOAD = 10 * 1024 * 1024
@@ -71,6 +81,8 @@ def _read_xlsx(raw):
     try:
         archive = ZipFile(BytesIO(raw))
         names = archive.namelist()
+        if len(names) != len(set(names)) or len(names) > 2048 or any(i.flag_bits & 1 for i in archive.infolist()):
+            raise ValidationError({"file": "Duplicate, excessive or encrypted entries are not supported."})
         if sum(info.file_size for info in archive.infolist()) > MAX_EXPANDED:
             raise ValidationError({"file": "Expanded workbook exceeds the safety limit."})
         if any(name.startswith("/") or ".." in name.split("/") for name in names):
@@ -90,20 +102,24 @@ def _read_xlsx(raw):
         result = {}
         for sheet in book.findall("m:sheets/m:sheet", NS):
             name = sheet.attrib["name"]
-            target = rels.get(sheet.attrib.get(f"{{{NS['r']}}}id"))
+            target = rels.get(sheet.attrib.get(f"{{{NS['r']}}}id", ""))
             if not target:
                 continue
             path = target.lstrip("/") if target.startswith("/") else "xl/" + target
             if path not in names:
                 raise ValidationError({"file": "Workbook sheet relationship is invalid."})
             root = ET.fromstring(archive.read(path))
-            rows = []
+            if name in result:
+                raise ValidationError({"file": "Duplicate worksheet name."})
+            rows: list[tuple[int, dict[int, str]]] = []
             for row in root.findall(".//m:sheetData/m:row", NS):
                 values = {}
                 for cell in row.findall("m:c", NS):
                     if cell.find("m:f", NS) is not None:
                         raise ValidationError({"file": "Formula cells are not supported; paste values before upload."})
                     col = _col_number(cell.attrib.get("r"))
+                    if not 1 <= col <= 16384 or col in values:
+                        raise ValidationError({"file": "Invalid or duplicate worksheet column."})
                     val = cell.find("m:v", NS)
                     inline = cell.find("m:is", NS)
                     text = "" if val is None else val.text or ""
@@ -118,7 +134,7 @@ def _read_xlsx(raw):
         return result
     except BadZipFile as exc:
         raise ValidationError({"file": "The uploaded file is not a valid XLSX workbook."}) from exc
-    except (KeyError, ValueError, ET.ParseError, IndexError) as exc:
+    except (KeyError, ValueError, ET.ParseError, IndexError, NotImplementedError, OverflowError) as exc:
         raise ValidationError({"file": "The uploaded workbook is malformed."}) from exc
 
 
@@ -184,12 +200,12 @@ def _preview_data(term, sheets):
         if any(any(v.strip() for v in row.values()) for _, row in _table(sheets[extra])[1]):
             errors.append(_issue(extra, 1, None, "unsupported_sheet", "Non-empty unsupported sheets are not accepted."))
 
-    cache_accounts = {u.email: u for u in UserAccount.objects.filter(email__isnull=False)}
-    pending_names = {}
+    cache_accounts = {u.email: u for u in UserAccount.objects.select_related("student_profile", "lecturer_profile")}
+    pending_names: dict[str, str] = {}
     placements = []
     assignment_rows = []
     seen_students, seen_assignments = set(), set()
-    identity_first_rows = {}
+    identity_first_rows: dict[str, tuple[str, int]] = {}
     program_cache = {p.code: p for p in Program.objects.filter(is_active=True)}
     semester_cache = {(s.program.code, s.semester_number): s for s in ProgramSemester.objects.filter(is_active=True, program__is_active=True).select_related("program")}
     mapping_cache = {(m.program_semester.program.code, m.program_semester.semester_number, m.module.code): m for m in CurriculumModule.objects.filter(is_active=True, program_semester__is_active=True, program_semester__program__is_active=True, module__is_active=True).select_related("module", "program_semester__program")}
@@ -198,9 +214,11 @@ def _preview_data(term, sheets):
         email = _normalize_email(values.get("student_email"))
         name = values.get("display_name", "").strip()
         if not email:
-            errors.append(_issue("Placements", row, "student_email", "invalid_email", "Enter a valid email address.")); continue
+            errors.append(_issue("Placements", row, "student_email", "invalid_email", "Enter a valid email address."))
+            continue
         if email in seen_students:
-            errors.append(_issue("Placements", row, "student_email", "duplicate_student", "Email appears more than once in Placements.")); continue
+            errors.append(_issue("Placements", row, "student_email", "duplicate_student", "Email appears more than once in Placements."))
+            continue
         seen_students.add(email)
         identity_first_rows.setdefault(email, ("Placements", row))
         if email in pending_names and name and pending_names[email] != name:
@@ -215,7 +233,8 @@ def _preview_data(term, sheets):
         program = program_cache.get(program_code)
         semester = semester_cache.get((program_code, semester_number))
         if not program or not semester:
-            errors.append(_issue("Placements", row, "program_code", "inactive_or_unknown_program_semester", "Select an active configured program and semester.")); continue
+            errors.append(_issue("Placements", row, "program_code", "inactive_or_unknown_program_semester", "Select an active configured program and semester."))
+            continue
         roll = values.get("roll_number", "").strip()
         if not roll:
             errors.append(_issue("Placements", row, "roll_number", "roll_number_required", "Roll number is required for each term placement."))
@@ -228,7 +247,8 @@ def _preview_data(term, sheets):
         email = _normalize_email(values.get("lecturer_email"))
         name = values.get("lecturer_name", "").strip()
         if not email:
-            errors.append(_issue("ModuleAssignments", row, "lecturer_email", "invalid_email", "Enter a valid lecturer email address.")); continue
+            errors.append(_issue("ModuleAssignments", row, "lecturer_email", "invalid_email", "Enter a valid lecturer email address."))
+            continue
         identity_first_rows.setdefault(email, ("ModuleAssignments", row))
         if email in pending_names and name and pending_names[email] != name:
             errors.append(_issue("ModuleAssignments", row, "lecturer_name", "conflicting_display_name", "Rows for the same email must use the same display name."))
@@ -242,26 +262,29 @@ def _preview_data(term, sheets):
         module_code = values.get("module_code", "").strip().upper()
         mapping = mapping_cache.get((program_code, semester_number, module_code))
         if not mapping:
-            errors.append(_issue("ModuleAssignments", row, "module_code", "inactive_or_unknown_mapping", "Select an active module explicitly mapped to this program and semester.")); continue
+            errors.append(_issue("ModuleAssignments", row, "module_code", "inactive_or_unknown_mapping", "Select an active module explicitly mapped to this program and semester."))
+            continue
         if mapping.module.semester_number != semester_number:
-            errors.append(_issue("ModuleAssignments", row, "semester_number", "module_semester_mismatch", "Assignment semester must match the module catalog semester.")); continue
+            errors.append(_issue("ModuleAssignments", row, "semester_number", "module_semester_mismatch", "Assignment semester must match the module catalog semester."))
+            continue
         if values.get("module_name", "").strip() != mapping.module.name:
             errors.append(_issue("ModuleAssignments", row, "module_name", "module_name_mismatch", "Module name must match the active catalog mapping."))
         section = values.get("section_code", "").strip().upper()
         key = (program_code, semester_number, module_code, section, email)
         if key in seen_assignments:
-            errors.append(_issue("ModuleAssignments", row, "lecturer_email", "duplicate_assignment", "This lecturer-to-offering assignment appears more than once.")); continue
+            errors.append(_issue("ModuleAssignments", row, "lecturer_email", "duplicate_assignment", "This lecturer-to-offering assignment appears more than once."))
+            continue
         seen_assignments.add(key)
         assignment_rows.append({"row": row, "email": email, "display_name": name, "program_code": program_code, "semester_number": semester_number, "module_code": module_code, "section_code": section})
 
-    groups = {}
+    groups: dict[tuple, set[str]] = {}
     for item in assignment_rows:
-        key = (item["program_code"], item["semester_number"], item["module_code"], item["section_code"])
-        groups.setdefault(key, set()).add(item["email"])
-    for key, emails in groups.items():
+        group_key = (item["program_code"], item["semester_number"], item["module_code"], item["section_code"])
+        groups.setdefault(group_key, set()).add(item["email"])
+    for group_key, emails in groups.items():
         if len(emails) > 1:
             for item in assignment_rows:
-                if (item["program_code"], item["semester_number"], item["module_code"], item["section_code"]) == key:
+                if (item["program_code"], item["semester_number"], item["module_code"], item["section_code"]) == group_key:
                     warnings.append(_issue("ModuleAssignments", item["row"], "lecturer_email", "multiple_lecturers", f"This offering has {len(emails)} assigned lecturers; all assignments will be retained."))
 
     offered_keys = set()
@@ -312,11 +335,12 @@ def _preview_data(term, sheets):
     counts["term_program_semesters_existing"] = sum(key in existing_term_semesters for key in semester_keys)
     counts["term_curriculum_modules_created"] = sum(key not in existing_term_modules for key in mapping_keys)
     counts["term_curriculum_modules_existing"] = sum(key in existing_term_modules for key in mapping_keys)
-    identities = {}
+    identities: dict[str, set[str]] = {}
     for row in placements:
         identities.setdefault(row["email"], set()).add("student")
     for row in assignment_rows:
         identities.setdefault(row["email"], set()).add("lecturer")
+    disabled_roles = set(RoleAssignment.objects.filter(active=False, user__email__in=identities).values_list("user_id", "role"))
     for email, roles in identities.items():
         account = cache_accounts.get(email)
         if not account and not pending_names.get(email):
@@ -327,38 +351,47 @@ def _preview_data(term, sheets):
             errors.append(_issue("Accounts", 1, "email", "account_inactive", "An inactive account cannot be activated by a term import."))
         for role_name in roles:
             profile = None
-            if account and role_name == "student": profile = getattr(account, "student_profile", None)
-            if account and role_name == "lecturer": profile = getattr(account, "lecturer_profile", None)
+            if account and role_name == "student":
+                profile = getattr(account, "student_profile", None)
+            if account and role_name == "lecturer":
+                profile = getattr(account, "lecturer_profile", None)
             if profile and profile.profile_state != "active":
                 errors.append(_issue("Accounts", 1, "email", "profile_inactive", "An inactive profile cannot be activated by a term import."))
-            if account and RoleAssignment.objects.filter(user=account, role=role_name, active=False).exists():
+            if account and (account.pk, role_name) in disabled_roles:
                 errors.append(_issue("Accounts", 1, "email", "role_inactive", "An inactive role cannot be activated by a term import."))
-        if not account: counts["accounts_created"] += 1
-        if "student" in roles and (not account or not StudentProfile.objects.filter(user=account).exists()): counts["student_profiles_created"] += 1
-        if "lecturer" in roles and (not account or not LecturerProfile.objects.filter(user=account).exists()): counts["lecturer_profiles_created"] += 1
+        if not account:
+            counts["accounts_created"] += 1
+        if "student" in roles and (not account or not hasattr(account, "student_profile")):
+            counts["student_profiles_created"] += 1
+        if "lecturer" in roles and (not account or not hasattr(account, "lecturer_profile")):
+            counts["lecturer_profiles_created"] += 1
+    # Preview exactly the same union of active term links and uploaded mappings as confirmation.
+    roster_keys = mapping_keys | {k for k, link in existing_term_modules.items() if link.is_active}
+    previous = {p.student_id: p for p in TermPlacement.objects.filter(term=term).select_related("program")}
+    offers = {(o.curriculum_module_id, o.section_code): o for o in ModuleOffering.objects.filter(term=term)}
+    enrolled = set(ModuleEnrollment.objects.filter(module_offering__term=term, membership_state="active")
+                   .values_list("module_offering_id", "term_placement_id"))
     for row in placements:
         account = cache_accounts.get(row["email"])
-        profile = getattr(account, "student_profile", None) if account else None
-        existing = TermPlacement.objects.filter(student=profile, term=term).first() if profile else None
+        profile = getattr(account, "student_profile", None)
+        existing = previous.get(profile.pk) if profile else None
         if existing:
-            if (existing.program.code, existing.semester_number, existing.roll_number, existing.section_code) == (row["program_code"], row["semester_number"], row["roll_number"], row["section_code"]):
-                continue
-            counts["placements_updated"] += 1
+            if (existing.program.code, existing.semester_number, existing.roll_number, existing.section_code) != (
+                    row["program_code"], row["semester_number"], row["roll_number"], row["section_code"]):
+                counts["placements_updated"] += 1
         else:
             counts["placements_created"] += 1
-        mappings = [
-            mapping_cache[key]
-            for key in mapping_keys
-            if key[0] == row["program_code"] and key[1] == row["semester_number"] and key in mapping_cache
-        ]
-        for mapping in mappings:
+        for mapping_key in roster_keys:
+            if mapping_key[:2] != (row["program_code"], row["semester_number"]) or mapping_key not in mapping_cache:
+                continue
+            mapping = mapping_cache[mapping_key]
             offer_key = (mapping.pk, row["section_code"])
-            if not ModuleOffering.objects.filter(term=term, curriculum_module=mapping, section_code=row["section_code"]).exists() and offer_key not in offered_keys:
+            offering = offers.get(offer_key)
+            if not offering and offer_key not in offered_keys:
                 counts["offerings_created"] += 1
                 offered_keys.add(offer_key)
-            offering = ModuleOffering.objects.filter(term=term, curriculum_module=mapping, section_code=row["section_code"]).first()
             enrollment_key = (row["email"], mapping.pk, row["section_code"])
-            if enrollment_key not in enrollment_keys and (not offering or not existing or not ModuleEnrollment.objects.filter(module_offering=offering, term_placement=existing, membership_state="active").exists()):
+            if enrollment_key not in enrollment_keys and (not offering or not existing or (offering.pk, existing.pk) not in enrolled):
                 counts["enrollments_created"] += 1
                 enrollment_keys.add(enrollment_key)
     for row in assignment_rows:
@@ -413,7 +446,7 @@ def preview_academic_import(request):
         try:
             term = Term.objects.select_related("academic_year").get(pk=term_id)
         except (Term.DoesNotExist, ValueError, TypeError):
-            raise NotFound("Term not found.")
+            raise NotFound("Term not found.") from None
         sheets = _read_xlsx(raw)
         errors, warnings, counts, staged = _preview_data(term, sheets)
         canonical = json.dumps({"term_id": str(term.pk), "base_revision": term.setup_revision, "staged": staged, "errors": errors, "warnings": warnings}, sort_keys=True, separators=(",", ":"))
@@ -434,7 +467,7 @@ def get_academic_import(request, batch_id):
     try:
         batch = rows.get(pk=batch_id)
     except (AcademicImportBatch.DoesNotExist, ValueError, TypeError):
-        raise NotFound("Import batch not found.")
+        raise NotFound("Import batch not found.") from None
     return Response({"data": batch_data(batch)})
 
 
@@ -444,15 +477,16 @@ def list_term_import_history(request, term_id):
     try:
         Term.objects.only("id").get(pk=term_id)
     except (Term.DoesNotExist, ValueError, TypeError):
-        raise NotFound("Term not found.")
+        raise NotFound("Term not found.") from None
     rows = AcademicImportBatch.objects.filter(term_id=term_id).order_by("-created_at", "-id")
     page = request.query_params.get("page", "1")
     size = request.query_params.get("page_size", "20")
     try:
         page, size = int(page), min(int(size), 100)
-        if page < 1 or size < 1: raise ValueError
+        if page < 1 or size < 1:
+            raise ValueError
     except ValueError:
-        raise ValidationError({"page": "Page and page_size must be positive integers."})
+        raise ValidationError({"page": "Page and page_size must be positive integers."}) from None
     total = rows.count()
     values = [batch_data(batch) for batch in rows[(page - 1) * size:page * size]]
     def page_link(number):
@@ -480,9 +514,12 @@ def confirm_academic_import(request, batch_id):
             return Response(replay.response_body, status=replay.status_code)
         role = getattr(request.user, "active_role", None)
         rows = AcademicImportBatch.objects.select_for_update().select_related("term", "actor")
-        if role != "administrator": rows = rows.filter(actor=request.user)
-        try: batch = rows.get(pk=batch_id)
-        except (AcademicImportBatch.DoesNotExist, ValueError, TypeError): raise NotFound("Import batch not found.")
+        if role != "administrator":
+            rows = rows.filter(actor=request.user)
+        try:
+            batch = rows.get(pk=batch_id)
+        except (AcademicImportBatch.DoesNotExist, ValueError, TypeError):
+            raise NotFound("Import batch not found.") from None
         if value["preview_digest"] != batch.preview_digest:
             raise Conflict("preview_digest_mismatch", "The submitted digest does not match this preview.")
         if value["base_revision"] != batch.base_revision:
@@ -505,8 +542,8 @@ def confirm_academic_import(request, batch_id):
         names = batch.staged_data["display_names"]
         # Catalog changes do not always touch the term revision. Recheck every
         # staged mapping before any account or enrollment write.
-        for row in placements:
-            if not ProgramSemester.objects.filter(program__code=row["program_code"], program__is_active=True, semester_number=row["semester_number"], is_active=True).exists():
+        for code, number in {(r["program_code"], r["semester_number"]) for r in placements}:
+            if not ProgramSemester.objects.filter(program__code=code, program__is_active=True, semester_number=number, is_active=True).exists():
                 raise Conflict("stale_revision", "A staged program or semester is no longer active; preview the workbook again.")
         for row in assignments:
             if not CurriculumModule.objects.filter(program_semester__program__code=row["program_code"], program_semester__program__is_active=True, program_semester__semester_number=row["semester_number"], program_semester__is_active=True, module__code=row["module_code"], module__is_active=True, is_active=True).exists():
@@ -536,55 +573,7 @@ def confirm_academic_import(request, batch_id):
             if not term_module.is_active:
                 raise Conflict("inactive_parent", "A staged term curriculum module is archived; restore it and preview the workbook again.")
             term_modules[key] = term_module
-        accounts = {}
-        for email, roles in identities.items():
-            account = UserAccount.objects.select_for_update().filter(email=email).first()
-            if account and not account.is_active:
-                raise Conflict("stale_revision", "A staged account was deactivated; preview the workbook again.")
-            if account:
-                for role_name in roles:
-                    profile = getattr(account, "student_profile", None) if role_name == "student" else getattr(account, "lecturer_profile", None)
-                    if profile and profile.profile_state != "active":
-                        raise Conflict("stale_revision", "A staged profile was deactivated; preview the workbook again.")
-                    if RoleAssignment.objects.filter(user=account, role=role_name, active=False).exists():
-                        raise Conflict("stale_revision", "A staged role was deactivated; preview the workbook again.")
-            if not account:
-                display_name = names[email]
-                try:
-                    with transaction.atomic():
-                        account = UserAccount.objects.create_user(email, email, display_name=display_name, password_change_required=True)
-                        RoleAssignment.objects.create(user=account, role=roles[0])
-                        for role_name in roles[1:]: RoleAssignment.objects.create(user=account, role=role_name)
-                except IntegrityError:
-                    account = UserAccount.objects.select_for_update().filter(email=email).first()
-                    if not account:
-                        raise
-            else:
-                for role_name in roles:
-                    RoleAssignment.objects.get_or_create(user=account, role=role_name, defaults={"active": True})
-            if "student" in roles: StudentProfile.objects.get_or_create(user=account)
-            if "lecturer" in roles: LecturerProfile.objects.get_or_create(user=account)
-            accounts[email] = account
-
-        counts = batch.proposed_counts
-        for row in placements:
-            student = StudentProfile.objects.get(user=accounts[row["email"]])
-            program = Program.objects.get(code=row["program_code"], is_active=True)
-            placement, created = TermPlacement.objects.get_or_create(student=student, term=batch.term, defaults={"program": program, "semester_number": row["semester_number"], "roll_number": row["roll_number"], "section_code": row["section_code"]})
-            if not created and (placement.program_id, placement.semester_number, placement.roll_number, placement.section_code) != (program.pk, row["semester_number"], row["roll_number"], row["section_code"]):
-                from academics.rosters import protect_evidence
-                protect_evidence(placement)
-                placement.program, placement.semester_number, placement.roll_number, placement.section_code = program, row["semester_number"], row["roll_number"], row["section_code"]
-                placement.revision += 1
-                placement.save(update_fields=["program", "semester_number", "roll_number", "section_code", "revision"])
-                ModuleEnrollment.objects.filter(term_placement=placement, membership_state="active").update(membership_state="ended", ended_at=timezone.now())
-            term_semester = term_semesters[(row["program_code"], row["semester_number"])]
-            for term_module in TermCurriculumModule.objects.filter(term_program_semester=term_semester, is_active=True, curriculum_module__is_active=True, curriculum_module__module__is_active=True).select_related("curriculum_module"):
-                mapping = term_module.curriculum_module
-                offering, _ = ModuleOffering.objects.get_or_create(term=batch.term, curriculum_module=mapping, section_code=row["section_code"])
-                require_open(offering.pk)
-                ModuleEnrollment.objects.get_or_create(module_offering=offering, term_placement=placement, defaults={"membership_state": "active"})
-                ModuleEnrollment.objects.filter(module_offering=offering, term_placement=placement).update(membership_state="active", ended_at=None)
+        accounts = apply_roster(term, placements, term_programs, identities, names)
         for row in assignments:
             key = (row["program_code"], row["semester_number"], row["module_code"])
             mapping = term_modules[key].curriculum_module
@@ -598,7 +587,7 @@ def confirm_academic_import(request, batch_id):
         batch.state = "confirmed"
         batch.confirmed_at = timezone.now()
         batch.save(update_fields=["state", "confirmed_at"])
-        AuditEvent.objects.create(actor=request.user, action_code="academic_import_confirmed", target_type="academic_import_batch", target_id=str(batch.pk), metadata={"source_sha256": batch.source_sha256, "term_id": str(batch.term_id), "result_counts": counts})
+        AuditEvent.objects.create(actor=request.user, action_code="academic_import_confirmed", target_type="academic_import_batch", target_id=str(batch.pk), metadata={"source_sha256": batch.source_sha256, "term_id": str(batch.term_id), "result_counts": batch.proposed_counts})
         body = {"data": {"id": str(batch.pk), "state": "confirmed", "created_at": batch.confirmed_at.isoformat()}}
         IdempotencyRecord.objects.create(actor=request.user, endpoint=request.path, key=idempotency_key, request_hash=request_hash, status_code=200, response_body=body)
         return Response(body)

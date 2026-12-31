@@ -5,8 +5,8 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
-from accounts.models import RoleAssignment, UserAccount
 from academics.models import Module
+from accounts.models import RoleAssignment, UserAccount
 from accounts.tests.test_account_contract import assert_contract
 
 

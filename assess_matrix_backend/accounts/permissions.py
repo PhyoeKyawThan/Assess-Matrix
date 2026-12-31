@@ -1,5 +1,5 @@
-from rest_framework.permissions import BasePermission
 from rest_framework.exceptions import APIException
+from rest_framework.permissions import BasePermission
 
 
 class PasswordChangeRequired(APIException):

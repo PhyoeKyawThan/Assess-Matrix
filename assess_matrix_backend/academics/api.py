@@ -10,9 +10,9 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
 
-from accounts.models import IdempotencyRecord
 from academics.models import AcademicYear, CurriculumModule, Module, Program, ProgramSemester, Term
 from academics.permissions import CatalogPermission
+from accounts.models import IdempotencyRecord
 from audit.models import AuditEvent
 from core.errors import Conflict
 
@@ -121,8 +121,8 @@ def _model_validation(obj):
         obj.full_clean()
     except DjangoValidationError as exc:
         if hasattr(exc, "message_dict"):
-            raise ValidationError(exc.message_dict)
-        raise ValidationError({"detail": exc.messages})
+            raise ValidationError(exc.message_dict) from None
+        raise ValidationError({"detail": exc.messages}) from None
 
 
 def _create_object(kind, values):
@@ -131,18 +131,18 @@ def _create_object(kind, values):
         try:
             values["academic_year"] = AcademicYear.objects.get(pk=values.pop("academic_year_id"))
         except (AcademicYear.DoesNotExist, ValueError, TypeError):
-            raise NotFound("Academic year not found.")
+            raise NotFound("Academic year not found.") from None
     elif kind == "program-semesters":
         try:
             values["program"] = Program.objects.get(pk=values.pop("program_id"))
         except (Program.DoesNotExist, ValueError, TypeError):
-            raise NotFound("Program not found.")
+            raise NotFound("Program not found.") from None
     elif kind == "curriculum-modules":
         try:
             values["module"] = Module.objects.get(pk=values.pop("module_id"))
             values["program_semester"] = ProgramSemester.objects.get(pk=values.pop("program_semester_id"))
         except (Module.DoesNotExist, ProgramSemester.DoesNotExist, ValueError, TypeError):
-            raise NotFound("Module or program semester not found.")
+            raise NotFound("Module or program semester not found.") from None
     obj = model(**values)
     if kind == "terms":
         # Parent lock serializes term creation and updates for overlap checking.
@@ -153,24 +153,27 @@ def _create_object(kind, values):
 
 
 def _apply_patch(kind, obj, values):
-    before = {key: getattr(obj, key) for key in values}
     if kind == "terms" and "academic_year_id" in values:
         try:
             values["academic_year"] = AcademicYear.objects.select_for_update().get(pk=values.pop("academic_year_id"))
         except (AcademicYear.DoesNotExist, ValueError, TypeError):
-            raise NotFound("Academic year not found.")
+            raise NotFound("Academic year not found.") from None
     elif kind == "program-semesters" and "program_id" in values:
         try:
             values["program"] = Program.objects.get(pk=values.pop("program_id"))
         except (Program.DoesNotExist, ValueError, TypeError):
-            raise NotFound("Program not found.")
+            raise NotFound("Program not found.") from None
     elif kind == "curriculum-modules":
         if "module_id" in values:
-            try: values["module"] = Module.objects.get(pk=values.pop("module_id"))
-            except (Module.DoesNotExist, ValueError, TypeError): raise NotFound("Module not found.")
+            try:
+                values["module"] = Module.objects.get(pk=values.pop("module_id"))
+            except (Module.DoesNotExist, ValueError, TypeError):
+                raise NotFound("Module not found.") from None
         if "program_semester_id" in values:
-            try: values["program_semester"] = ProgramSemester.objects.get(pk=values.pop("program_semester_id"))
-            except (ProgramSemester.DoesNotExist, ValueError, TypeError): raise NotFound("Program semester not found.")
+            try:
+                values["program_semester"] = ProgramSemester.objects.get(pk=values.pop("program_semester_id"))
+            except (ProgramSemester.DoesNotExist, ValueError, TypeError):
+                raise NotFound("Program semester not found.") from None
     for key, value in values.items():
         setattr(obj, key, value)
     if kind == "terms":
@@ -207,7 +210,7 @@ def _record_idempotency(request, endpoint, key, digest, body, status_code):
     except IntegrityError:
         record = IdempotencyRecord.objects.get(actor=request.user, endpoint=endpoint, key=key)
         if record.request_hash != digest:
-            raise Conflict("idempotency_conflict", "The Idempotency-Key was already used for a different request.")
+            raise Conflict("idempotency_conflict", "The Idempotency-Key was already used for a different request.") from None
         return Response(record.response_body, status=record.status_code)
     return None
 
@@ -256,7 +259,7 @@ def catalog_collection(request, kind):
         try:
             obj = _create_object(kind, dict(values))
         except IntegrityError:
-            raise Conflict("catalog_conflict", "A catalog row with the same unique key already exists.")
+            raise Conflict("catalog_conflict", "A catalog row with the same unique key already exists.") from None
         body = {"data": catalog_data(kind, obj)}
         AuditEvent.objects.create(actor=request.user, action_code=f"{kind.replace('-', '_')}_created", target_type=kind.replace("-", "_"), target_id=str(obj.pk))
         replay = _record_idempotency(request, request.path, key, digest, body, 201)
@@ -278,7 +281,7 @@ def bulk_program_semesters(request):
         try:
             program = Program.objects.select_for_update().get(pk=values["program_id"])
         except (Program.DoesNotExist, ValueError, TypeError):
-            raise NotFound("Program not found.")
+            raise NotFound("Program not found.") from None
         existing = set(ProgramSemester.objects.filter(
             program=program,
             semester_number__in=values["semester_numbers"],
@@ -290,7 +293,7 @@ def bulk_program_semesters(request):
         try:
             created = ProgramSemester.objects.bulk_create(to_create)
         except IntegrityError:
-            raise Conflict("catalog_conflict", "Program semester rows changed during bulk creation. Retry with a new Idempotency-Key.")
+            raise Conflict("catalog_conflict", "Program semester rows changed during bulk creation. Retry with a new Idempotency-Key.") from None
         body = {
             "data": {
                 "created": [catalog_data("program-semesters", row) for row in created],
@@ -316,7 +319,7 @@ def catalog_detail(request, kind, resource_id=None, term_id=None):
     try:
         obj = queryset.get(pk=resource_id)
     except (model.DoesNotExist, ValueError, TypeError):
-        raise NotFound("Catalog record not found.")
+        raise NotFound("Catalog record not found.") from None
     if request.method == "GET":
         return Response({"data": catalog_data(kind, obj)})
     revision_field = "setup_revision" if kind == "terms" else "revision"

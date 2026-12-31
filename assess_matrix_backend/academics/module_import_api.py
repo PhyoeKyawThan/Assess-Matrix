@@ -1,19 +1,19 @@
 """Administrator-only, preview-first import for the global module catalog."""
-from datetime import timedelta
 import hashlib
 import json
+from datetime import timedelta
 
 from django.db import transaction
 from django.utils import timezone
 from rest_framework.decorators import api_view, parser_classes, permission_classes
-from rest_framework.parsers import MultiPartParser, FormParser
+from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
-from rest_framework.exceptions import NotFound, ValidationError
 
-from accounts.models import IdempotencyRecord
-from academics.import_api import _read_xlsx, _table, _issue
+from academics.import_api import _issue, _read_xlsx, _table
 from academics.models import Module, ModuleImportBatch
+from accounts.models import IdempotencyRecord
 from audit.models import AuditEvent
 from core.errors import Conflict
 
@@ -127,9 +127,10 @@ def get_module_import(request, batch_id):
     try:
         batch = ModuleImportBatch.objects.get(pk=batch_id)
     except (ModuleImportBatch.DoesNotExist, ValueError):
-        raise NotFound("Module import preview not found.")
+        raise NotFound("Module import preview not found.") from None
     if batch.state == "previewed" and batch.expires_at <= timezone.now():
-        batch.state = "expired"; batch.save(update_fields=["state"])
+        batch.state = "expired"
+        batch.save(update_fields=["state"])
     return Response({"data": _data(batch)})
 
 
@@ -147,7 +148,7 @@ def _confirm_module_import(request, batch_id):
         try:
             batch = ModuleImportBatch.objects.select_for_update().get(pk=batch_id)
         except (ModuleImportBatch.DoesNotExist, ValueError):
-            raise NotFound("Module import preview not found.")
+            raise NotFound("Module import preview not found.") from None
         if batch.state != "previewed" or batch.expires_at <= timezone.now():
             raise Conflict("module_import_stale", "This preview expired or has already been confirmed.")
         if digest != batch.preview_digest:
@@ -157,7 +158,8 @@ def _confirm_module_import(request, batch_id):
         for item in batch.staged_data:
             existing = Module.objects.select_for_update().filter(code=item["code"]).first()
             if item["module_id"] is None:
-                if existing is not None: raise Conflict("module_import_stale", "Catalog changed after preview; upload a new workbook.")
+                if existing is not None:
+                    raise Conflict("module_import_stale", "Catalog changed after preview; upload a new workbook.")
             elif existing is None or str(existing.pk) != item["module_id"] or existing.revision != item["revision"] or existing.name != item["current_name"] or existing.semester_number != item["current_semester_number"]:
                 raise Conflict("module_import_stale", "Catalog changed after preview; upload a new workbook.")
         for item in batch.staged_data:
@@ -165,9 +167,14 @@ def _confirm_module_import(request, batch_id):
                 Module.objects.create(code=item["code"], name=item["name"], semester_number=item["semester_number"])
             elif item["action"] == "update":
                 module = Module.objects.get(pk=item["module_id"])
-                module.name = item["name"]; module.semester_number = item["semester_number"]; module.revision += 1
-                module.full_clean(); module.save()
-        batch.state = "confirmed"; batch.confirmed_at = timezone.now(); batch.save(update_fields=["state", "confirmed_at"])
+                module.name = item["name"]
+                module.semester_number = item["semester_number"]
+                module.revision += 1
+                module.full_clean()
+                module.save()
+        batch.state = "confirmed"
+        batch.confirmed_at = timezone.now()
+        batch.save(update_fields=["state", "confirmed_at"])
         AuditEvent.objects.create(actor=request.user, action_code="module_catalog.import_confirmed", target_type="ModuleImportBatch", target_id=str(batch.pk), metadata=batch.proposed_counts)
         body = {"data": {"id": str(batch.pk), "confirmed_at": batch.confirmed_at.isoformat(), "result_counts": batch.proposed_counts}}
         _save_key(request, "module_import_confirm", key, request_hash, body, 200)

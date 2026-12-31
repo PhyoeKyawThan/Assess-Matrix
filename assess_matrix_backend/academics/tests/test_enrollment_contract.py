@@ -1,9 +1,22 @@
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
+from academics.models import (
+    AcademicYear,
+    CurriculumModule,
+    Module,
+    ModuleEnrollment,
+    ModuleOffering,
+    Program,
+    ProgramSemester,
+    Term,
+    TermCurriculumModule,
+    TermPlacement,
+    TermProgram,
+    TermProgramSemester,
+)
 from accounts.models import LecturerProfile, RoleAssignment, StudentProfile, UserAccount
 from accounts.tests.test_account_contract import assert_contract
-from academics.models import AcademicYear, CurriculumModule, Module, ModuleEnrollment, ModuleOffering, Program, ProgramSemester, Term, TermCurriculumModule, TermPlacement, TermProgram, TermProgramSemester
 
 
 @override_settings(ALLOWED_HOSTS=["testserver", "localhost"])

@@ -1,5 +1,5 @@
-from decimal import Decimal
 import re
+from decimal import Decimal
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
@@ -15,8 +15,8 @@ from assessments.common import (
     assessment_mapping_exists,
     audit,
     check_revision,
-    decimal_text,
     datetime_text,
+    decimal_text,
     lecturer_has_plan_scope,
     page_response,
     record_idempotency,
@@ -28,8 +28,8 @@ from assessments.common import (
     stage_plan_category_positions,
 )
 from assessments.models import AssessmentCategory, AssessmentItem, AssessmentPlan, PlanCategory
-from results.evidence import require_open
 from core.errors import Conflict
+from results.evidence import require_open
 
 
 class StrictSerializer(serializers.Serializer):
@@ -171,7 +171,7 @@ def _id(value, field):
     try:
         result = int(value)
     except (TypeError, ValueError):
-        raise ValidationError({field: "Enter a positive numeric resource ID."})
+        raise ValidationError({field: "Enter a positive numeric resource ID."}) from None
     if result < 1:
         raise ValidationError({field: "Enter a positive numeric resource ID."})
     return result
@@ -225,7 +225,7 @@ def _get_plan(plan_id):
     try:
         return AssessmentPlan.objects.select_related("term", "curriculum_module__module", "curriculum_module__program_semester__program").get(pk=_id(plan_id, "plan_id"))
     except AssessmentPlan.DoesNotExist:
-        raise NotFound("Assessment plan not found.")
+        raise NotFound("Assessment plan not found.") from None
 
 
 def _get_item(item_id):
@@ -234,7 +234,7 @@ def _get_item(item_id):
             "assessment_plan", "plan_category__assessment_category", "module_offering__curriculum_module__module",
         ).get(pk=_id(item_id, "item_id"))
     except AssessmentItem.DoesNotExist:
-        raise NotFound("Assessment item not found.")
+        raise NotFound("Assessment item not found.") from None
 
 
 def _validate_item_scope(plan, offering, category, values):
@@ -277,7 +277,7 @@ def _validate_item_scope(plan, offering, category, values):
 @api_view(["GET", "POST"])
 @permission_classes([IsAuthenticated])
 def assessment_categories(request):
-    role = require_role(request, {"administrator", "student_affairs", "lecturer"} if request.method == "GET" else {"administrator"})
+    require_role(request, {"administrator", "student_affairs", "lecturer"} if request.method == "GET" else {"administrator"})
     if request.method == "GET":
         query = _page_query(request)
         rows = AssessmentCategory.objects.all()
@@ -297,7 +297,7 @@ def assessment_categories(request):
         try:
             row = AssessmentCategory.objects.create(**values)
         except IntegrityError:
-            raise Conflict("assessment_category_exists", "An assessment category with this code already exists.")
+            raise Conflict("assessment_category_exists", "An assessment category with this code already exists.") from None
         audit(request, "assessment.category_created", "assessment_category", row.pk, {"category_code": row.code})
         body = {"data": _category_data(row)}
         replay = record_idempotency(request, request.path, key, digest, body, 201)
@@ -314,7 +314,7 @@ def assessment_category_detail(request, category_id):
         try:
             row = AssessmentCategory.objects.select_for_update().get(pk=_id(category_id, "category_id"))
         except AssessmentCategory.DoesNotExist:
-            raise NotFound("Assessment category not found.")
+            raise NotFound("Assessment category not found.") from None
         check_revision(request, row)
         row.is_active = serializer.validated_data["is_active"]
         row.revision += 1
@@ -361,9 +361,9 @@ def assessment_plans(request):
             term = Term.objects.select_for_update().get(pk=term_id)
             curriculum_module = CurriculumModule.objects.select_related("module").get(pk=curriculum_module_id)
         except Term.DoesNotExist:
-            raise NotFound("Term not found.")
+            raise NotFound("Term not found.") from None
         except CurriculumModule.DoesNotExist:
-            raise NotFound("Curriculum module not found.")
+            raise NotFound("Curriculum module not found.") from None
         if term.state == "archived":
             raise Conflict("archived_term_read_only", "Archived terms are read-only.")
         if not assessment_mapping_exists(term.pk, curriculum_module.pk):
@@ -382,7 +382,7 @@ def assessment_plans(request):
             plan.clean()
             plan.save()
         except IntegrityError:
-            raise Conflict("assessment_plan_exists", "A plan already exists for this term and curriculum module.")
+            raise Conflict("assessment_plan_exists", "A plan already exists for this term and curriculum module.") from None
         term.assessment_revision += 1
         term.save(update_fields=["assessment_revision"])
         audit(request, "assessment.plan_created", "assessment_plan", plan.pk, {"term_id": term.pk, "curriculum_module_id": curriculum_module.pk})
@@ -434,7 +434,7 @@ def assessment_plan_detail(request, plan_id):
             plan.full_clean()
             plan.save()
         except DjangoValidationError as exc:
-            raise ValidationError(exc.message_dict if hasattr(exc, "message_dict") else exc.messages)
+            raise ValidationError(exc.message_dict if hasattr(exc, "message_dict") else exc.messages) from None
         term.assessment_revision += 1
         term.save(update_fields=["assessment_revision"])
         audit(request, "assessment.plan_updated", "assessment_plan", plan.pk, {"revision": plan.revision})
@@ -539,7 +539,7 @@ def offering_assessment_items(request, offering_id):
     try:
         offering = ModuleOffering.objects.select_related("term", "curriculum_module__module").get(pk=offering_id)
     except ModuleOffering.DoesNotExist:
-        raise NotFound("Module offering not found.")
+        raise NotFound("Module offering not found.") from None
 
     if request.method == "GET":
         role = require_role(request, {"administrator", "student_affairs", "lecturer", "student"})
@@ -579,7 +579,7 @@ def offering_assessment_items(request, offering_id):
         try:
             category = PlanCategory.objects.select_for_update().select_related("assessment_category").get(pk=_id(values["plan_category_id"], "plan_category_id"), assessment_plan=plan)
         except PlanCategory.DoesNotExist:
-            raise ValidationError({"plan_category_id": "Choose a category from this offering's assessment plan."})
+            raise ValidationError({"plan_category_id": "Choose a category from this offering's assessment plan."}) from None
         _validate_item_scope(plan, offering, category, values)
         if AssessmentItem.objects.filter(module_offering=offering, item_code=values["item_code"]).exists():
             raise Conflict("assessment_item_exists", "An item with this code already exists for the offering.")
@@ -593,9 +593,9 @@ def offering_assessment_items(request, offering_id):
             item.full_clean()
             item.save()
         except IntegrityError:
-            raise Conflict("assessment_item_exists", "An item with this code already exists for the offering.")
+            raise Conflict("assessment_item_exists", "An item with this code already exists for the offering.") from None
         except DjangoValidationError as exc:
-            raise ValidationError(exc.message_dict if hasattr(exc, "message_dict") else exc.messages)
+            raise ValidationError(exc.message_dict if hasattr(exc, "message_dict") else exc.messages) from None
         term.assessment_revision += 1
         term.save(update_fields=["assessment_revision"])
         audit(request, "assessment.item_created", "assessment_item", item.pk, {"offering_id": offering.pk, "item_code": item.item_code})
@@ -646,7 +646,7 @@ def assessment_item_detail(request, item_id):
             item.full_clean()
             item.save()
         except DjangoValidationError as exc:
-            raise ValidationError(exc.message_dict if hasattr(exc, "message_dict") else exc.messages)
+            raise ValidationError(exc.message_dict if hasattr(exc, "message_dict") else exc.messages) from None
         term.assessment_revision += 1
         term.save(update_fields=["assessment_revision"])
         audit(request, "assessment.item_updated", "assessment_item", item.pk, {"revision": item.revision})

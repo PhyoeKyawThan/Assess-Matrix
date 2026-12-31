@@ -1,10 +1,10 @@
 """Administrator-only, preview-first student and lecturer workbook imports."""
 
-from datetime import timedelta
-from io import BytesIO
 import hashlib
 import json
 import re
+from datetime import timedelta
+from io import BytesIO
 
 from django.db import IntegrityError, transaction
 from django.utils import timezone
@@ -15,12 +15,11 @@ from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
 
-from accounts.models import IdempotencyRecord, LecturerProfile, RoleAssignment, StudentProfile, UserAccount
 from academics.import_api import _issue, _normalize_email
 from academics.models import PeopleImportBatch, Term, TermPlacement, TermProgram, TermProgramSemester
+from accounts.models import IdempotencyRecord, LecturerProfile, RoleAssignment, StudentProfile, UserAccount
 from audit.models import AuditEvent
 from core.errors import Conflict
-
 
 MAX_FILE_BYTES = 10 * 1024 * 1024
 MAX_STUDENT_BYTES = 50 * 1024 * 1024
@@ -119,17 +118,14 @@ def _numeric_suffix(value):
     text = _text(value)
     if not text:
         return ""
-    try:
-        number = float(text)
-        if number.is_integer():
-            text = str(int(number))
-    except ValueError:
-        pass
+    # Text seat numbers may be zero-padded. Never round or coerce them via float.
+    if re.fullmatch(r"[0-9]+[.]0+", text):
+        return text.split(".", 1)[0]
     return text
 
 
 def _parse_student_emails(named_sheets, errors):
-    mapping = {}
+    mapping: dict[tuple, str] = {}
     found = False
     for _, sheet_name, rows in named_sheets:
         if sheet_name.casefold() != "studentemails":
@@ -168,7 +164,7 @@ def _parse_student_emails(named_sheets, errors):
 
 
 def _parse_lecturer_emails(named_sheets, errors):
-    mapping = {}
+    mapping: dict[str, str] = {}
     found = False
     for _, sheet_name, rows in named_sheets:
         if sheet_name.casefold() != "lectureremails":
@@ -203,7 +199,8 @@ def _profile_snapshot(email, kind, term=None, lock=False):
     if account is None:
         return {"account_id": None, "account_active": None, "role_active": False, "profile_id": None, "placement": None}
     role = "student" if kind == "student_roll_call" else "lecturer"
-    role_active = RoleAssignment.objects.filter(user=account, role=role, active=True).exists()
+    assignment = RoleAssignment.objects.filter(user=account, role=role).first()
+    role_active = bool(assignment and assignment.active)
     profile = StudentProfile.objects.filter(user=account).first() if role == "student" else LecturerProfile.objects.filter(user=account).first()
     placement = None
     if role == "student" and profile and term:
@@ -216,7 +213,8 @@ def _profile_snapshot(email, kind, term=None, lock=False):
                          "semester_number": existing.semester_number, "section_code": existing.section_code,
                          "roll_number": existing.roll_number, "state": existing.state}
     return {"account_id": str(account.pk), "account_active": account.is_active, "role_active": role_active,
-            "profile_id": str(profile.pk) if profile else None, "placement": placement}
+            "profile_id": str(profile.pk) if profile else None, "placement": placement,
+            "inactive_identity": bool((assignment and not role_active) or (profile and profile.profile_state != "active"))}
 
 
 def _profile_action(snapshot):
@@ -261,14 +259,14 @@ def _term_links(term):
 
 
 def _student_rows(files, term, errors, warnings):
-    named_sheets = []
+    named_sheets: list[tuple] = []
     for uploaded in files:
         raw = uploaded.read()
         book = _workbook(raw, uploaded.name)
         named_sheets.extend((uploaded.name, name, rows) for name, rows in book.items())
     mapping, mapping_sheet = _parse_student_emails(named_sheets, errors)
     occurrences = []
-    seen = {}
+    seen: dict[tuple, dict] = {}
     for filename, sheet_name, rows in named_sheets:
         if sheet_name.casefold() == "studentemails":
             continue
@@ -292,7 +290,7 @@ def _student_rows(files, term, errors, warnings):
                 continue
             source_row = index + 1
             roll_number = f"{prefix}{_numeric_suffix(suffix)}".strip()
-            if not roll_number or not name:
+            if not prefix or not _numeric_suffix(suffix).isdigit() or not name:
                 errors.append(_issue(sheet_name, source_row, None, "incomplete_roll_call_row", "Roll prefix, seat number, and student name are required."))
                 continue
             if len(roll_number) > 64 or len(name) > 200:
@@ -321,14 +319,14 @@ def _student_rows(files, term, errors, warnings):
     if mapping_sheet:
         used_mapping_keys = set()
         for item in occurrences:
-            key = (item["program_code"], item["semester_number"], item["section_code"].upper(), item["roll_number"].casefold())
-            if key in mapping:
-                item["email"] = mapping[key]
-                used_mapping_keys.add(key)
+            mapping_key = (item["program_code"], item["semester_number"], item["section_code"].upper(), item["roll_number"].casefold())
+            if mapping_key in mapping:
+                item["email"] = mapping[mapping_key]
+                used_mapping_keys.add(mapping_key)
             else:
                 item["email"] = ""
                 errors.append(_issue(item["sheet"], item["source_row"], "email", "missing_email_mapping", "Add this exact placement to StudentEmails."))
-        for key in mapping.keys() - used_mapping_keys:
+        for _mapping_key in mapping.keys() - used_mapping_keys:
             errors.append(_issue("StudentEmails", 1, "roll_number", "unmatched_email_mapping", "This email mapping does not match a parsed roll-call row."))
     else:
         has_prior_import = _requires_email_mapping("student_roll_call")
@@ -341,7 +339,7 @@ def _student_rows(files, term, errors, warnings):
             for item in occurrences:
                 item["email"] = _placeholder_email("student_roll_call", used)
 
-    by_email = {}
+    by_email: dict[str, tuple] = {}
     for item in occurrences:
         email = item.get("email", "")
         if not email:
@@ -358,6 +356,8 @@ def _student_rows(files, term, errors, warnings):
             item["_term_semester"] = (item["program_code"], item["semester_number"]) in semesters
             continue
         snapshot = _profile_snapshot(item["email"], "student_roll_call", term)
+        if snapshot.get("inactive_identity"):
+            errors.append(_issue(item["sheet"], item["source_row"], "email", "inactive_identity", "Review the inactive role or profile before importing."))
         if snapshot["account_active"] is False:
             errors.append(_issue(item["sheet"], item["source_row"], "email", "inactive_account", "This email belongs to an inactive account. Resolve the account status before importing."))
         placement = snapshot["placement"]
@@ -421,6 +421,8 @@ def _lecturer_rows(uploaded, errors, warnings):
         else:
             email = _placeholder_email("lecturer_timetable", used)
         snapshot = _profile_snapshot(email, "lecturer_timetable") if email else {"account_id": None, "account_active": None, "role_active": False, "profile_id": None, "placement": None}
+        if snapshot.get("inactive_identity"):
+            errors.append(_issue(item["sheet"], item["source_row"], "email", "inactive_identity", "Review the inactive role or profile before importing."))
         if snapshot["account_active"] is False:
             errors.append(_issue(item["sheet"], item["source_row"], "email", "inactive_account", "This email belongs to an inactive account. Resolve the account status before importing."))
         staged.append({**item, "email": email, "profile_action": _profile_action(snapshot), "_snapshot": snapshot})
@@ -551,7 +553,8 @@ def people_import_collection(request):
     source_hash = hashlib.sha256(json.dumps({"kind": kind, "term_id": str(term.pk) if term else None,
         "files": [(name, hashlib.sha256(raw).hexdigest()) for name, raw in buffers]}, separators=(",", ":")).encode()).hexdigest()
     request_hash = source_hash
-    errors, warnings = [], []
+    errors: list[dict] = []
+    warnings: list[dict] = []
     try:
         with transaction.atomic():
             key = _idempotency_key(request, "people_import_preview", request_hash)
@@ -574,9 +577,12 @@ def people_import_collection(request):
         raise Conflict("people_import_stale", "Accounts or reserved placeholder emails changed; upload a new preview.") from exc
 
 
-def _get_batch(batch_id):
+def _get_batch(batch_id, *, lock=False):
     try:
-        batch = PeopleImportBatch.objects.select_related("term").get(pk=batch_id)
+        batches = PeopleImportBatch.objects
+        batch = (batches.select_for_update() if lock else batches.select_related("term")).get(pk=batch_id)
+        if lock and batch.term_id:
+            batch.term = Term.objects.select_for_update().get(pk=batch.term_id)
     except (PeopleImportBatch.DoesNotExist, ValueError, TypeError) as exc:
         raise NotFound("People import preview not found.") from exc
     _expire(batch)
@@ -611,8 +617,7 @@ def _apply_row(row, kind, term, counts):
         counts["accounts_created"] += 1
     role_assignment, role_created = RoleAssignment.objects.get_or_create(user=account, role=role, defaults={"active": True})
     if not role_created and not role_assignment.active:
-        role_assignment.active = True
-        role_assignment.save(update_fields=["active"])
+        raise Conflict("people_import_stale", "An inactive role requires explicit review.")
     if role_created or not row["_snapshot"].get("role_active"):
         counts[f"{role}_roles_added"] += 1
     profile_model = StudentProfile if role == "student" else LecturerProfile
@@ -656,13 +661,13 @@ def confirm_people_import(request, batch_id):
     digest = request.data.get("preview_digest", "")
     if not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest):
         raise ValidationError({"preview_digest": "Enter the 64-character lowercase preview digest."})
-    request_hash = hashlib.sha256(digest.encode()).hexdigest()
+    request_hash = hashlib.sha256(f"{batch_id}:{digest}".encode()).hexdigest()
     try:
         with transaction.atomic():
             key = _idempotency_key(request, "people_import_confirm", request_hash)
             if isinstance(key, Response):
                 return key
-            batch = _get_batch(batch_id)
+            batch = _get_batch(batch_id, lock=True)
             if batch.state == "expired" or batch.expires_at <= timezone.now():
                 raise Conflict("people_import_expired", "This preview expired; upload a new workbook.")
             if batch.state != "previewed":
@@ -673,7 +678,16 @@ def confirm_people_import(request, batch_id):
                 raise Conflict("people_import_invalid", "Fix workbook errors and upload a new preview.")
             if batch.kind == "student_roll_call" and (batch.term is None or batch.term.state == "archived"):
                 raise Conflict("people_import_stale", "The selected term is no longer writable.")
+            from results.models import ResultSheet
+            protected = set(ResultSheet.objects.filter(
+                module_offering__term_id=batch.term_id, state__in=["submitted", "verified", "locked"]
+            ).values_list("module_offering__curriculum_module__program_semester__program__code",
+                          "module_offering__curriculum_module__program_semester__semester_number",
+                          "module_offering__section_code")) if batch.term_id else set()
             for row in batch.staged_data:
+                if row.get("placement_action") in {"create", "update"} and (
+                        row["program_code"], row["semester_number"], row["section_code"]) in protected:
+                    raise Conflict("roster_conflict", "This section is under review or locked.")
                 if not row.get("email") or not _snapshot_matches(row, batch.kind, batch.term):
                     raise Conflict("people_import_stale", "An account, role, profile, or placement changed after preview; upload a new workbook.")
                 if batch.kind == "student_roll_call" and not _term_link_is_active(batch.term, row):
@@ -689,6 +703,9 @@ def confirm_people_import(request, batch_id):
             counts["placements_unchanged"] = 0
             for row in batch.staged_data:
                 _apply_row(row, batch.kind, batch.term, counts)
+            if batch.term_id and (counts["placements_created"] or counts["placements_updated"]):
+                batch.term.setup_revision += 1
+                batch.term.save(update_fields=["setup_revision", "updated_at"])
             batch.proposed_counts = counts
             batch.state = "confirmed"
             batch.confirmed_at = timezone.now()

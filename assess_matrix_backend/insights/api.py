@@ -1,5 +1,5 @@
 from collections import defaultdict
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal
 
 from django.db import transaction
 from django.db.models import Prefetch
@@ -53,7 +53,7 @@ def summarize(rows, *, comparison=False):
         term_id__in={r.module_offering.term_id for r in rows},
         curriculum_module_id__in={r.module_offering.curriculum_module_id for r in rows}, state="active",
     ).prefetch_related("categories__assessment_category")}
-    counts = defaultdict(int)
+    counts: defaultdict[tuple, int] = defaultdict(int)
     for oid, category in AssessmentItem.objects.filter(module_offering_id__in=offerings,
             state__in=["published", "closed"]).values_list("module_offering_id", "plan_category_id"):
         counts[oid, category] += 1

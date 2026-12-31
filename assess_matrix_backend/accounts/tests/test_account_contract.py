@@ -2,46 +2,18 @@ import json
 from datetime import timedelta
 from pathlib import Path
 
-from django.test import TestCase, override_settings
 from django.core.cache import cache
 from django.db import IntegrityError, transaction
+from django.test import TestCase, override_settings
+from jsonschema import Draft202012Validator
 from rest_framework.test import APIClient
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts.models import LecturerProfile, RoleAssignment, StudentProfile, UserAccount
 from audit.models import AuditEvent
-from rest_framework_simplejwt.tokens import RefreshToken
 
 ROOT = Path(__file__).resolve().parents[2]
 OPENAPI = json.loads((ROOT / "contracts" / "openapi.json").read_text())
-
-
-def resolve(schema):
-    while "$ref" in schema:
-        value = OPENAPI
-        for part in schema["$ref"][2:].split("/"):
-            value = value[part]
-        schema = value
-    return schema
-
-
-def matches(value, schema):
-    schema = resolve(schema)
-    if "anyOf" in schema:
-        return any(matches(value, s) for s in schema["anyOf"])
-    if "oneOf" in schema:
-        return sum(matches(value, s) for s in schema["oneOf"]) == 1
-    kinds = schema.get("type", [])
-    kinds = kinds if isinstance(kinds, list) else [kinds]
-    for kind in kinds:
-        if kind == "null" and value is None: return True
-        if kind == "object" and isinstance(value, dict):
-            props = schema.get("properties", {})
-            return set(schema.get("required", [])).issubset(value) and (schema.get("additionalProperties") is not False or set(value) <= set(props)) and all(k not in props or matches(v, props[k]) for k, v in value.items())
-        if kind == "array" and isinstance(value, list): return all(matches(v, schema.get("items", {})) for v in value)
-        if kind == "string" and isinstance(value, str): return True
-        if kind == "integer" and isinstance(value, int) and not isinstance(value, bool): return True
-        if kind == "boolean" and isinstance(value, bool): return True
-    return False
 
 
 def assert_contract(test, response, path, method, code=None):
@@ -51,7 +23,8 @@ def assert_contract(test, response, path, method, code=None):
     body = response.json() if response.content else None
     media = operation["responses"][code].get("content", {}).get("application/json")
     if media:
-        test.assertTrue(matches(body, media["schema"]), f"{method} {path} response violates OpenAPI: {body!r}")
+        schema = {"components": OPENAPI["components"], **media["schema"]}
+        Draft202012Validator(schema).validate(body)
 
 
 @override_settings(ALLOWED_HOSTS=["testserver", "localhost"])
@@ -176,6 +149,8 @@ class AccountContractTests(TestCase):
         response = None
         for _ in range(11):
             response = self.client.post("/api/v2/auth/login", {"login_id": "missing@example.invalid", "password": "synthetic", "client_kind": "native"}, format="json")
+        if response is None:
+            raise AssertionError("No login attempt was made")
         assert_contract(self, response, "/auth/login", "post")
         self.assertEqual(response.status_code, 429)
 
@@ -207,7 +182,7 @@ class AccountContractTests(TestCase):
 
     def test_audit_list_matches_contract_and_excludes_private_account_data(self):
         AuditEvent.objects.create(actor=self.user, action_code="synthetic_check", target_type="user_account", target_id=str(self.user.pk))
-        logged_in = self.login_bearer()
+        self.login_bearer()
         response = self.client.get("/api/v2/audit-events")
         assert_contract(self, response, "/audit-events", "get")
         self.assertEqual(response.status_code, 200)

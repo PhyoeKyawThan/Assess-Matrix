@@ -9,11 +9,11 @@ from academics.models import ModuleEnrollment
 from assessments.api import AssessmentMarkField, RevisionActionWrite, StrictSerializer
 from assessments.common import STAFF_ROLES, audit, check_revision, datetime_text, decimal_text, require_role
 from assessments.models import AssessmentItem
-from results.evidence import require_open
-from notifications.events import enqueue
 from core.errors import Conflict
 from core.workflows import mutate, object_id, offering_for, page, receipt, validate
 from marking.models import MarkRevision, StudentMark
+from notifications.events import enqueue
+from results.evidence import require_open
 
 
 class MarkInput(StrictSerializer):

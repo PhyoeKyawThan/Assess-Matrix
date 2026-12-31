@@ -4,17 +4,49 @@ version = "0.1.0"
 description = "Clean-room backend API for Assess Matrix"
 requires-python = ">=3.12,<3.15"
 dependencies = [
+    "cairocffi==1.7.1",
     "celery[redis]==5.7.0",
+    "defusedxml==0.7.1",
     "Django==5.2.20",
     "djangorestframework==3.18.3",
     "djangorestframework-simplejwt==5.5.1",
     "gunicorn==27.0.1",
     "mysqlclient==2.3.2",
+    "pangocairocffi==0.7.1",
+    "pangocffi==0.14.1",
     "python-calamine==0.10.0",
     "python-dotenv==1.2.4",
-    "reportlab==5.2.0",
 ]
 
 [tool.uv]
 package = false
 
+[dependency-groups]
+dev = [
+    "bandit>=1.9.4",
+    "jsonschema>=4.26.0",
+    "mypy>=2.5.0",
+    "pip-audit>=2.10.1",
+    "pytest>=9.2.0",
+    "pytest-django>=4.14.0",
+    "ruff>=0.17.8",
+]
+
+
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.test_settings"
+testpaths = ["academics", "accounts", "assessments", "core", "insights", "marking", "notifications", "results", "submissions"]
+python_files = ["test_*.py", "tests.py"]
+
+[tool.mypy]
+ignore_missing_imports = true
+check_untyped_defs = true
+exclude = ["migrations/"]
+
+[tool.ruff]
+line-length = 110
+extend-exclude = ["migrations"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "UP"]

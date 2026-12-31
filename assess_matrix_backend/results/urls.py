@@ -1,4 +1,5 @@
 from django.urls import path
+
 from results import api, reports
 
 urlpatterns = [

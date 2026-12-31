@@ -1,16 +1,14 @@
 """Transactional inbox events. Never enqueue credentials, scores, feedback or documents."""
 from datetime import timedelta
 
-from django.db import transaction
-from django.db.models import DateTimeField, OuterRef, Subquery
-from django.db.models.functions import Cast, Coalesce
+from django.db import DatabaseError, transaction
+from django.db.models import OuterRef, Subquery
 from django.utils import timezone
 
 from academics.models import ModuleEnrollment
 from assessments.models import AssessmentItem
 from notifications.models import Notification, Outbox
 from submissions.models import AssessmentExtension
-
 
 MESSAGES = {
     "submission_received": ("Submission received", "A version of your work was saved."),
@@ -37,10 +35,11 @@ def deadlines(now):
         extensions = AssessmentExtension.objects.filter(assessment_item=item, module_enrollment_id=OuterRef("pk"))
         rows = ModuleEnrollment.objects.filter(
             module_offering_id=item.module_offering_id, membership_state="active", term_placement__state="active",
-        ).annotate(due=Coalesce(Subquery(extensions.values("revised_deadline")[:1]), Cast(item.closes_at, DateTimeField()))).filter(due__lte=now)
+        ).annotate(extension=Subquery(extensions.values("revised_deadline")[:1]))
         Outbox.objects.bulk_create([
             Outbox(event_type="assessment_deadline", event_key=f"{item.pk}:{due.isoformat()}", recipient_id=user)
-            for user, due in rows.values_list("term_placement__student__user_id", "due")
+            for user, extension in rows.values_list("term_placement__student__user_id", "extension")
+            if (due := extension or item.closes_at) <= now
         ], ignore_conflicts=True)
 
 
@@ -62,7 +61,7 @@ def drain(limit=200):
             try:
                 with transaction.atomic():
                     deliver(event)
-            except Exception:
+            except (RuntimeError, ValueError, DatabaseError, KeyError):
                 # A failed recipient must not roll back the rest of the batch.
                 event.next_attempt_at = now + timedelta(seconds=30 * 2 ** (event.attempts - 1))
             else:

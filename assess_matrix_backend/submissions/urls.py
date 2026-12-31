@@ -1,9 +1,9 @@
 from django.urls import path
 
 from submissions.api import (
-    create_extension,
-    attachment_upload,
     attachment_download,
+    attachment_upload,
+    create_extension,
     item_submissions,
     my_tasks,
     submission_versions,

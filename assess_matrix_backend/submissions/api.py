@@ -1,7 +1,7 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.validators import URLValidator
 from django.db import transaction
 from django.db.models import Max, OuterRef, Q, Subquery
-from django.core.validators import URLValidator
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from rest_framework import serializers
@@ -10,25 +10,25 @@ from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from academics.models import ModuleEnrollment
 from accounts.models import IdempotencyRecord
 from assessments.common import (
     STAFF_ROLES,
+    check_revision,
     datetime_text,
     decimal_text,
     lecturer_assigned_to_offering,
     page_response,
-    request_digest,
-    require_role,
     record_idempotency,
     replay_idempotency,
-    check_revision,
+    request_digest,
+    require_role,
 )
 from assessments.models import AssessmentItem
 from audit.models import AuditEvent
-from academics.models import ModuleEnrollment
-from results.evidence import require_open
-from notifications.events import enqueue
 from core.errors import Conflict
+from notifications.events import enqueue
+from results.evidence import require_open
 from submissions.models import AssessmentExtension, Submission, SubmissionVersion
 
 
@@ -105,7 +105,7 @@ def _model_validate(instance):
     try:
         instance.full_clean()
     except DjangoValidationError as exc:
-        raise ValidationError(exc.message_dict if hasattr(exc, "message_dict") else exc.messages)
+        raise ValidationError(exc.message_dict if hasattr(exc, "message_dict") else exc.messages) from None
 
 
 def _assessment_item_data(item):
@@ -153,7 +153,7 @@ def _get_item(item_id):
     try:
         return AssessmentItem.objects.select_related("module_offering").get(pk=int(item_id))
     except (AssessmentItem.DoesNotExist, ValueError, TypeError):
-        raise NotFound("Assessment item not found.")
+        raise NotFound("Assessment item not found.") from None
 
 
 def _get_submission(submission_id):
@@ -163,7 +163,7 @@ def _get_submission(submission_id):
             "module_enrollment__term_placement__student__user",
         ).get(pk=int(submission_id))
     except (Submission.DoesNotExist, ValueError, TypeError):
-        raise NotFound("Submission not found.")
+        raise NotFound("Submission not found.") from None
 
 
 def _get_extension(extension_id):
@@ -173,7 +173,7 @@ def _get_extension(extension_id):
             "module_enrollment__term_placement__student",
         ).get(pk=int(extension_id))
     except (AssessmentExtension.DoesNotExist, ValueError, TypeError):
-        raise NotFound("Assessment extension not found.")
+        raise NotFound("Assessment extension not found.") from None
 
 
 def _extension_data(extension):
@@ -300,7 +300,7 @@ def item_submissions(request, item_id):
         try:
             item = AssessmentItem.objects.select_for_update().select_related("module_offering").get(pk=item.pk)
         except AssessmentItem.DoesNotExist:
-            raise NotFound("Assessment item not found.")
+            raise NotFound("Assessment item not found.") from None
         enrollment = item.module_offering.enrollments.select_for_update().filter(
             term_placement__student__user_id=request.user.pk,
             term_placement__state="active",
@@ -468,7 +468,7 @@ def _parse_student_id(value):
     try:
         student_id = int(value)
     except (TypeError, ValueError):
-        raise ValidationError({"student_id": "Enter a positive numeric student profile ID."})
+        raise ValidationError({"student_id": "Enter a positive numeric student profile ID."}) from None
     if student_id < 1:
         raise ValidationError({"student_id": "Enter a positive numeric student profile ID."})
     return student_id

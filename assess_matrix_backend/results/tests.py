@@ -1,7 +1,7 @@
 from django.test import TestCase
 
 from academics.import_api import _read_xlsx, _table
-from academics.models import Module
+from academics.models import Module, TermCurriculumModule, TermProgram, TermProgramSemester
 from assessments.models import AssessmentItem
 from marking.models import StudentMark
 from marking.tests import Workflow
@@ -115,3 +115,21 @@ class ResultTests(Review, TestCase):
         self.lock()
         evidence = ResultSnapshot.objects.get().evidence
         self.assertEqual((evidence["obtained"], evidence["allocated"]), ("33.00", "40.00"))
+
+
+    def test_complete_program_semester_scope(self):
+        link = TermProgram.objects.create(term=self.term, program=self.program)
+        mapping = self.offering.curriculum_module
+        parent = TermProgramSemester.objects.create(term_program=link, program_semester=mapping.program_semester)
+        TermCurriculumModule.objects.create(term_program_semester=parent, curriculum_module=mapping)
+        self.grade_both()
+        self.lock()
+        scope = dict(self.scope, scope_code="program_semester", scope_id=str(mapping.program_semester_id))
+        self.call("post", self.preview, scope, 409)
+        self.foreign_task.module_offering.state = "inactive"
+        self.foreign_task.module_offering.save()
+        self.other_student_profile.term_placements.update(state="inactive")
+        pub = self.call("post", self.preview, scope, 201)
+        self.ids["publication_id"] = pub["id"]
+        self.call("post", self.publish, {})
+        self.assertEqual(PublicationEntry.objects.count(), 1)

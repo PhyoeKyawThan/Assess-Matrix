@@ -1,24 +1,32 @@
-from datetime import timedelta
 import hashlib
 import json
+from datetime import timedelta
 from uuid import uuid4
 
-from django.contrib.auth import authenticate, login, logout, password_validation
+from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.hashers import check_password
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.middleware.csrf import get_token
 from django.db import IntegrityError, transaction
+from django.middleware.csrf import get_token
 from django.utils import timezone
 from rest_framework import serializers, status
 from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.exceptions import AuthenticationFailed, NotFound, ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
-from rest_framework_simplejwt.tokens import RefreshToken, TokenError
 from rest_framework.throttling import ScopedRateThrottle
+from rest_framework_simplejwt.tokens import RefreshToken, TokenError
 
-from accounts.models import AccountPreference, AuthSession, IdempotencyRecord, LecturerProfile, RoleAssignment, StudentProfile, UserAccount
+from accounts.models import (
+    AccountPreference,
+    AuthSession,
+    IdempotencyRecord,
+    LecturerProfile,
+    RoleAssignment,
+    StudentProfile,
+    UserAccount,
+)
 from accounts.permissions import ActiveRolePermission
 from audit.models import AuditEvent
 from core.errors import Conflict, ServiceUnavailable
@@ -117,7 +125,7 @@ def auth_login(request):
     user = authenticate(request, username=normalized_email, password=payload["password"])
     if user is None or not user.is_active:
         raise AuthenticationFailed("Login credentials are invalid.")
-    roles = ([r.role for r in user.directory_roles] if hasattr(user, "directory_roles") else list(user.role_assignments.filter(active=True).order_by("role").values_list("role", flat=True)))
+    roles = list(user.role_assignments.filter(active=True).order_by("role").values_list("role", flat=True))
     role = payload.get("role_context")
     if not role and len(roles) == 1:
         role = roles[0]
@@ -150,7 +158,7 @@ def change_password(request):
     try:
         validate_password(data.validated_data["new_password"], user)
     except DjangoValidationError as exc:
-        raise ValidationError({"new_password": exc.messages})
+        raise ValidationError({"new_password": exc.messages}) from None
     user.set_password(data.validated_data["new_password"])
     user.password_change_required = False
     user.revision += 1
@@ -168,26 +176,32 @@ def auth_refresh(request):
     raw = request.data.get("refresh_token")
     if not raw:
         sid = request.session.get("auth_sid")
-        if sid:
+        if sid and request.user.is_authenticated:
             request.session.cycle_key()
             return Response({"data": {"access_token": None, "refresh_token": None, "expires_in": None}})
         raise AuthenticationFailed("Refresh credentials are required.")
     try:
         old = RefreshToken(raw)
-        session = AuthSession.objects.get(pk=old.get("sid"), revoked_at__isnull=True)
-        if session.refresh_jti != old.get("jti"):
-            session.revoked_at = timezone.now()
-            session.save(update_fields=["revoked_at"])
+        with transaction.atomic():
+            session = AuthSession.objects.select_for_update().get(
+                pk=old.get("sid"), revoked_at__isnull=True, expires_at__gt=timezone.now())
+            if not session.user.is_active or not RoleAssignment.objects.filter(
+                    user_id=session.user_id, role=session.active_role, active=True).exists():
+                raise AuthenticationFailed("Account or role is inactive.")
+            replayed = session.refresh_jti != old.get("jti")
+            if replayed:
+                session.revoked_at = timezone.now()
+                session.save(update_fields=["revoked_at"])
+            else:
+                new = RefreshToken.for_user(session.user)
+                new["sid"], new["role"] = str(session.pk), session.active_role
+                session.refresh_jti = str(new["jti"])
+                session.save(update_fields=["refresh_jti"])
+        if replayed:
             raise AuthenticationFailed("Refresh token replay detected.")
-        if not session.user.is_active:
-            raise AuthenticationFailed("Account is inactive.")
-        new = RefreshToken.for_user(session.user)
-        new["sid"], new["role"] = str(session.pk), session.active_role
-        session.refresh_jti = str(new["jti"])
-        session.save(update_fields=["refresh_jti"])
         return Response({"data": {"access_token": str(new.access_token), "refresh_token": str(new), "expires_in": 300}})
     except (TokenError, AuthSession.DoesNotExist, TypeError):
-        raise AuthenticationFailed("Refresh credentials are invalid.")
+        raise AuthenticationFailed("Refresh credentials are invalid.") from None
 
 
 @api_view(["POST"])
@@ -257,8 +271,10 @@ def list_users(request):
                 with transaction.atomic():
                     user = UserAccount.objects.create_user(values["email"], values["password"], display_name=values["display_name"])
                     RoleAssignment.objects.create(user=user, role=values["role"])
-                    if values["role"] == "student": StudentProfile.objects.create(user=user)
-                    if values["role"] == "lecturer": LecturerProfile.objects.create(user=user)
+                    if values["role"] == "student":
+                        StudentProfile.objects.create(user=user)
+                    if values["role"] == "lecturer":
+                        LecturerProfile.objects.create(user=user)
             except IntegrityError as exc:
                 raise Conflict("email_not_unique", "Another account already uses this email address.") from exc
             audit(request.user, "account_created", user)
@@ -282,7 +298,7 @@ def _target(user_id):
     try:
         return UserAccount.objects.get(pk=user_id)
     except UserAccount.DoesNotExist:
-        raise NotFound("Account not found.")
+        raise NotFound("Account not found.") from None
 
 
 @api_view(["GET", "PATCH"])
@@ -336,7 +352,7 @@ def _set_active(request, user_id, enabled):
         except IntegrityError:
             previous = IdempotencyRecord.objects.get(actor=request.user, endpoint=endpoint, key=key)
             if previous.request_hash != request_hash:
-                raise Conflict("idempotency_conflict", "The Idempotency-Key was already used for a different request.")
+                raise Conflict("idempotency_conflict", "The Idempotency-Key was already used for a different request.") from None
             return Response(previous.response_body, status=previous.status_code)
         return Response(body)
 

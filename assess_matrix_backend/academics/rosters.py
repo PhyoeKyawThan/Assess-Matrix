@@ -6,8 +6,8 @@ from django.db.models import F, Q
 
 from academics.models import ModuleEnrollment, ModuleOffering, Term, TermCurriculumModule
 from audit.models import AuditEvent
-from results.evidence import require_open
 from core.errors import Conflict
+from results.evidence import require_open
 
 
 def protect_evidence(placement):
@@ -45,7 +45,7 @@ def reconcile_rosters(term_id, *, apply=False):
             desired[mapping, placement.section_code].add(placement.pk)
     offers = {(o.curriculum_module_id, o.section_code): o for o in
               term.module_offerings.select_for_update().order_by("pk")}
-    existing = defaultdict(dict)
+    existing: defaultdict[int, dict[int, str]] = defaultdict(dict)
     for offer_id, placement_id, state in ModuleEnrollment.objects.filter(
         module_offering__term=term
     ).values_list("module_offering_id", "term_placement_id", "membership_state"):

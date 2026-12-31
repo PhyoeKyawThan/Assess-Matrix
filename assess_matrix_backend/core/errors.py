@@ -48,7 +48,7 @@ def api_exception_handler(exc, context):
         response = Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         detail = "An unexpected server error occurred."
         code = "internal_error"
-        fields = []
+        fields: list[dict] = []
     else:
         detail_value = getattr(exc, "detail", "Request failed.")
         detail = str(detail_value) if not isinstance(detail_value, (Mapping, list, tuple)) else "The request could not be processed."

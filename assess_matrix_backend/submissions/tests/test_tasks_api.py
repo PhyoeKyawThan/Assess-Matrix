@@ -1,3 +1,4 @@
+import unittest
 from datetime import timedelta
 
 from django.core.cache import cache
@@ -5,8 +6,6 @@ from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from accounts.models import LecturerProfile, RoleAssignment, StudentProfile, UserAccount
-from accounts.tests.test_account_contract import assert_contract
 from academics.models import (
     AcademicYear,
     CurriculumModule,
@@ -19,12 +18,14 @@ from academics.models import (
     Term,
     TermPlacement,
 )
+from accounts.models import LecturerProfile, RoleAssignment, StudentProfile, UserAccount
+from accounts.tests.test_account_contract import assert_contract
 from assessments.models import AssessmentCategory, AssessmentItem, AssessmentPlan, PlanCategory
 from audit.models import AuditEvent
 from submissions.models import AssessmentExtension
 
 
-class SyntheticClassroom:
+class SyntheticClassroom(unittest.TestCase):
     password = "Synthetic-Password-482!"
 
     def setUp(self):
@@ -493,6 +494,23 @@ class StudentTasksApiTests(SyntheticClassroom, TestCase):
         self.assertEqual(response.status_code, 401)
 
 
+
+    def test_hybrid_exact_deadline_and_closed_boundary(self):
+        from unittest.mock import patch
+
+        now = timezone.now()
+        self.first_task.mode_code = "hybrid"
+        self.first_task.opens_at = now - timedelta(hours=1)
+        self.first_task.closes_at = now
+        self.first_task.save()
+        self.login(self.student, "student")
+        for index, instant in enumerate([now, now + timedelta(microseconds=1)]):
+            with patch("submissions.api.timezone.now", return_value=instant):
+                response = self.client.post(f"/api/v2/assessment-items/{self.first_task.pk}/submissions",
+                    {"text_payload": "Synthetic", "attachment_ids": []}, format="json",
+                    HTTP_IDEMPOTENCY_KEY=f"phase9-at-boundary-{index}")
+                self.assertEqual(response.status_code, [201, 409][index])
+                assert_contract(self, response, "/assessment-items/{item_id}/submissions", "post")
 
     def test_in_person_and_policy_gated_files(self):
         self.login(self.student, "student")

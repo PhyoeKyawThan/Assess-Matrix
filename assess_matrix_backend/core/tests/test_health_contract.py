@@ -5,7 +5,6 @@ from unittest.mock import patch
 from django.db import DatabaseError
 from django.test import SimpleTestCase, override_settings
 
-
 ROOT = Path(__file__).resolve().parents[2]
 OPENAPI = json.loads((ROOT / "contracts" / "openapi.json").read_text())
 

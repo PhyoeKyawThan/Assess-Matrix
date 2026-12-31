@@ -8,9 +8,18 @@ from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from accounts.models import LecturerProfile, RoleAssignment, StudentProfile, UserAccount
 from academics.import_template import _sheet
-from academics.models import AcademicYear, PeopleImportBatch, Program, ProgramSemester, Term, TermPlacement, TermProgram, TermProgramSemester
+from academics.models import (
+    AcademicYear,
+    PeopleImportBatch,
+    Program,
+    ProgramSemester,
+    Term,
+    TermPlacement,
+    TermProgram,
+    TermProgramSemester,
+)
+from accounts.models import LecturerProfile, RoleAssignment, StudentProfile, UserAccount
 from accounts.tests.test_account_contract import assert_contract
 
 
@@ -85,6 +94,36 @@ class PeopleImportApiTests(TestCase):
         self.assertEqual(TermPlacement.objects.get(student__user=student, term=self.term).roll_number, "3CS1")
         replay = self.client.post(f"/api/v2/people-import-previews/{data['id']}/confirm", {"preview_digest": data["preview_digest"]}, format="json", HTTP_IDEMPOTENCY_KEY="people-confirm-key-0001")
         self.assertEqual(replay.json(), confirmed.json())
+
+    def test_exact_roll_then_explicit_reconciliation(self):
+        from django.core.management import call_command
+
+        from academics.models import CurriculumModule, Module, ModuleEnrollment, TermCurriculumModule
+        parent = TermProgramSemester.objects.get(term_program__term=self.term)
+        mapping = CurriculumModule.objects.create(program_semester=parent.program_semester,
+            module=Module.objects.create(code="CS303", name="Synthetic", semester_number=3))
+        TermCurriculumModule.objects.create(term_program_semester=parent, curriculum_module=mapping)
+        rows = roll_call_rows()
+        rows[-1][2] = "007"
+        emails = [["program_code", "semester_number", "section_code", "roll_number", "email"],
+                  ["CS", 3, "A", "3CS007", "test.student@example.invalid"]]
+        raw = people_xlsx([("3CS (A)", rows), ("StudentEmails", emails)])
+        self.login(self.admin, "administrator")
+        preview = self.client.post("/api/v2/people-import-previews", {"kind": "student_roll_call",
+            "term_id": str(self.term.pk), "files": [SimpleUploadedFile("roll.xlsx", raw)]},
+            format="multipart", HTTP_IDEMPOTENCY_KEY="exact-roll-preview-001")
+        self.assertEqual(preview.status_code, 201, preview.content)
+        batch = preview.json()["data"]
+        self.assertEqual(batch["errors"], [])
+        confirm = self.client.post(f"/api/v2/people-import-previews/{batch['id']}/confirm",
+            {"preview_digest": batch["preview_digest"]}, format="json", HTTP_IDEMPOTENCY_KEY="exact-roll-confirm-001")
+        self.assertEqual(confirm.status_code, 200, confirm.content)
+        self.assertFalse(ModuleEnrollment.objects.exists())
+        call_command("reconcile_rosters", term_id=self.term.pk, apply=True)
+        enrollment = ModuleEnrollment.objects.get()
+        self.assertEqual(enrollment.term_placement.roll_number, "3CS007")
+        self.assertEqual(enrollment.module_offering.section_code, "A")
+        self.assertEqual(enrollment.term_placement.student.user.email, "test.student@example.invalid")
 
     def test_later_student_roll_call_maps_stable_email_and_preserves_account(self):
         student = UserAccount.objects.create_user("stable.student@example.invalid", "Synthetic-Original-Password-481!", display_name="Original Synthetic Name")
