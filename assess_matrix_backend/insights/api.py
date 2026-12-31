@@ -40,7 +40,7 @@ def members():
     return ModuleEnrollment.objects.filter(
         membership_state="active", term_placement__state="active", module_offering__state="active",
         term_placement__student__profile_state="active",
-    ).select_related("term_placement", "module_offering").prefetch_related(
+    ).select_related("term_placement", "module_offering__curriculum_module__module").prefetch_related(
         Prefetch("marks", queryset=released, to_attr="released_marks")
     ).order_by("pk")
 
@@ -70,7 +70,9 @@ def summarize(rows, *, comparison=False):
             categories.append({"code": category.assessment_category.code,
                                **metrics(part, category.allocated_marks, counts[offer.pk, category.pk])})
         data.update(source="released_marks", offering_id=str(offer.pk), term_id=str(offer.term_id),
-                    student_id=str(member.term_placement.student_id), categories=categories)
+                    student_id=str(member.term_placement.student_id), categories=categories,
+                    roll_number=member.term_placement.roll_number, module_code=offer.curriculum_module.module.code,
+                    module_name=offer.curriculum_module.module.name)
         results.append(data)
         if comparison and data["graded_count"]:
             signature = tuple(m.item_id for m in marks if m.total_mark is not None)

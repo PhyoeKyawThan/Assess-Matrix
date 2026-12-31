@@ -15,6 +15,8 @@ class AnalyticsTests(Workflow, TestCase):
         before = self.call("get", "/me/progress")["offerings"][0]
         self.assertIsNone(before["current_percent"])
         self.assertEqual(before["earned"], "0.00")
+        self.assertEqual(before["module_code"], self.offering.curriculum_module.module.code)
+        self.assertEqual(before["roll_number"], ModuleEnrollment.objects.get(module_offering=self.offering).term_placement.roll_number)
         self.call("get", "/module-offerings/{offering_id}/analytics", status=403)
         self.login(self.lecturer, "lecturer")
         self.call("post", "/assessment-items/{item_id}/marks/release", {}, revision=2)
