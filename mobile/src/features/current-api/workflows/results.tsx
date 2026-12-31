@@ -1,9 +1,9 @@
 import { useState } from "react";
 import type { Role } from "../types";
-import type { ProgramSemester, Publication, ResultSheet, Term } from "../generated/types.gen";
+import type { ProgramSemester, Publication, ResultSheet, StudentAssessment, Term } from "../generated/types.gen";
 import { apiData } from "../client";
 import { listAll, writeWorkflow, downloadWorkflow } from "./data";
-import { offeringLabel, useOfferings } from "./staff";
+import { offeringLabel, useItems, useOfferings } from "./staff";
 import { Actions, Badge, Body, Button, Card, Empty, Field, Refresh, Section, Select, Status, textDate, useAction, useWorkflowResource } from "./ui";
 
 type Scope = "term" | "program_semester" | "module_offering";
@@ -25,8 +25,13 @@ export function ResultsWorkspace({ role }: { role: Role }) {
   const [confirmPublish, setConfirmPublish] = useState(false);
   const action = useAction(() => { sheets.refresh(); publications.refresh(); });
   const selected = offerings.offering;
+  const items = useItems(offerings.id);
+  const [reviewItem, setReviewItem] = useState("");
+  const currentItem = items.data?.find(row => row.id === reviewItem && row.module_offering_id === selected?.id);
+  const reviewMarks = useWorkflowResource(currentItem ? `review-markbook-${currentItem.id}` : null, () => listAll<StudentAssessment>(`/assessment-items/${currentItem!.id}/markbook`));
+  const reviewRoster = useWorkflowResource(currentItem && selected ? `review-roster-${selected.id}` : null, () => listAll<{student_id: string; roll_number?: string}>(`/module-offerings/${selected!.id}/analytics`));
   const termId = scope === "module_offering" ? selected?.term_id ?? "" : term;
-  function reset() { setPrepared(null); setPublication(null); setConfirmPublish(false); }
+  function reset() { setPrepared(null); setPublication(null); setConfirmPublish(false); setReviewItem(""); }
   async function transition(sheet: ResultSheet, name: "submit" | "return" | "verify" | "lock") {
     await action.run(() => writeWorkflow<ResultSheet>(`/result-sheets/${sheet.id}/${name}`, "POST", name === "return" ? { reason: reason.trim() } : {}, sheet.revision), "Result sheet updated.");
     reset();
@@ -63,6 +68,15 @@ export function ResultsWorkspace({ role }: { role: Role }) {
     <Card title="Offering"><Select label="Class offering" value={offerings.id} onChange={v => { offerings.setId(v); reset(); }} options={offerings.choices} /></Card>
     {selected && lecturer && !sheets.loading && !sheets.error && !sheets.data?.length && <Card title="Create draft result sheet"><Button label="Create review sheet" disabled={action.busy} onPress={() => void action.run(() => writeWorkflow<ResultSheet>(`/module-offerings/${selected.id}/result-sheets`, "POST"), "Draft sheet created.")} /></Card>}
     {selected && !sheets.loading && !sheets.error && !sheets.data?.length && !lecturer && <Empty>No sheet has been created for this class.</Empty>}
+    {selected && sheets.data?.some(row => row.state !== "locked") && <Card title="Inspect class markbook" subtitle="Review each recorded direct mark before a transition. The server independently checks completeness and freezes official evidence.">
+      <Status loading={items.loading || reviewMarks.loading || reviewRoster.loading} error={items.error || reviewMarks.error || reviewRoster.error} />
+      <Select label="Assessment to review" value={currentItem?.id ?? ""} onChange={setReviewItem} options={(items.data ?? []).filter(row => row.state === "published" || row.state === "closed").map(row => ({value: row.id, label: `${row.item_code} · ${row.item_name} (${row.distributed_mark})`}))} />
+      {currentItem && <><Body muted>{reviewMarks.data?.length ?? 0} recorded marks · {reviewRoster.data?.length ?? 0} active students · maximum {currentItem.distributed_mark}</Body>
+        {(reviewRoster.data ?? []).map(row => { const mark = reviewMarks.data?.find(m => m.student_id === row.student_id); return <Card key={row.student_id} title={row.roll_number ? `Roll ${row.roll_number}` : `Student record ${row.student_id}`}><Actions><Badge value={mark?.grading_state ?? "not entered"} /><Body>{mark?.total_mark ?? "No numeric mark"} / {currentItem.distributed_mark}</Body><Badge value={mark?.released_at ? "released" : "private"} /></Actions></Card>; })}
+        <Button secondary label="Refresh reviewed marks" onPress={() => { reviewMarks.refresh(); reviewRoster.refresh(); }} />
+      </>}
+    </Card>}
+
     {sheets.data?.map(sheet => <Card key={sheet.id} title={`Result sheet ${sheet.id} · version ${sheet.version}`}><Badge value={sheet.state} /><Body muted>Revision {sheet.revision}{sheet.locked_at ? ` · Locked ${textDate(sheet.locked_at)}` : ""}</Body>
       {lecturer && ["draft","returned"].includes(sheet.state) && <Button label="Submit completed sheet" disabled={action.busy} onPress={() => void transition(sheet,"submit")} />}
       {!lecturer && ["submitted","verified"].includes(sheet.state) && <>

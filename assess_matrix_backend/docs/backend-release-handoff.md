@@ -139,3 +139,15 @@ Push to the requested branch is pending owner confirmation of the public GitHub
 destination; local commits remain intact. No merge or production deployment.
 The UI is English; full native device, translation/accessibility and institution
 acceptance, plus U05/U06/U07 policy decisions, remain outstanding.
+
+### Staff review completion and verification pipeline
+
+Result review now includes the existing authorized per-item markbook and
+roster read views, with no new permission or endpoint. Chrome showed one
+synthetic section B roll, direct mark 7.25/10 and private status in the
+separate draft sheet; locked section A evidence remained untouched. The
+rebuild CI workflow includes the requested branch and verifies both Expo
+production web and Android bundles, generated v2 declarations, TypeScript,
+lint, Vitest and the dependency audit. Hosted CI cannot run until the local
+commits are pushed. The dependency audit exposed current vulnerable
+transitive packages; review/remediation is required before a deployment.

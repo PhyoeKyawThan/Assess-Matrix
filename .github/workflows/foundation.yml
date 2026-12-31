@@ -69,7 +69,7 @@ jobs:
           cache-dependency-path: mobile/package-lock.json
       - run: npm ci
       - run: npm run generate:api
-      - run: test -z "$(git status --porcelain -- src/shared/api/generated)"
+      - run: test -z "$(git status --porcelain -- src/features/current-api/generated)"
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run test
