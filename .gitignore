@@ -4,3 +4,7 @@
 /backend/backup_*.sql
 /outputs/enrollment-import-*/
 /outputs/semester-placement-template-*/
+*.xlsx
+*.xls
+*.docx
+/assess_matrix_backend/am_db
